@@ -1,162 +1,1362 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="EarnTaka is an upcoming rewards platform where eligible users can earn coins through surveys and approved online offers.">
-<title>EarnTaka - Earn Rewards Online</title>
-<style>
-:root{--bg:#0b1020;--card:#151e33;--green:#27d69a;--text:#f4f7ff;--muted:#aab5ca}
-*{box-sizing:border-box;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;line-height:1.7}
-header{padding:20px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26334b;flex-wrap:wrap;gap:15px}
-.logo{font-size:27px;font-weight:800;color:var(--green)}
-nav a{color:var(--text);text-decoration:none;margin:0 9px;font-size:14px}
-.hero{text-align:center;padding:90px 20px 75px;background:linear-gradient(140deg,#111d34,#0b1020)}
-.hero h1{font-size:clamp(38px,7vw,65px);line-height:1.15;margin:0 0 20px}
-.hero h1 span{color:var(--green)}
-.hero p{max-width:650px;margin:0 auto 25px;color:var(--muted)}
-.notice{display:inline-block;background:#26334b;padding:9px 16px;border-radius:30px;color:var(--green);font-size:13px}
-section{padding:55px 7%;max-width:1100px;margin:auto}
-h2{font-size:30px;margin-bottom:12px}
-.sub{color:var(--muted)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:25px}
-.card{background:var(--card);padding:23px;border:1px solid #26334b;border-radius:15px}
-.card h3{color:var(--green);margin-top:0}
-.stat{font-size:27px;font-weight:bold;color:var(--green)}
-.policy{border-top:1px solid #26334b}
-.policy h3{margin-top:25px;color:var(--green)}
-footer{text-align:center;padding:35px 15px;background:#080d19;color:var(--muted)}
-a{color:var(--green)}
-button{background:var(--green);color:#07151a;border:0;border-radius:8px;padding:12px 22px;font-weight:bold;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>EarnTaka — Verified Surveys, Offerwalls &amp; Rewards</title>
+  <meta name="description" content="EarnTaka is an international Get-Paid-To (GPT) rewards platform for 18+ users. Earn coins from verified survey and offerwall partners." />
+  <meta name="theme-color" content="#060913" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="EarnTaka — Verified Surveys, Offerwalls &amp; Rewards" />
+  <meta property="og:description" content="Earn coins from verified surveys and offers. 18+ only." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300e676'/%3E%3Ctext x='32' y='42' font-size='26' font-weight='900' text-anchor='middle' font-family='Arial' fill='%23041b15'%3EET%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #060913;
+      --bg-2: #0b1120;
+      --surface: #101728;
+      --surface-2: #162036;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(56, 189, 248, 0.32);
+      --text: #f4f7ff;
+      --muted: #9aa8c2;
+      --blue: #38bdf8;
+      --blue-btn: #2bb5f8;
+      --green: #10b981;
+      --green-bright: #00e676;
+      --gold: #fbbf24;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    [id] { scroll-margin-top: 80px; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 90% 0%, rgba(16, 185, 129, 0.09), transparent 36%),
+        radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.08), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 84px;
+      min-height: 100vh;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Desktop left sidebar */
+    .side-rail { display: none; }
+    @media (min-width: 860px) {
+      body { padding-left: 68px; padding-bottom: 24px; }
+      .bottom-nav { display: none !important; }
+      .side-rail {
+        position: fixed; top: 57px; left: 0; bottom: 0; width: 68px;
+        background: rgba(10, 15, 28, 0.96);
+        border-right: 1px solid var(--border);
+        display: flex; flex-direction: column; align-items: center;
+        padding: 14px 0; gap: 10px; z-index: 85;
+      }
+      .rail-btn {
+        width: 44px; height: 44px; border-radius: 12px; border: none;
+        background: transparent; color: var(--muted); font-size: 1.2rem;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+      }
+      .rail-btn.active {
+        background: rgba(16, 185, 129, 0.18); color: var(--green-bright);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+      }
+    }
+
+    .container { width: 100%; max-width: 1140px; margin: 0 auto; padding: 0 14px; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 90;
+      background: rgba(6, 9, 19, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 14px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 9px;
+      font-weight: 800; font-size: 1.15rem; color: var(--text);
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--green-bright), var(--blue));
+      color: #041b15; display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.95rem;
+      box-shadow: 0 0 16px rgba(0, 230, 118, 0.25);
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 10px; font-weight: 700; font-size: 0.86rem;
+      border: 1px solid transparent; cursor: pointer; color: var(--text);
+      background: var(--surface-2); font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-blue {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      color: #031524; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+    }
+    .btn-dark { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-green { background: linear-gradient(135deg, var(--green-bright), var(--green)); color: #032215; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
+
+    .bell-btn { position: relative; }
+    .bell-dot {
+      position: absolute; top: 4px; right: 5px; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--danger);
+    }
+    .wallet-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 6px 11px; border-radius: 10px; font-size: 0.84rem;
+      font-weight: 700; color: var(--green-bright); white-space: nowrap;
+    }
+    .avatar-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--blue);
+      background: linear-gradient(135deg, #1e293b, #0f172a); color: var(--text);
+      font-weight: 800; font-size: 0.9rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-family: inherit;
+    }
+
+    /* Activity strip */
+    .strip-label { font-size: 0.8rem; color: var(--muted); margin-top: 12px; font-weight: 600; }
+    .activity-strip {
+      display: flex; gap: 10px; overflow-x: auto; padding: 8px 0 6px; scrollbar-width: none;
+    }
+    .activity-strip::-webkit-scrollbar { display: none; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(180deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px 13px;
+      font-size: 0.78rem; font-weight: 700; white-space: nowrap; color: var(--muted);
+    }
+
+    /* Cards */
+    .sec-card {
+      background: linear-gradient(180deg, rgba(22, 32, 54, 0.7), rgba(16, 23, 40, 0.95));
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      margin-bottom: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+    .sec-title { display: flex; align-items: center; gap: 8px; font-size: 1.02rem; font-weight: 800; }
+    .sec-sub { font-size: 0.85rem; color: var(--muted); }
+    .empty-box {
+      background: var(--bg-2); border: 1px dashed var(--border); border-radius: 12px;
+      padding: 18px; text-align: center; color: var(--muted); font-size: 0.88rem;
+    }
+    .steps { padding-left: 20px; color: var(--muted); font-size: 0.9rem; display: grid; gap: 8px; }
+    .steps strong { color: var(--text); }
+
+    /* Profile */
+    .profile-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .profile-avatar-lg {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--green), var(--blue));
+      color: #041b15; font-size: 1.6rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .meta-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .meta-pill {
+      font-size: 0.76rem; color: var(--muted); background: var(--bg-2);
+      border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+    }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .stat-tile {
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: flex; align-items: center; gap: 12px;
+    }
+    .stat-ico {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14); color: var(--blue);
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .seg-3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin: 14px 0;
+    }
+    .seg3-btn {
+      padding: 9px 6px; border-radius: 9px; border: none; background: transparent;
+      color: var(--muted); font-weight: 700; font-size: 0.84rem; cursor: pointer; font-family: inherit;
+    }
+    .seg3-btn.active { background: var(--surface-2); color: var(--text); }
+
+    /* Footer */
+    .site-footer { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .foot-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .foot-card h4 { font-size: 0.9rem; margin-bottom: 8px; }
+    .foot-card a, .foot-card button.link-btn {
+      display: block; background: none; border: none; color: var(--muted);
+      font-size: 0.82rem; padding: 3px 0; cursor: pointer; text-align: left; font-family: inherit;
+    }
+    .foot-card a:hover, .foot-card button.link-btn:hover { color: var(--text); }
+
+    /* Forms & lists */
+    label { display: block; font-size: 0.83rem; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    input, select, textarea {
+      width: 100%; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 0.92rem; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
+    textarea { min-height: 88px; resize: vertical; }
+    .input-action {
+      position: absolute; right: 8px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); padding: 5px 9px; border-radius: 8px; font-size: 0.78rem;
+      font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .notice {
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fde68a; border-radius: 12px; padding: 12px 14px; font-size: 0.84rem; margin-top: 10px;
+    }
+    .fee-box {
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 0.84rem;
+    }
+    .toast { padding: 11px 14px; border-radius: 12px; margin: 10px 0; font-size: 0.88rem; font-weight: 600; }
+    .toast.ok { background: rgba(16, 185, 129, 0.16); border: 1px solid var(--green); color: #86efac; }
+    .toast.err { background: rgba(239, 68, 68, 0.16); border: 1px solid var(--danger); color: #fca5a5; }
+    .list-item { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 8px; }
+    .list-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; word-break: break-word; }
+    .hint-text { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+    details { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 8px; }
+    summary { font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    details p { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+
+    /* Bottom nav (mobile) */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 95;
+      background: rgba(11, 16, 29, 0.97); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bnav-btn {
+      background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; font-size: 0.72rem; font-weight: 600;
+      padding: 4px 2px; cursor: pointer; font-family: inherit;
+    }
+    .bnav-btn .ico { font-size: 1.15rem; }
+    .bnav-btn.active { color: var(--blue); }
+
+    .fab-support {
+      position: fixed; right: 14px; bottom: 78px; z-index: 92; width: 46px; height: 46px;
+      border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border-glow);
+      color: var(--text); font-size: 1.2rem; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    @media (min-width: 860px) { .fab-support { bottom: 24px; } }
+
+    /* Auth modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 7, 15, 0.82); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      z-index: 200; overflow-y: auto;
+    }
+    .modal {
+      width: 100%; max-width: 420px; background: #0e1525; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .secure-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: var(--blue); }
+    .seg-switch {
+      display: grid; grid-template-columns: 1fr 1fr; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin: 14px 0;
+    }
+    .seg-btn {
+      padding: 9px; border-radius: 9px; border: none; background: transparent;
+      color: var(--muted); font-weight: 700; font-size: 0.9rem; cursor: pointer; font-family: inherit;
+    }
+    .seg-btn.active { background: var(--blue-btn); color: #041524; }
+    .check-row { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; font-size: 0.82rem; color: var(--muted); }
+    .check-row input { width: auto; margin-top: 3px; }
+    .modal-note {
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 0.78rem; color: var(--muted); margin-top: 12px;
+    }
+    .modal-foot { text-align: center; font-size: 0.76rem; color: var(--muted); margin-top: 12px; }
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
 </head>
 <body>
+  <!-- Desktop left sidebar -->
+  <aside class="side-rail" aria-label="Main navigation">
+    <button class="rail-btn active" data-view="view-earn" title="Earn" aria-label="Earn">🏠</button>
+    <button class="rail-btn" data-view="view-cashout" title="Cashout" aria-label="Cashout">💳</button>
+    <button class="rail-btn" data-view="view-rewards" title="Rewards" aria-label="Rewards">🏅</button>
+    <button class="rail-btn" data-view="view-profile" title="Profile" aria-label="Profile">👤</button>
+    <button class="rail-btn" data-view="view-support" title="Support" aria-label="Support">🎧</button>
+    <button class="rail-btn" data-view="view-menu" title="Policies &amp; Info" aria-label="Policies and info">☰</button>
+  </aside>
 
-<header>
-<div class="logo">EarnTaka</div>
-<nav>
-<a href="#home">Home</a>
-<a href="#about">About</a>
-<a href="#how">How It Works</a>
-<a href="#faq">FAQ</a>
-<a href="#terms">Terms</a>
-<a href="#privacy">Privacy</a>
-</nav>
-</header>
+  <!-- Top app bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">ET</span>
+        <span>EarnTaka</span>
+      </a>
+      <div class="top-right">
+        <button id="notifBtn" class="btn btn-dark btn-sm bell-btn" type="button" title="Notifications" aria-label="Notifications">
+          🔔<span id="notifDot" class="bell-dot hidden"></span>
+        </button>
+        <div id="walletChip" class="wallet-chip hidden" aria-live="polite">
+          <span id="walletText">0 coins</span>
+        </div>
+        <button id="topCashoutBtn" class="btn btn-blue btn-sm hidden" type="button" data-view="view-cashout">💳 Cashout</button>
+        <button id="avatarBtn" class="avatar-btn hidden" type="button" title="Profile" aria-label="Open profile" data-view="view-profile">U</button>
+        <button id="loginOpenBtn" class="btn btn-dark btn-sm" type="button">Login</button>
+        <button id="signupOpenBtn" class="btn btn-blue btn-sm" type="button">Sign up</button>
+      </div>
+    </div>
+  </header>
 
-<main>
-<div class="hero" id="home">
-<div class="notice">Currently under development</div>
-<h1>Turn Your Time Into <span>Rewards.</span></h1>
-<p>EarnTaka is an upcoming online rewards platform designed to let eligible adults earn coins by participating in surveys and approved online offers.</p>
-<a href="#about"><button>Discover EarnTaka</button></a>
-</div>
+  <main id="top" class="container">
+    <div id="globalToast" class="toast hidden" role="status" aria-live="polite"></div>
 
-<section id="about">
-<h2>Welcome to EarnTaka</h2>
-<p class="sub">A rewards platform being developed with simplicity, transparency and user experience in mind.</p>
-<div class="cards">
-<div class="card"><h3>Online Surveys</h3><p>Earn rewards by participating in surveys made available through supported research providers.</p></div>
-<div class="card"><h3>Offerwall Activities</h3><p>Explore eligible third-party offers and activities when they become available.</p></div>
-<div class="card"><h3>Transparent Rewards</h3><p>Understand the coin conversion rate and withdrawal requirements before requesting a payout.</p></div>
-</div>
-</section>
+    <!-- VIEW: EARN -->
+    <div id="view-earn" class="tab-view">
+      <p class="strip-label">Your recent activity</p>
+      <div id="activityStrip" class="activity-strip">
+        <div class="live-pill">No activity yet. Completed offers and withdrawals appear here.</div>
+      </div>
 
-<section id="how">
-<h2>How It Will Work</h2>
-<div class="cards">
-<div class="card"><h3>01. Create an Account</h3><p>Register for an account when the platform launches. Users must be at least 18 years old.</p></div>
-<div class="card"><h3>02. Complete Activities</h3><p>Choose eligible surveys and offers from supported third-party providers.</p></div>
-<div class="card"><h3>03. Earn Coins</h3><p>Receive eligible rewards after provider verification and applicable checks.</p></div>
-<div class="card"><h3>04. Request Withdrawal</h3><p>Submit a withdrawal request after reaching the minimum eligible balance. Payouts are planned to be reviewed and processed manually.</p></div>
-</div>
-</section>
+      <div class="sec-card">
+        <div class="sec-title" style="margin-bottom:10px;">🧭 How EarnTaka works</div>
+        <ol class="steps">
+          <li><strong>Create a free account.</strong> 18+ only, one account per person.</li>
+          <li><strong>Complete verified surveys or offers</strong> from our approved partners.</li>
+          <li><strong>Cash out from 50 coins ($0.50).</strong> Every payout is reviewed and paid manually.</li>
+        </ol>
+      </div>
 
-<section>
-<h2>Reward Information</h2>
-<div class="cards">
-<div class="card"><p>Conversion rate</p><div class="stat">100 Coins = $1</div></div>
-<div class="card"><p>Planned minimum withdrawal</p><div class="stat">50 Coins</div><p class="sub">Equivalent to $0.50</p></div>
-</div>
-<p class="sub">These are planned platform rules and do not mean withdrawals are currently available. Payment methods, fees and availability will be disclosed before launch and before a withdrawal is confirmed.</p>
-</section>
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">🔥 Featured Offers</div></div>
+        <div class="empty-box">No offers are available right now. Check back soon.</div>
+      </div>
 
-<section id="faq">
-<h2>Frequently Asked Questions</h2>
-<div class="card">
-<h3>Is EarnTaka available now?</h3>
-<p>No. EarnTaka is currently under development and is not yet open to public users.</p>
-<h3>Who can use EarnTaka?</h3>
-<p>The planned minimum age is 18. Availability will depend on supported countries and provider eligibility.</p>
-<h3>How much are coins worth?</h3>
-<p>The planned conversion rate is 100 coins for $1 USD.</p>
-<h3>How are withdrawals processed?</h3>
-<p>Withdrawals are planned to be manually reviewed and processed by an administrator. No automatic payment system is currently offered.</p>
-<h3>Are surveys guaranteed?</h3>
-<p>No. Survey availability and qualification depend on third-party providers. Completing a survey does not guarantee a reward until it is verified.</p>
-<h3>How can I contact support?</h3>
-<p>Email us at <a href="mailto:hossainmdashik20@gmail.com">hossainmdashik20@gmail.com</a>.</p>
-</div>
-</section>
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">📊 Featured Surveys</div></div>
+        <div class="empty-box">No surveys are available right now. Check back soon.</div>
+      </div>
 
-<section class="policy" id="terms">
-<h2>Terms of Service</h2>
-<p class="sub">Last updated: December 10, 2026</p>
-<p>These Terms describe the planned conditions for using EarnTaka. The platform is currently under development. These terms will be reviewed and finalized before public launch.</p>
-<h3>1. Eligibility</h3>
-<p>Users must be at least 18 years old. Users must provide accurate registration information and comply with the laws applicable to them.</p>
-<h3>2. Accounts</h3>
-<p>Users are responsible for protecting their account credentials. Impersonation, fraudulent registrations, account manipulation and attempts to exploit the platform are prohibited.</p>
-<h3>3. Surveys and Offers</h3>
-<p>Surveys and offers may be provided by independent third-party companies. Their eligibility rules, availability and terms also apply. EarnTaka cannot guarantee that every user will qualify for every activity.</p>
-<h3>4. Rewards</h3>
-<p>The planned conversion rate is 100 coins per $1 USD. Rewards are subject to confirmation by the relevant provider and verification by EarnTaka. Unverified, reversed or fraudulent transactions may not be credited.</p>
-<h3>5. Withdrawals</h3>
-<p>The planned minimum withdrawal is 50 coins ($0.50). All withdrawals will be subject to manual review. Applicable payment or network fees will be disclosed before the user confirms a withdrawal request.</p>
-<h3>6. Prohibited Conduct</h3>
-<p>Fraud, bots, fake accounts, VPN or proxy misuse to evade provider restrictions, false survey answers, manipulation of tracking systems and other violations of provider rules are prohibited.</p>
-<h3>7. Account Suspension and Deletion</h3>
-<p>Accounts may be restricted or suspended where reasonably necessary to investigate suspected fraud or enforce applicable rules. Users will be able to request account deletion through the app or by emailing support.</p>
-<h3>8. Third-Party Services</h3>
-<p>Third-party providers operate under their own terms and privacy policies. EarnTaka does not control their independent services.</p>
-<h3>9. Changes and Contact</h3>
-<p>These terms may be updated before or after launch. Questions can be sent to <a href="mailto:hossainmdashik20@gmail.com">hossainmdashik20@gmail.com</a>.</p>
-</section>
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">🧱 Offerwalls</div></div>
+        <div class="empty-box">Our partners: CPX Research and Revenue Universe. More partners are added as they are approved.</div>
+        <div class="notice">
+          <strong>Verified rewards:</strong> Coins are credited only after the partner confirms a completed task.
+          Opening an offerwall or clicking a button never credits coins, and earnings and survey availability are not guaranteed.
+        </div>
+      </div>
 
-<section class="policy" id="privacy">
-<h2>Privacy Policy</h2>
-<p class="sub">Last updated: December 10, 2026</p>
-<p>EarnTaka is under development. This policy describes the information the planned platform may process when it launches. It is not a claim that all these systems are currently operational.</p>
-<h3>1. Information We May Collect</h3>
-<p>Depending on the features used, information may include account details, email address, account identifiers, reward and transaction records, withdrawal details, support communications, device and technical information, and provider callback data.</p>
-<h3>2. How Information May Be Used</h3>
-<p>Information may be used to operate accounts, verify rewards, review withdrawals, prevent fraud, provide support, maintain security and meet legal obligations.</p>
-<h3>3. Third-Party Providers</h3>
-<p>When users participate in third-party surveys or offers, relevant information may be shared with the provider as necessary for participation, tracking, eligibility and reward verification. Each provider's own privacy policy applies.</p>
-<h3>4. Security</h3>
-<p>EarnTaka plans to use access controls and security measures to protect information. No online system can guarantee absolute security.</p>
-<h3>5. Data Retention</h3>
-<p>Information will be retained only as long as reasonably necessary for the purposes described in this policy, including legitimate accounting, security and legal requirements.</p>
-<h3>6. User Choices and Deletion</h3>
-<p>Users will be able to request account deletion in the app or by emailing support. Some records may need to be retained where legally required or necessary to resolve legitimate disputes.</p>
-<h3>7. Children</h3>
-<p>EarnTaka is intended for adults aged 18 and above and is not designed for children.</p>
-<h3>8. Policy Updates</h3>
-<p>This policy will be updated to reflect the actual services, data practices and applicable legal requirements before public launch.</p>
-<h3>9. Contact</h3>
-<p>For privacy questions or data requests, contact <a href="mailto:hossainmdashik20@gmail.com">hossainmdashik20@gmail.com</a>.</p>
-</section>
-</main>
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">📱 EarnTaka on Android</div></div>
+        <p class="sec-sub" style="margin-bottom:12px;">
+          Android app access is coming. Until then, you can use EarnTaka in your phone's browser.
+        </p>
+        <a class="btn btn-blue btn-sm" href="https://github.com/phantomdelux077/earntaka-android/releases" target="_blank" rel="noopener noreferrer">
+          Download Android App (APK)
+        </a>
+      </div>
 
-<footer>
-<div class="logo">EarnTaka</div>
-<p>Earn rewards. Your time matters.</p>
-<p>Currently under development. Not yet open for public registration.</p>
-<p><a href="#terms">Terms of Service</a> · <a href="#privacy">Privacy Policy</a> · <a href="mailto:hossainmdashik20@gmail.com">Contact</a></p>
-<p>© 2026 EarnTaka. All rights reserved.</p>
-</footer>
+      <div class="site-footer">
+        <div class="foot-card">
+          <h4>EarnTaka</h4>
+          <button class="link-btn" data-view="view-earn" type="button">Earn</button>
+          <button class="link-btn" data-view="view-cashout" type="button">Cashout</button>
+          <button class="link-btn" data-view="view-rewards" type="button">Rewards</button>
+          <button class="link-btn" data-view="view-profile" type="button">Profile</button>
+        </div>
+        <div class="foot-card">
+          <h4>Company &amp; Legal</h4>
+          <button class="link-btn" data-view="view-menu" data-anchor="sec-about" type="button">About &amp; How It Works</button>
+          <button class="link-btn" data-view="view-menu" data-anchor="sec-terms" type="button">Terms &amp; Conditions</button>
+          <button class="link-btn" data-view="view-menu" data-anchor="sec-privacy" type="button">Privacy Policy</button>
+          <button class="link-btn" data-view="view-menu" data-anchor="sec-antifraud" type="button">Anti-Fraud Policy</button>
+        </div>
+        <div class="foot-card">
+          <h4>Help</h4>
+          <button class="link-btn" data-view="view-support" type="button">Support Tickets</button>
+          <button class="link-btn" data-view="view-menu" data-anchor="sec-faq" type="button">FAQ</button>
+          <button class="link-btn" data-view="view-profile" type="button">Delete Account</button>
+          <a href="#" data-support-email>Contact support</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: NOTIFICATIONS -->
+    <div id="view-notifications" class="tab-view hidden">
+      <div class="sec-card">
+        <div class="sec-head">
+          <div class="sec-title">🔔 Notifications</div>
+          <button class="btn btn-dark btn-sm" data-view="view-earn" type="button">Back</button>
+        </div>
+        <div id="notificationsList" class="sec-sub">Sign in to view payment updates, rejection reasons, and reward alerts.</div>
+      </div>
+    </div>
+
+    <!-- VIEW: PROFILE -->
+    <div id="view-profile" class="tab-view hidden">
+      <div id="profileAuthGate" class="sec-card">
+        <div class="sec-title">👤 Your Profile</div>
+        <p class="sec-sub" style="margin:8px 0 12px;">Sign in to view your profile, earnings activity, sign out, or delete your account.</p>
+        <button class="btn btn-blue btn-sm" data-auth="login" type="button">Sign In</button>
+      </div>
+
+      <div id="profileContent" class="hidden">
+        <div class="sec-card">
+          <div class="profile-hero">
+            <div id="profileAvatarLg" class="profile-avatar-lg" aria-hidden="true">E</div>
+            <div style="flex:1;min-width:0;">
+              <h2 id="profileDisplayName" style="font-size:1.3rem;word-break:break-word;">EarnTaka User</h2>
+              <div id="profileEmail" class="sec-sub" style="word-break:break-all;"></div>
+              <div class="meta-pills">
+                <span id="profileJoined" class="meta-pill">Member</span>
+                <span class="meta-pill">18+ only</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <div class="stat-ico" aria-hidden="true">💳</div>
+              <div>
+                <strong id="statBalanceUsd" style="font-size:1.15rem;">$0.00</strong>
+                <div id="statBalanceCoins" class="sec-sub">0 Coins</div>
+              </div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-ico" aria-hidden="true">✓</div>
+              <div>
+                <strong id="statOffersCount" style="font-size:1.15rem;">0</strong>
+                <div class="sec-sub">Credits (latest 30)</div>
+              </div>
+            </div>
+          </div>
+
+          <form id="profileForm" style="margin-top:14px;">
+            <label for="pName">Display name</label>
+            <div style="display:flex;gap:8px;">
+              <input id="pName" type="text" maxlength="30" autocomplete="nickname" required />
+              <button id="profileSaveBtn" class="btn btn-green btn-sm" type="submit">Save</button>
+            </div>
+          </form>
+        </div>
+
+        <h3 style="font-size:1.05rem;margin:14px 0 4px;">Account activity</h3>
+        <div class="seg-3" role="tablist">
+          <button class="seg3-btn active" data-act="earnings" type="button" role="tab" aria-selected="true">Earnings</button>
+          <button class="seg3-btn" data-act="withdrawals" type="button" role="tab" aria-selected="false">Withdrawals</button>
+          <button class="seg3-btn" data-act="onhold" type="button" role="tab" aria-selected="false">On hold</button>
+        </div>
+        <div id="activityList" class="sec-card">
+          <div class="sec-sub">No activity yet.</div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-head"><div class="sec-title">⚙️ Account Actions</div></div>
+          <button id="profileLogoutBtn" class="btn btn-dark" style="width:100%;margin-bottom:12px;" type="button">🚪 Log Out</button>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+          <strong style="color:#fca5a5;">Delete Account</strong>
+          <p class="sec-sub" style="margin-top:4px;">
+            Submit a permanent account deletion request. Once processed, your account cannot be recovered.
+            You can also email <a href="#" data-support-email>our support team</a>.
+          </p>
+          <div id="deletionStatus" class="list-meta" style="margin-top:6px;"></div>
+          <form id="deletionForm">
+            <label for="dReason">Reason (optional)</label>
+            <input id="dReason" type="text" maxlength="300" placeholder="Optional reason" />
+            <button id="deletionSubmitBtn" class="btn btn-danger" style="width:100%;margin-top:10px;" type="submit">🗑️ Request Account Deletion</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: CASHOUT -->
+    <div id="view-cashout" class="tab-view hidden">
+      <div class="sec-card">
+        <div class="sec-head">
+          <div class="sec-title">💳 Cashout Request</div>
+          <span class="sec-sub">Min 50 coins ($0.50)</span>
+        </div>
+        <p class="sec-sub">100 coins = $1.00 USD. Every payout is reviewed and paid manually by our team.</p>
+        <div id="cashoutGate" class="notice">Sign in to submit a withdrawal request.</div>
+        <form id="cashoutForm" class="hidden">
+          <p class="hint-text" id="balanceHint" style="margin-top:12px;"></p>
+          <label for="wMethod">Payout method</label>
+          <select id="wMethod"></select>
+          <label for="wCoins">Coins to withdraw (minimum 50)</label>
+          <input id="wCoins" type="number" min="50" step="1" inputmode="numeric" value="50" required />
+          <div id="feePreview" class="fee-box">Fee: 0 coins • Net payout: 50 coins</div>
+          <label for="wDest">Payout destination (number or wallet address)</label>
+          <input id="wDest" type="text" minlength="4" maxlength="120" autocomplete="off" placeholder="Enter destination" required />
+          <button id="cashoutSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:14px;" type="submit">Submit Withdrawal Request</button>
+        </form>
+      </div>
+
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">📜 Withdrawal History</div></div>
+        <div id="withdrawalList" class="sec-sub">Sign in to view your withdrawal history and status.</div>
+      </div>
+    </div>
+
+    <!-- VIEW: REWARDS -->
+    <div id="view-rewards" class="tab-view hidden">
+      <div class="sec-card">
+        <div class="sec-head">
+          <div class="sec-title">🏅 Coin Ledger &amp; Rewards</div>
+          <button id="refreshLedgerBtn" class="btn btn-dark btn-sm hidden" type="button">↻ Refresh</button>
+        </div>
+        <div id="ledgerList" class="sec-sub">Sign in to view your verified coin credits and ledger history.</div>
+      </div>
+    </div>
+
+    <!-- VIEW: SUPPORT -->
+    <div id="view-support" class="tab-view hidden">
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">🎧 Support Tickets</div></div>
+        <p class="sec-sub">Email support: <a href="#" data-support-email></a></p>
+        <div id="supportGate" class="notice">Sign in to submit or track in-app support tickets.</div>
+        <form id="ticketForm" class="hidden">
+          <label for="tSubject">Subject</label>
+          <input id="tSubject" type="text" minlength="3" maxlength="150" placeholder="Short summary" required />
+          <label for="tMessage">Message</label>
+          <textarea id="tMessage" minlength="10" maxlength="2000" placeholder="Describe your issue..." required></textarea>
+          <button id="ticketSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:12px;" type="submit">Submit Ticket</button>
+        </form>
+        <div id="ticketList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- VIEW: MENU -->
+    <div id="view-menu" class="tab-view hidden">
+      <div class="sec-card" id="sec-about">
+        <div class="sec-head"><div class="sec-title">ℹ️ About EarnTaka &amp; How It Works</div></div>
+        <p class="sec-sub">
+          EarnTaka is an international Get-Paid-To (GPT) rewards platform for adults aged <strong>18+</strong>.
+          Register, complete verified surveys or offers from approved partners (<strong>CPX Research</strong> and <strong>Revenue Universe</strong>, with more added as they are approved),
+          and request manual withdrawals starting at 50 coins ($0.50 USD).
+        </p>
+        <ul style="padding-left:18px;margin-top:10px;color:var(--muted);font-size:0.86rem;">
+          <li><strong>Coin conversion:</strong> 100 coins = $1.00 USD.</li>
+          <li><strong>Withdrawal rules:</strong> Minimum 50 coins. Manual review and manual payment only. Fees are shown before you confirm.</li>
+          <li><strong>Verified events only:</strong> Opening an offerwall or clicking completion never credits coins.</li>
+          <li><strong>No guarantees:</strong> Earnings, surveys, and withdrawal timing are not guaranteed.</li>
+        </ul>
+      </div>
+
+      <div class="sec-card" id="sec-faq">
+        <div class="sec-head"><div class="sec-title">❓ FAQ</div></div>
+        <details>
+          <summary>How much are coins worth?</summary>
+          <p>100 coins = $1.00 USD. The minimum withdrawal is 50 coins ($0.50 USD).</p>
+        </details>
+        <details>
+          <summary>Why are offers not showing yet?</summary>
+          <p>Offers appear once a partner integration is approved and live. We add partners as they are approved.</p>
+        </details>
+        <details>
+          <summary>How long do withdrawals take?</summary>
+          <p>Every withdrawal is reviewed manually. You will see its status and any payment reference under Withdrawal History.</p>
+        </details>
+        <details>
+          <summary>How do I delete my account?</summary>
+          <p>Open your <strong>Profile</strong> (tap your avatar at the top right) and submit an account deletion request, or email our support team.</p>
+        </details>
+      </div>
+
+      <div class="sec-card" id="sec-terms">
+        <div class="sec-head"><div class="sec-title">📜 Terms of Service</div></div>
+        <p class="sec-sub"><strong>18+ eligibility:</strong> Only individuals 18 years or older may use EarnTaka.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>One account per person:</strong> Each person may hold one account. Multiple accounts are not allowed.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>Full terms:</strong> The complete Terms of Service will be published on this page before public launch.</p>
+      </div>
+
+      <div class="sec-card" id="sec-privacy">
+        <div class="sec-head"><div class="sec-title">🔒 Privacy Policy</div></div>
+        <p class="sec-sub"><strong>Data we collect:</strong> your email address, display name, reward and withdrawal history, support messages, and account deletion requests.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>Payout details:</strong> Withdrawal destinations are stored encrypted and are visible only to authorized administrators, who use them to make manual payouts.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>Partners:</strong> Our offer partners confirm completed tasks to us. The full policy will list each partner and what they receive.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>Your choices:</strong> You can update your display name and request account deletion from your Profile.</p>
+      </div>
+
+      <div class="sec-card" id="sec-antifraud">
+        <div class="sec-head"><div class="sec-title">🛡️ Anti-Fraud Policy</div></div>
+        <p class="sec-sub"><strong>Prohibited:</strong> multiple accounts, VPNs, proxies, VPS servers, emulators, bots, or tampering with partner callbacks.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>Consequences:</strong> Prohibited activity can lead to reward reversal, withheld withdrawals, or account termination.</p>
+      </div>
+
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">✉️ Contact</div></div>
+        <p class="sec-sub">Email: <a href="#" data-support-email></a></p>
+      </div>
+    </div>
+  </main>
+
+  <button id="fabSupport" class="fab-support" type="button" title="Support" aria-label="Open support" data-view="view-support">🎧</button>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="bnav-btn" data-view="view-menu" type="button"><span class="ico" aria-hidden="true">☰</span><span>Menu</span></button>
+    <button class="bnav-btn" data-view="view-cashout" type="button"><span class="ico" aria-hidden="true">💳</span><span>Cashout</span></button>
+    <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">🏠</span><span>Earn</span></button>
+    <button class="bnav-btn" data-view="view-rewards" type="button"><span class="ico" aria-hidden="true">🏅</span><span>Rewards</span></button>
+    <button class="bnav-btn" data-view="view-profile" type="button"><span class="ico" aria-hidden="true">👤</span><span>Profile</span></button>
+  </nav>
+
+  <!-- Auth modal -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+      <div class="modal-top">
+        <span class="secure-tag">● SECURE ACCESS</span>
+        <button id="closeAuthBtn" class="btn btn-dark btn-sm" type="button" aria-label="Close">✕</button>
+      </div>
+      <h2 id="modalHeading" style="font-size:1.35rem;margin-bottom:4px;">Welcome back</h2>
+      <p id="modalSub" class="sec-sub">Sign in to continue earning with EarnTaka.</p>
+
+      <div class="seg-switch">
+        <button id="segLoginBtn" class="seg-btn active" type="button">Sign In</button>
+        <button id="segSignupBtn" class="seg-btn" type="button">Sign Up</button>
+      </div>
+
+      <div id="modalToast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <form id="authForm" novalidate>
+        <div id="nameGroup" class="hidden">
+          <label for="authName">Display name (optional)</label>
+          <div class="input-wrap">
+            <input id="authName" type="text" maxlength="30" placeholder="Ashik85" autocomplete="nickname" />
+            <button id="randomNameBtn" class="input-action" type="button">⇄ Random</button>
+          </div>
+        </div>
+
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required />
+
+        <label for="authPassword">Password</label>
+        <div class="input-wrap">
+          <input id="authPassword" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password" required />
+          <button id="togglePassBtn" class="input-action" type="button" aria-label="Show or hide password">👁</button>
+        </div>
+
+        <div id="forgotRow" style="display:flex;justify-content:flex-end;margin-top:8px;">
+          <button id="forgotBtn" type="button" style="background:none;border:none;color:var(--blue);font-size:0.82rem;font-weight:700;cursor:pointer;font-family:inherit;">Forgot password?</button>
+        </div>
+
+        <div id="termsGroup" class="check-row hidden">
+          <input id="ageCheck" type="checkbox" />
+          <label for="ageCheck" style="margin:0;">I am <strong>18+</strong> and agree to the <a href="#sec-terms" data-view="view-menu" data-anchor="sec-terms">Terms of Service</a> and <a href="#sec-privacy" data-view="view-menu" data-anchor="sec-privacy">Privacy Policy</a>.</label>
+        </div>
+
+        <button id="authSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:16px;padding:12px;" type="submit">Sign In Securely</button>
+      </form>
+
+      <div class="modal-note">
+        🛡️ One account per person (18+). Multiple accounts and VPN, VPS or emulator use are prohibited.
+      </div>
+      <div class="modal-foot">🛡️ Secure access &nbsp; ✓ Privacy protected</div>
+    </div>
+  </div>
+
+  <noscript>
+    <div style="max-width:560px;margin:40px auto;padding:20px;background:#101728;border-radius:16px;">
+      EarnTaka needs JavaScript to run. Please enable JavaScript in your browser and reload this page.
+    </div>
+  </noscript>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    /* ---------- Configuration: edit only here ---------- */
+    const CONFIG = {
+      SUPABASE_URL: "https://mfzdowwfbrwbnrliprsx.supabase.co",
+      // Publishable key only. Never put a service_role or secret key in this file.
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_D7GQEVwNmheMQKLXeuMYVA_W7UniOta",
+      SUPPORT_EMAIL: "support@your-domain.com",
+      MIN_WITHDRAW_COINS: 50,
+      COINS_PER_USD: 100,
+      LEDGER_LIMIT: 30,
+    };
+
+    const supabase = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_PUBLISHABLE_KEY);
+
+    /* ---------- Helpers ---------- */
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const num = (v) => Number(v) || 0;
+    const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
+    const coinsToUsd = (c) => (num(c) / CONFIG.COINS_PER_USD).toFixed(2);
+    const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    const isValidName = (v) => v.length >= 2 && v.length <= 30 && /^[\p{L}\p{N} ._-]+$/u.test(v);
+
+    const state = {
+      balance: 0,
+      fees: new Map(),
+      ledger: [],
+      withdrawals: [],
+      tickets: [],
+      deletion: null,
+      profile: null,
+      email: "",
+      userId: null,
+      authMode: "login",
+      lastLedgerKey: null,
+      withdrawKey: null,
+    };
+
+    function setBusy(btn, busy, label = "Please wait…") {
+      if (!btn) return;
+      if (busy) {
+        btn.dataset.label = btn.dataset.label || btn.textContent;
+        btn.textContent = label;
+        btn.disabled = true;
+      } else {
+        btn.textContent = btn.dataset.label || btn.textContent;
+        btn.disabled = false;
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg, isErr = false) {
+      const t = $("globalToast");
+      t.textContent = msg;
+      t.className = "toast " + (isErr ? "err" : "ok");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 5000);
+    }
+
+    function modalMsg(msg, isErr = true) {
+      const t = $("modalToast");
+      t.textContent = msg;
+      t.className = "toast " + (isErr ? "err" : "ok");
+    }
+
+    /* ---------- Navigation ---------- */
+    function switchView(viewId, anchor) {
+      document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("hidden", v.id !== viewId));
+      document.querySelectorAll(".bnav-btn, .rail-btn").forEach((b) => {
+        const on = b.dataset.view === viewId;
+        b.classList.toggle("active", on);
+        if (on) b.setAttribute("aria-current", "page");
+        else b.removeAttribute("aria-current");
+      });
+      const target = anchor ? $(anchor) : null;
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.addEventListener("click", (e) => {
+      const nav = e.target.closest("[data-view]");
+      if (nav) {
+        e.preventDefault();
+        switchView(nav.dataset.view, nav.dataset.anchor);
+        return;
+      }
+      const auth = e.target.closest("[data-auth]");
+      if (auth) openAuth(auth.dataset.auth);
+    });
+
+    document.querySelectorAll("[data-support-email]").forEach((a) => {
+      a.href = `mailto:${CONFIG.SUPPORT_EMAIL}`;
+      if (!a.textContent.trim()) a.textContent = CONFIG.SUPPORT_EMAIL;
+    });
+
+    /* ---------- Auth modal ---------- */
+    const authModal = $("authModal");
+    let lastFocus = null;
+
+    function openAuth(mode) {
+      state.authMode = mode;
+      lastFocus = document.activeElement;
+      $("modalToast").classList.add("hidden");
+      const isSignup = mode === "signup";
+      $("segLoginBtn").classList.toggle("active", !isSignup);
+      $("segSignupBtn").classList.toggle("active", isSignup);
+      $("modalHeading").textContent = isSignup ? "Create your account" : "Welcome back";
+      $("modalSub").textContent = isSignup ? "Join EarnTaka (18+) and track verified rewards." : "Sign in to continue earning with EarnTaka.";
+      $("nameGroup").classList.toggle("hidden", !isSignup);
+      $("termsGroup").classList.toggle("hidden", !isSignup);
+      $("forgotRow").classList.toggle("hidden", isSignup);
+      $("authPassword").autocomplete = isSignup ? "new-password" : "current-password";
+      $("authSubmitBtn").textContent = isSignup ? "Create My Account" : "Sign In Securely";
+      authModal.classList.remove("hidden");
+      $("authEmail").focus();
+    }
+
+    function closeAuth() {
+      authModal.classList.add("hidden");
+      if (lastFocus) lastFocus.focus();
+    }
+
+    $("loginOpenBtn").addEventListener("click", () => openAuth("login"));
+    $("signupOpenBtn").addEventListener("click", () => openAuth("signup"));
+    $("segLoginBtn").addEventListener("click", () => openAuth("login"));
+    $("segSignupBtn").addEventListener("click", () => openAuth("signup"));
+    $("closeAuthBtn").addEventListener("click", closeAuth);
+    authModal.addEventListener("click", (e) => { if (e.target === authModal) closeAuth(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !authModal.classList.contains("hidden")) closeAuth();
+    });
+
+    $("randomNameBtn").addEventListener("click", () => {
+      const names = ["Rafi", "Tamim", "Nabil", "Ayan", "Zayn", "Sami", "Tarek"];
+      $("authName").value = names[Math.floor(Math.random() * names.length)] + Math.floor(10 + Math.random() * 89);
+    });
+
+    $("togglePassBtn").addEventListener("click", () => {
+      const p = $("authPassword");
+      p.type = p.type === "password" ? "text" : "password";
+    });
+
+    $("forgotBtn").addEventListener("click", async (e) => {
+      const email = $("authEmail").value.trim();
+      if (!isEmail(email)) return modalMsg("Enter a valid email address first.");
+      setBusy(e.currentTarget, true, "Sending…");
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      setBusy(e.currentTarget, false);
+      // Same message whether or not the account exists, so the form cannot be used to find accounts.
+      if (error) modalMsg("Could not send the reset email. Please try again shortly.");
+      else modalMsg("If an account exists for this email, a reset link has been sent.", false);
+    });
+
+    $("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("authSubmitBtn");
+      const email = $("authEmail").value.trim().toLowerCase();
+      const password = $("authPassword").value;
+
+      if (!isEmail(email)) return modalMsg("Please enter a valid email address.");
+      if (password.length < 8) return modalMsg("Password must be at least 8 characters.");
+
+      if (state.authMode === "signup") {
+        const name = $("authName").value.trim();
+        if (name && !isValidName(name)) return modalMsg("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.");
+        if (!$("ageCheck").checked) return modalMsg("You must confirm you are 18+ and accept the Terms.");
+
+        setBusy(btn, true, "Creating account…");
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { name }, emailRedirectTo: window.location.origin },
+        });
+        setBusy(btn, false);
+        if (error) return modalMsg(error.message);
+        // Supabase returns no identities when the email is already registered.
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          return modalMsg("An account with this email already exists. Please sign in.");
+        }
+        $("authPassword").value = "";
+        return modalMsg("Account created! Check your email to confirm, then sign in.", false);
+      }
+
+      setBusy(btn, true, "Signing in…");
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setBusy(btn, false);
+      if (error) return modalMsg(error.message);
+      $("authPassword").value = "";
+      closeAuth();
+      showToast("Signed in!");
+    });
+
+    /* ---------- Coin sound (only after a user gesture; browsers block audio otherwise) ---------- */
+    let audioCtx = null;
+    function playCoinSound() {
+      if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = audioCtx || new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const t0 = audioCtx.currentTime;
+        [1318.5, 1661.2, 1975.5, 2637.0].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t0 + i * 0.06);
+          gain.gain.setValueAtTime(0.001, t0 + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.2, t0 + i * 0.06 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.06 + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0 + i * 0.06);
+          osc.stop(t0 + i * 0.06 + 0.3);
+        });
+      } catch (_) { /* audio is optional */ }
+    }
+
+    /* ---------- Data loading ---------- */
+    async function loadFees() {
+      const { data, error } = await supabase
+        .from("withdrawal_fee_config")
+        .select("method, fee_coins")
+        .eq("enabled", true)
+        .order("method");
+      const sel = $("wMethod");
+      sel.innerHTML = "";
+      state.fees = new Map();
+      if (error) console.error(error);
+      (data || []).forEach((m) => state.fees.set(m.method, num(m.fee_coins)));
+      state.fees.forEach((fee, method) => {
+        const opt = document.createElement("option");
+        opt.value = method;
+        opt.textContent = `${method} (fee ${fee} coins)`;
+        sel.appendChild(opt);
+      });
+      if (!state.fees.size) {
+        const opt = document.createElement("option");
+        opt.textContent = "No payout methods available";
+        sel.appendChild(opt);
+      }
+      const hasMethods = state.fees.size > 0;
+      sel.disabled = !hasMethods;
+      $("cashoutSubmitBtn").disabled = !hasMethods;
+      updateFeePreview();
+    }
+
+    async function loadBalance() {
+      const { data, error } = await supabase.rpc("get_my_wallet_balance");
+      if (error) throw error;
+      state.balance = num(data);
+    }
+
+    async function loadProfile() {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("display_name, created_at")
+        .eq("id", state.userId)
+        .maybeSingle();
+      if (error) throw error;
+      state.profile = data;
+    }
+
+    async function loadLedger() {
+      const { data, error } = await supabase
+        .from("ledger")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(CONFIG.LEDGER_LIMIT);
+      if (error) throw error;
+      const rows = data || [];
+      const newestKey = rows[0] ? String(rows[0].id ?? rows[0].created_at) : null;
+      // Celebrate only genuinely new credits, not the first page load.
+      if (state.lastLedgerKey !== null && newestKey && newestKey !== state.lastLedgerKey && num(rows[0].coins) > 0) {
+        playCoinSound();
+        showToast(`Verified reward received: +${num(rows[0].coins)} coins!`);
+      }
+      state.lastLedgerKey = newestKey;
+      state.ledger = rows;
+    }
+
+    async function loadWithdrawals() {
+      const { data, error } = await supabase
+        .from("withdrawals")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      state.withdrawals = data || [];
+    }
+
+    async function loadTickets() {
+      const { data, error } = await supabase
+        .from("support_tickets")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      state.tickets = data || [];
+    }
+
+    async function loadDeletion() {
+      const { data, error } = await supabase
+        .from("account_deletion_requests")
+        .select("*")
+        .eq("user_id", state.userId)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      state.deletion = (data && data[0]) || null;
+    }
+
+    function resetUserState() {
+      Object.assign(state, {
+        balance: 0, ledger: [], withdrawals: [], tickets: [], deletion: null,
+        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null,
+      });
+    }
+
+    function setLoggedInUI(on) {
+      const hide = (id, hidden) => $(id).classList.toggle("hidden", hidden);
+      hide("loginOpenBtn", on);
+      hide("signupOpenBtn", on);
+      hide("walletChip", !on);
+      hide("topCashoutBtn", !on);
+      hide("avatarBtn", !on);
+      hide("profileAuthGate", on);
+      hide("profileContent", !on);
+      hide("cashoutGate", on);
+      hide("cashoutForm", !on);
+      hide("refreshLedgerBtn", !on);
+      hide("supportGate", on);
+      hide("ticketForm", !on);
+    }
+
+    async function loadAll() {
+      try {
+        await loadFees();
+        const { data: { session } } = await supabase.auth.getSession();
+        setLoggedInUI(!!session);
+        if (!session) {
+          resetUserState();
+          renderAll();
+          return;
+        }
+        state.userId = session.user.id;
+        state.email = session.user.email || "";
+        await Promise.all([loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion()]);
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        showToast("We could not load your account. Please refresh the page.", true);
+      }
+    }
+
+    // One source of truth for session changes. setTimeout avoids calling Supabase inside its own auth callback.
+    supabase.auth.onAuthStateChange((event) => {
+      if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        setTimeout(loadAll, 0);
+      }
+    });
+
+    /* ---------- Rendering ---------- */
+    function item(html) {
+      const d = document.createElement("div");
+      d.className = "list-item";
+      d.innerHTML = html;
+      return d;
+    }
+
+    function renderList(el, rows, emptyText, toItem) {
+      el.innerHTML = "";
+      if (!rows.length) {
+        const empty = document.createElement("div");
+        empty.className = "sec-sub";
+        empty.textContent = emptyText;
+        el.appendChild(empty);
+        return;
+      }
+      rows.forEach((r) => el.appendChild(toItem(r)));
+    }
+
+    const ledgerItem = (l) => item(
+      `<strong>${l.coins > 0 ? "+" : ""}${num(l.coins)} Coins</strong> (${esc(l.entry_type)})` +
+      `<div class="list-meta">${esc(l.description || "")} • ${fmtDate(l.created_at)}</div>`
+    );
+
+    const withdrawalItem = (w) => item(
+      `<strong>${esc(w.method)} — ${num(w.coins)} Coins (${esc(String(w.status).toUpperCase())})</strong>` +
+      `<div class="list-meta">Fee: ${num(w.fee_coins)} | Net: ${num(w.net_coins)} coins` +
+      `${w.admin_reference ? " | Ref: " + esc(w.admin_reference) : ""}` +
+      `${w.rejection_reason ? " | Reason: " + esc(w.rejection_reason) : ""}</div>`
+    );
+
+    function renderBalance() {
+      const usd = coinsToUsd(state.balance);
+      $("walletText").textContent = `${state.balance} coins`;
+      $("statBalanceUsd").textContent = `$${usd}`;
+      $("statBalanceCoins").textContent = `${state.balance} Coins`;
+      $("balanceHint").textContent = `Available: ${state.balance} coins ($${usd} USD)`;
+      updateFeePreview();
+    }
+
+    function renderProfile() {
+      const p = state.profile;
+      const name = (p && p.display_name) || state.email.split("@")[0] || "EarnTaka User";
+      const initial = name.charAt(0).toUpperCase();
+      $("profileDisplayName").textContent = name;
+      $("profileEmail").textContent = state.email;
+      $("pName").value = (p && p.display_name) || "";
+      $("avatarBtn").textContent = initial;
+      $("profileAvatarLg").textContent = initial;
+      $("profileJoined").textContent = p && p.created_at ? "Joined " + new Date(p.created_at).toLocaleDateString() : "Member";
+      $("statOffersCount").textContent = String(state.ledger.filter((l) => num(l.coins) > 0).length);
+    }
+
+    function renderActivity(tab) {
+      const box = $("activityList");
+      if (tab === "withdrawals") {
+        renderList(box, state.withdrawals, "No withdrawals yet.", (w) => item(
+          `<strong>${esc(w.method)} — ${num(w.coins)} Coins (${esc(String(w.status).toUpperCase())})</strong>` +
+          `<div class="list-meta">Net: ${num(w.net_coins)} coins • ${fmtDate(w.created_at)}</div>`
+        ));
+      } else if (tab === "onhold") {
+        renderList(box, state.withdrawals.filter((w) => w.status === "pending"), "Nothing on hold.", (w) => item(
+          `<strong>Pending ${esc(w.method)} — ${num(w.coins)} Coins</strong>` +
+          `<div class="list-meta">Under manual administrator review</div>`
+        ));
+      } else {
+        renderList(box, state.ledger.filter((l) => num(l.coins) > 0), "No verified earnings yet.", ledgerItem);
+      }
+    }
+
+    function renderLedger() {
+      renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
+    }
+
+    function renderWithdrawals() {
+      renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
+    }
+
+    function renderTickets() {
+      renderList($("ticketList"), state.tickets, "No support tickets yet.", (t) => item(
+        `<strong>${esc(t.subject)}</strong> <span class="meta-pill">${esc(t.status)}</span>` +
+        `<div class="list-meta">${esc(t.message)}</div>` +
+        `${t.admin_reply ? `<div class="list-meta" style="color:#6ee7b7;margin-top:6px;">Support reply: ${esc(t.admin_reply)}</div>` : ""}` +
+        `<div class="list-meta">${fmtDate(t.created_at)}</div>`
+      ));
+    }
+
+    function renderDeletion() {
+      const d = state.deletion;
+      $("deletionStatus").textContent = d ? `Latest request: ${String(d.status).toUpperCase()} (${fmtDate(d.created_at)})` : "";
+      const locked = !!d && d.status !== "rejected";
+      $("deletionSubmitBtn").disabled = locked;
+      $("dReason").disabled = locked;
+    }
+
+    function buildNotifications() {
+      const out = [];
+      state.withdrawals.forEach((w) => {
+        const time = w.updated_at || w.created_at;
+        if (w.status === "paid") {
+          out.push({ title: `✅ Payment confirmed (${w.method})`, body: `${num(w.net_coins)} coins paid. Reference: ${w.admin_reference || "confirmed"}`, time: w.paid_at || time, important: true });
+        } else if (w.status === "rejected") {
+          out.push({ title: `❌ Withdrawal rejected (${w.method})`, body: `Reason: ${w.rejection_reason || "No reason provided"}. ${num(w.coins)} coins refunded.`, time, important: true });
+        } else {
+          out.push({ title: `⏳ Withdrawal pending (${w.method})`, body: `${num(w.coins)} coins under manual review`, time: w.created_at, important: false });
+        }
+      });
+      state.ledger.filter((l) => num(l.coins) > 0).slice(0, 5).forEach((l) => {
+        out.push({ title: `🪙 +${num(l.coins)} coins credited`, body: l.description || l.entry_type, time: l.created_at, important: false });
+      });
+      return out.sort((a, b) => new Date(b.time) - new Date(a.time));
+    }
+
+    const notifKey = () => `et_notif_seen_${state.userId}`;
+
+    function renderNotifications() {
+      const list = buildNotifications();
+      renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
+        `<strong>${esc(n.title)}</strong><div class="list-meta">${esc(n.body)} • ${fmtDate(n.time)}</div>`
+      ));
+      const newestImportant = list.find((n) => n.important);
+      const seen = state.userId ? localStorage.getItem(notifKey()) : null;
+      const unread = !!newestImportant && (!seen || new Date(newestImportant.time) > new Date(seen));
+      $("notifDot").classList.toggle("hidden", !unread);
+    }
+
+    function renderStrip() {
+      const strip = $("activityStrip");
+      strip.innerHTML = "";
+      const items = [
+        ...state.ledger.filter((l) => num(l.coins) > 0).slice(0, 4).map((l) => `+${num(l.coins)} coins · ${l.entry_type}`),
+        ...state.withdrawals.slice(0, 4).map((w) => `${w.method} · ${num(w.coins)} coins · ${String(w.status).toUpperCase()}`),
+      ];
+      const make = (text) => {
+        const p = document.createElement("div");
+        p.className = "live-pill";
+        p.textContent = text;
+        return p;
+      };
+      if (!items.length) strip.appendChild(make("No activity yet. Completed offers and withdrawals appear here."));
+      else items.forEach((t) => strip.appendChild(make(t)));
+    }
+
+    function renderAll() {
+      renderBalance();
+      renderProfile();
+      renderLedger();
+      renderWithdrawals();
+      renderTickets();
+      renderDeletion();
+      renderStrip();
+      renderNotifications();
+      renderActivity(document.querySelector(".seg3-btn.active")?.dataset.act || "earnings");
+    }
+
+    /* ---------- Interactions ---------- */
+    $("notifBtn").addEventListener("click", () => {
+      if (state.userId) localStorage.setItem(notifKey(), new Date().toISOString());
+      $("notifDot").classList.add("hidden");
+      switchView("view-notifications");
+    });
+
+    document.querySelectorAll(".seg3-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".seg3-btn").forEach((x) => {
+          x.classList.remove("active");
+          x.setAttribute("aria-selected", "false");
+        });
+        b.classList.add("active");
+        b.setAttribute("aria-selected", "true");
+        renderActivity(b.dataset.act);
+      });
+    });
+
+    $("refreshLedgerBtn").addEventListener("click", async (e) => {
+      setBusy(e.currentTarget, true, "Refreshing…");
+      await loadAll();
+      setBusy(e.currentTarget, false);
+    });
+
+    $("profileLogoutBtn").addEventListener("click", async (e) => {
+      setBusy(e.currentTarget, true, "Logging out…");
+      await supabase.auth.signOut();
+      setBusy(e.currentTarget, false);
+      showToast("You are logged out.");
+      switchView("view-earn");
+    });
+
+    /* Cashout */
+    function updateFeePreview() {
+      const method = $("wMethod").value;
+      const coins = num($("wCoins").value);
+      const fee = state.fees.get(method) ?? 0;
+      const net = Math.max(0, coins - fee);
+      $("feePreview").textContent = `Fee: ${fee} coins • Net payout: ${net} coins ($${coinsToUsd(net)} USD)`;
+    }
+    $("wMethod").addEventListener("change", updateFeePreview);
+    $("wCoins").addEventListener("input", updateFeePreview);
+    // Changing the request invalidates its idempotency key, so a new request is never mistaken for a retry.
+    ["wMethod", "wCoins", "wDest"].forEach((id) => $(id).addEventListener("input", () => { state.withdrawKey = null; }));
+
+    $("cashoutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("cashoutSubmitBtn");
+      const method = $("wMethod").value;
+      const coins = Number($("wCoins").value);
+      const dest = $("wDest").value.trim();
+
+      if (!method || !state.fees.has(method)) return showToast("Please choose a payout method.", true);
+      if (!Number.isInteger(coins) || coins < CONFIG.MIN_WITHDRAW_COINS) return showToast(`The minimum withdrawal is ${CONFIG.MIN_WITHDRAW_COINS} coins.`, true);
+      if (coins > state.balance) return showToast(`You have ${state.balance} coins available.`, true);
+      if (dest.length < 4 || dest.length > 120) return showToast("Please enter a valid payout destination.", true);
+      const fee = state.fees.get(method) || 0;
+      if (coins - fee <= 0) return showToast("The amount must be higher than the fee.", true);
+
+      const ok = confirm(
+        `Request ${coins} coins to ${method}?\n` +
+        `Fee: ${fee} coins. Net payout: ${coins - fee} coins.\n` +
+        `Every withdrawal is reviewed manually.`
+      );
+      if (!ok) return;
+
+      state.withdrawKey = state.withdrawKey || crypto.randomUUID();
+      setBusy(btn, true, "Submitting…");
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error("Please sign in again.");
+        const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-create-withdrawal`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`,
+            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ request_key: state.withdrawKey, coins, method, destination: dest }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || `Withdrawal failed (${res.status}).`);
+        state.withdrawKey = null;
+        $("wDest").value = "";
+        showToast("Withdrawal submitted for manual review.");
+        await loadAll();
+      } catch (err) {
+        // Keep the key on network failure so a retry of the same request cannot create a second withdrawal.
+        showToast(err.message || "Withdrawal failed. Please try again.", true);
+      } finally {
+        setBusy(btn, false);
+      }
+    });
+
+    /* Support */
+    $("ticketForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("ticketSubmitBtn");
+      const subject = $("tSubject").value.trim();
+      const message = $("tMessage").value.trim();
+      if (subject.length < 3 || message.length < 10) return showToast("Please add a subject (3+ characters) and a message (10+ characters).", true);
+      setBusy(btn, true, "Sending…");
+      try {
+        const { error } = await supabase.from("support_tickets").insert({ user_id: state.userId, subject, message });
+        if (error) throw error;
+        $("ticketForm").reset();
+        showToast("Support ticket submitted.");
+        await loadAll();
+      } catch (err) {
+        showToast(err.message || "Could not submit your ticket.", true);
+      } finally {
+        setBusy(btn, false);
+      }
+    });
+
+    /* Profile */
+    $("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("profileSaveBtn");
+      const name = $("pName").value.trim();
+      if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
+      setBusy(btn, true, "Saving…");
+      try {
+        const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", state.userId);
+        if (error) throw error;
+        showToast("Display name saved.");
+        await loadAll();
+      } catch (err) {
+        showToast(err.message || "Could not save your name.", true);
+      } finally {
+        setBusy(btn, false);
+      }
+    });
+
+    /* Account deletion */
+    $("deletionForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.deletion && state.deletion.status !== "rejected") return;
+      const ok = confirm("Submit a permanent account deletion request? Once it is processed, your account cannot be recovered.");
+      if (!ok) return;
+      const btn = $("deletionSubmitBtn");
+      setBusy(btn, true, "Submitting…");
+      try {
+        const reason = $("dReason").value.trim().slice(0, 300);
+        const { error } = await supabase.from("account_deletion_requests").insert({ user_id: state.userId, reason });
+        if (error) throw error;
+        showToast("Account deletion request submitted.");
+        await loadAll();
+      } catch (err) {
+        showToast(err.message || "Could not submit the request.", true);
+      } finally {
+        setBusy(btn, false);
+      }
+    });
+
+  </script>
 </body>
-  </html>
-  
+</html>

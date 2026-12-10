@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>EarnTaka Admin</title>
+  <style>
+    :root {
+      --bg: #060913; --bg-2: #0b1120; --surface: #101728; --surface-2: #162036;
+      --border: rgba(255, 255, 255, 0.08); --text: #f4f7ff; --muted: #9aa8c2;
+      --blue: #38bdf8; --green: #10b981; --green-bright: #00e676; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 90% 0%, rgba(16, 185, 129, 0.08), transparent 35%), var(--bg);
+      color: var(--text); line-height: 1.5; padding: 16px; min-height: 100vh;
+    }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 16px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--green-bright), var(--blue));
+      color: #041b15; display: inline-flex; align-items: center; justify-content: center; font-weight: 900;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(22, 32, 54, 0.68), rgba(16, 23, 40, 0.96));
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .stat-box strong { display: block; font-size: 1.35rem; color: var(--green-bright); }
+    .stat-box span { font-size: 0.8rem; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 0.84rem;
+      white-space: nowrap; cursor: pointer; font-family: inherit;
+    }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.16); color: var(--blue); border-color: rgba(56, 189, 248, 0.4); }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 5px; }
+    input, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-2); color: var(--text); font-size: 0.92rem; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    button {
+      padding: 9px 15px; border-radius: 10px; border: none; font-weight: 700;
+      font-size: 0.86rem; cursor: pointer; font-family: inherit;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-blue { background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #031524; }
+    .btn-green { background: linear-gradient(135deg, var(--green-bright), var(--green)); color: #032215; }
+    .btn-dark { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; }
+    .status-msg { padding: 11px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.9rem; display: none; }
+    .status-msg.ok { display: block; background: rgba(16,185,129,0.16); border: 1px solid var(--green); color: #6ee7b7; }
+    .status-msg.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid var(--danger); color: #fca5a5; }
+    .item { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 10px; }
+    .meta { font-size: 0.84rem; color: var(--muted); margin-top: 4px; word-break: break-word; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .hidden { display: none !important; }
+    .muted-box { color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+    dialog {
+      background: #0e1525; color: var(--text); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px; padding: 20px; width: calc(100% - 28px); max-width: 440px;
+    }
+    dialog::backdrop { background: rgba(4, 7, 15, 0.82); }
+    .dlg-error { color: #fca5a5; font-size: 0.85rem; margin-top: 8px; }
+    .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">ET</span>
+        <span>EarnTaka Admin</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="refreshBtn" class="btn-dark btn-sm hidden" type="button">↻ Refresh</button>
+        <button id="keyToggleBtn" class="btn-dark btn-sm" type="button">⚙️ API Key</button>
+        <button id="signOutBtn" class="btn-dark btn-sm hidden" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <div id="statusBox" class="status-msg" role="status" aria-live="polite"></div>
+
+    <div id="keyCard" class="card hidden">
+      <strong>Supabase publishable key (saved on this device only)</strong>
+      <label for="anonKeyInput">Publishable key</label>
+      <input id="anonKeyInput" type="password" autocomplete="off" placeholder="Paste your Supabase publishable key" />
+      <button id="saveKeyBtn" class="btn-blue btn-sm" type="button" style="margin-top:10px;">Save Key</button>
+    </div>
+
+    <div id="loginCard" class="card" style="max-width:440px;margin:20px auto;">
+      <strong style="font-size:1.1rem;">Administrator sign in</strong>
+      <form id="loginForm" novalidate>
+        <label for="emailInput">Admin email</label>
+        <input id="emailInput" type="email" autocomplete="username" required />
+        <label for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" required />
+        <button id="loginBtn" class="btn-blue" type="submit" style="width:100%;margin-top:14px;">Sign In</button>
+      </form>
+    </div>
+
+    <div id="dashboardArea" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-box"><strong id="stUsers">0</strong><span>Registered users</span></div>
+        <div class="stat-box"><strong id="stPending">0</strong><span>Pending payouts</span></div>
+        <div class="stat-box"><strong id="stPaid">0</strong><span>Paid payouts</span></div>
+        <div class="stat-box"><strong id="stEvents">0</strong><span>Completed offers</span></div>
+        <div class="stat-box"><strong id="stCoins">0</strong><span>Coins credited</span></div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="t-pending" type="button" role="tab" aria-selected="true">Pending payouts</button>
+        <button class="tab-btn" data-tab="t-offers" type="button" role="tab" aria-selected="false">Completed offers &amp; surveys</button>
+        <button class="tab-btn" data-tab="t-history" type="button" role="tab" aria-selected="false">All withdrawals</button>
+        <button class="tab-btn" data-tab="t-support" type="button" role="tab" aria-selected="false">Tickets &amp; deletions</button>
+        <button class="tab-btn" data-tab="t-fees" type="button" role="tab" aria-selected="false">Withdrawal fees</button>
+      </div>
+
+      <div id="t-pending" class="card tab-panel">
+        <strong>Pending withdrawals (decrypted destinations)</strong>
+        <div id="pendingList" class="meta">Loading…</div>
+      </div>
+      <div id="t-offers" class="card tab-panel hidden">
+        <strong>Completed offers &amp; surveys (verified provider events)</strong>
+        <div id="offersList" class="meta">Loading…</div>
+      </div>
+      <div id="t-history" class="card tab-panel hidden">
+        <strong>All withdrawal history</strong>
+        <div id="historyList" class="meta">Loading…</div>
+      </div>
+      <div id="t-support" class="card tab-panel hidden">
+        <strong>Support tickets</strong>
+        <div id="ticketsList" class="meta">Loading…</div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+        <strong>Account deletion requests</strong>
+        <div id="deletionsList" class="meta">Loading…</div>
+      </div>
+      <div id="t-fees" class="card tab-panel hidden">
+        <strong>Withdrawal methods &amp; fees</strong>
+        <div id="feesList" class="meta">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action dialog (replaces browser prompt() for payments, rejections and replies) -->
+  <dialog id="actionDlg" aria-labelledby="actionTitle">
+    <h3 id="actionTitle" style="font-size:1.05rem;"></h3>
+    <p id="actionText" class="meta"></p>
+    <label id="actionLabel" for="actionInput"></label>
+    <textarea id="actionInput" rows="3"></textarea>
+    <p id="actionError" class="dlg-error" hidden></p>
+    <div class="dlg-actions">
+      <button id="actionCancel" class="btn-dark" type="button">Cancel</button>
+      <button id="actionOk" class="btn-blue" type="button">Confirm</button>
+    </div>
+  </dialog>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://mfzdowwfbrwbnrliprsx.supabase.co";
+    const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/earntaka-admin-withdrawals`;
+    const STORAGE_KEY = "earntaka_admin_anon_key";
+    // Optional. Publishable key only, never service_role. Leave empty to use the key form.
+    const DEFAULT_PUBLISHABLE_KEY = "";
+
+    const $ = (id) => document.getElementById(id);
+    const num = (v) => Number(v) || 0;
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmt = (d) => (d ? new Date(d).toLocaleString() : "");
+
+    let client = null;
+    let clientKey = null;
+    let authListenerSet = false;
+
+    function getKey() {
+      return localStorage.getItem(STORAGE_KEY) || DEFAULT_PUBLISHABLE_KEY || "";
+    }
+
+    function getClient() {
+      const key = getKey();
+      if (!key) return null;
+      if (!client || clientKey !== key) {
+        client = createClient(SUPABASE_URL, key);
+        clientKey = key;
+        authListenerSet = false;
+      }
+      if (!authListenerSet) {
+        authListenerSet = true;
+        client.auth.onAuthStateChange((event) => {
+          if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
+            setTimeout(checkSession, 0);
+          }
+        });
+      }
+      return client;
+    }
+
+    let statusTimer;
+    function showStatus(msg, isError = false) {
+      const box = $("statusBox");
+      box.textContent = msg;
+      box.className = "status-msg " + (isError ? "err" : "ok");
+      clearTimeout(statusTimer);
+      if (!isError) statusTimer = setTimeout(() => (box.className = "status-msg"), 4000);
+    }
+
+    async function api(payload) {
+      const c = getClient();
+      if (!c) throw new Error("Save your publishable key first.");
+      const { data: { session } } = await c.auth.getSession();
+      if (!session) throw new Error("Please sign in first.");
+      const res = await fetch(FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`,
+          "apikey": getKey(),
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+      return json;
+    }
+
+    /* ---------- Action dialog ---------- */
+    function askAction({ title, text = "", label = "", value = "", noInput = false, validate, okText = "Confirm", danger = false }) {
+      return new Promise((resolve) => {
+        const dlg = $("actionDlg");
+        $("actionTitle").textContent = title;
+        $("actionText").textContent = text;
+        $("actionLabel").textContent = label;
+        $("actionLabel").hidden = noInput;
+        $("actionInput").hidden = noInput;
+        $("actionInput").value = value;
+        $("actionError").hidden = true;
+        $("actionOk").textContent = okText;
+        $("actionOk").className = danger ? "btn-danger" : "btn-blue";
+
+        const finish = (result) => { dlg.close(); resolve(result); };
+        $("actionOk").onclick = () => {
+          if (noInput) return finish(true);
+          const v = $("actionInput").value.trim();
+          const err = validate ? validate(v) : (v ? null : "This field is required.");
+          if (err) {
+            $("actionError").textContent = err;
+            $("actionError").hidden = false;
+            return;
+          }
+          finish(v);
+        };
+        $("actionCancel").onclick = () => finish(null);
+        dlg.onclose = () => resolve(null);
+        dlg.showModal();
+        if (!noInput) $("actionInput").focus();
+      });
+    }
+
+    /* Disable a button while its action runs, so double-clicks cannot send duplicates. */
+    async function run(btn, fn) {
+      btn.disabled = true;
+      try {
+        await fn();
+      } catch (e) {
+        showStatus(e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ---------- Tabs ---------- */
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((x) => {
+          x.classList.remove("active");
+          x.setAttribute("aria-selected", "false");
+        });
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        b.classList.add("active");
+        b.setAttribute("aria-selected", "true");
+        $(b.dataset.tab).classList.remove("hidden");
+      });
+    });
+
+    /* ---------- Key & login ---------- */
+    $("keyToggleBtn").addEventListener("click", () => {
+      $("anonKeyInput").value = getKey();
+      $("keyCard").classList.toggle("hidden");
+    });
+
+    $("saveKeyBtn").addEventListener("click", () => {
+      const val = $("anonKeyInput").value.trim();
+      if (!val) return showStatus("Please paste your Supabase publishable key.", true);
+      if (val.startsWith("sb_secret_") || val.includes("service_role")) {
+        return showStatus("That looks like a secret key. Use the publishable key only.", true);
+      }
+      localStorage.setItem(STORAGE_KEY, val);
+      $("keyCard").classList.add("hidden");
+      showStatus("Publishable key saved on this device.");
+      checkSession();
+    });
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const c = getClient();
+      if (!c) {
+        $("keyCard").classList.remove("hidden");
+        return showStatus("Save your publishable key first.", true);
+      }
+      const btn = $("loginBtn");
+      btn.disabled = true;
+      const { error } = await c.auth.signInWithPassword({
+        email: $("emailInput").value.trim(),
+        password: $("passwordInput").value,
+      });
+      btn.disabled = false;
+      $("passwordInput").value = "";
+      if (error) showStatus(error.message, true);
+      // Session change is handled by onAuthStateChange.
+    });
+
+    $("signOutBtn").addEventListener("click", async (e) => {
+      const c = getClient();
+      if (c) await c.auth.signOut();
+      showStatus("Signed out.");
+    });
+
+    $("refreshBtn").addEventListener("click", (e) => run(e.currentTarget, loadDashboard));
+
+    async function checkSession() {
+      const c = getClient();
+      const session = c ? (await c.auth.getSession()).data.session : null;
+      $("keyCard").classList.toggle("hidden", !!c);
+      $("loginCard").classList.toggle("hidden", !!session);
+      $("dashboardArea").classList.toggle("hidden", !session);
+      $("signOutBtn").classList.toggle("hidden", !session);
+      $("refreshBtn").classList.toggle("hidden", !session);
+      if (session) loadDashboard();
+    }
+
+    /* ---------- Rendering ---------- */
+    function setListError(msg) {
+      ["pendingList", "offersList", "historyList", "ticketsList", "deletionsList", "feesList"].forEach((id) => {
+        $(id).textContent = msg;
+      });
+    }
+
+    function renderStats(st) {
+      $("stUsers").textContent = num(st.total_users);
+      $("stPending").textContent = num(st.pending_withdrawals);
+      $("stPaid").textContent = num(st.paid_withdrawals);
+      $("stEvents").textContent = num(st.total_completions);
+      $("stCoins").textContent = num(st.total_credited_coins);
+    }
+
+    function renderPending(list) {
+      const box = $("pendingList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No pending withdrawals right now.");
+      list.forEach((w) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `
+          <div><strong>${esc(w.method)}</strong> — ${num(w.coins)} coins (fee ${num(w.fee_coins)}, net ${num(w.net_coins)})</div>
+          <div class="meta"><strong>User:</strong> ${esc(w.user_name)} (${esc(w.user_id)})</div>
+          <div class="meta"><strong>Destination:</strong> ${esc(w.destination)}</div>
+          <div class="meta"><strong>Requested:</strong> ${fmt(w.created_at)}</div>
+          <div class="row-actions">
+            <button class="btn-green btn-sm paid-btn" type="button">Confirm payment</button>
+            <button class="btn-danger btn-sm reject-btn" type="button">Reject with cause</button>
+          </div>`;
+        el.querySelector(".paid-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const ref = await askAction({
+            title: "Confirm payment",
+            text: `Only confirm after you have sent ${num(w.net_coins)} coins to this destination: ${w.destination}`,
+            label: "Payment transaction reference (the user will see this)",
+            validate: (v) => (v.length < 3 || v.length > 100 ? "Reference must be 3–100 characters." : null),
+            okText: "Confirm payment",
+          });
+          if (ref === null) return;
+          await api({ action: "mark_paid", withdrawal_id: w.id, payment_reference: ref });
+          showStatus("Payment confirmed. User notified.");
+          await loadDashboard();
+        }));
+        el.querySelector(".reject-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const reason = await askAction({
+            title: "Reject withdrawal",
+            text: `${num(w.coins)} coins will be refunded to the user.`,
+            label: "Reason (the user will see this)",
+            validate: (v) => (v.length < 3 || v.length > 300 ? "Reason must be 3–300 characters." : null),
+            okText: "Reject and refund",
+            danger: true,
+          });
+          if (reason === null) return;
+          await api({ action: "reject", withdrawal_id: w.id, reason });
+          showStatus("Withdrawal rejected and coins refunded. User notified.");
+          await loadDashboard();
+        }));
+        box.appendChild(el);
+      });
+    }
+
+    function renderOffers(list) {
+      const box = $("offersList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No completed offers or surveys yet.");
+      list.forEach((ev) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `
+          <div><strong>${esc(ev.provider)}</strong> — +${num(ev.coins)} coins (${esc(ev.status)})</div>
+          <div class="meta">User: ${esc(ev.user_name)} | Tx: ${esc(ev.provider_transaction_id)} | ${fmt(ev.created_at)}</div>`;
+        box.appendChild(el);
+      });
+    }
+
+    function renderHistory(list) {
+      const box = $("historyList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No withdrawal history yet.");
+      list.forEach((w) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `
+          <div><strong>${esc(w.method)}</strong> — ${num(w.coins)} coins (${esc(String(w.status).toUpperCase())})</div>
+          <div class="meta">User: ${esc(w.user_name)} | Net: ${num(w.net_coins)} coins` +
+          `${w.admin_reference ? " | Ref: " + esc(w.admin_reference) : ""}` +
+          `${w.rejection_reason ? " | Cause: " + esc(w.rejection_reason) : ""}</div>`;
+        box.appendChild(el);
+      });
+    }
+
+    function renderTickets(list) {
+      const box = $("ticketsList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No support tickets yet.");
+      list.forEach((t) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `
+          <div><strong>${esc(t.subject)}</strong> (${esc(t.status)})</div>
+          <div class="meta">From: ${esc(t.user_name)} • ${fmt(t.created_at)}</div>
+          <div class="meta">${esc(t.message)}</div>
+          ${t.admin_reply ? `<div class="meta" style="color:#6ee7b7;">Reply: ${esc(t.admin_reply)}</div>` : ""}
+          <div class="row-actions"><button class="btn-blue btn-sm reply-btn" type="button">Reply &amp; resolve</button></div>`;
+        el.querySelector(".reply-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const reply = await askAction({
+            title: "Reply to ticket",
+            text: `${t.subject}`,
+            label: "Reply to the user",
+            value: t.admin_reply || "",
+            validate: (v) => (v.length < 2 || v.length > 2000 ? "Reply must be 2–2000 characters." : null),
+            okText: "Save and resolve",
+          });
+          if (reply === null) return;
+          await api({ action: "reply_ticket", ticket_id: t.id, admin_reply: reply, status: "resolved" });
+          showStatus("Reply saved and ticket resolved.");
+          await loadDashboard();
+        }));
+        box.appendChild(el);
+      });
+    }
+
+    function renderDeletions(list) {
+      const box = $("deletionsList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No account deletion requests.");
+      list.forEach((d) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `<div><strong>${esc(d.user_name)}</strong> (${esc(d.status)})</div>` +
+          `<div class="meta">Reason: ${esc(d.reason || "None")} • ${fmt(d.created_at)}</div>`;
+        box.appendChild(el);
+      });
+    }
+
+    function renderFees(list) {
+      const box = $("feesList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No withdrawal methods configured.");
+      list.forEach((f) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div><strong>${esc(f.method)}</strong> — fee ${num(f.fee_coins)} coins (${f.enabled ? "ENABLED" : "DISABLED"})</div>
+            <div class="row-actions" style="margin-top:0;">
+              <button class="btn-dark btn-sm edit-fee-btn" type="button">Edit fee</button>
+              <button class="btn-blue btn-sm toggle-fee-btn" type="button">${f.enabled ? "Disable" : "Enable"}</button>
+            </div>
+          </div>`;
+        el.querySelector(".edit-fee-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const val = await askAction({
+            title: `Fee for ${f.method}`,
+            text: "Whole coins, 0 to 10,000.",
+            label: "Fee (coins)",
+            value: String(num(f.fee_coins)),
+            validate: (v) => {
+              if (!/^\d+$/.test(v)) return "Enter a whole number of coins.";
+              if (Number(v) > 10000) return "Maximum fee is 10,000 coins.";
+              return null;
+            },
+            okText: "Save fee",
+          });
+          if (val === null) return;
+          await api({ action: "update_fee_config", method: f.method, fee_coins: Number(val), enabled: f.enabled });
+          showStatus(`${f.method} fee updated.`);
+          await loadDashboard();
+        }));
+        el.querySelector(".toggle-fee-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const turnOn = !f.enabled;
+          const ok = await askAction({
+            title: `${turnOn ? "Enable" : "Disable"} ${f.method}?`,
+            text: turnOn ? "Users will be able to choose this method." : "Users will no longer be able to choose this method.",
+            noInput: true,
+            okText: turnOn ? "Enable" : "Disable",
+            danger: !turnOn,
+          });
+          if (!ok) return;
+          await api({ action: "update_fee_config", method: f.method, fee_coins: num(f.fee_coins), enabled: turnOn });
+          showStatus(`${f.method} ${turnOn ? "enabled" : "disabled"}.`);
+          await loadDashboard();
+        }));
+        box.appendChild(el);
+      });
+    }
+
+    async function loadDashboard() {
+      try {
+        const data = await api({ action: "dashboard_overview" });
+        renderStats(data.stats || {});
+        renderPending(data.pending_withdrawals || []);
+        renderOffers(data.provider_events || []);
+        renderHistory(data.all_withdrawals || []);
+        renderTickets(data.support_tickets || []);
+        renderDeletions(data.deletion_requests || []);
+        renderFees(data.fee_config || []);
+      } catch (e) {
+        showStatus(e.message, true);
+        setListError("Could not load data. Try Refresh.");
+        if (/sign in/i.test(e.message)) checkSession();
+      }
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
