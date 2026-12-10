@@ -356,7 +356,7 @@
     <div id="globalToast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <!-- VIEW: EARN -->
-    <div class="hero-panel">
+    <div id="welcomeHero" class="hero-panel">
       <div class="hero-kicker">✦ Welcome to EarnTaka · 18+ only</div>
       <h1 class="hero-title">Your time has value.<br /><span>Earn rewards.</span></h1>
       <p class="hero-copy">Complete verified partner tasks, track every coin in your wallet, and request transparent manual payouts. No paid signup and no guaranteed earnings.</p>
@@ -364,7 +364,6 @@
         <button class="btn btn-green" type="button" data-auth="signup">Create free account</button>
         <button class="btn btn-dark" type="button" data-view="view-rewards">Explore rewards</button>
       </div>
-      <div class="hero-proof"><span>✓ 100 coins = $1 USD</span><span>✓ Cashout from 50 coins</span><span>✓ Verified completions only</span></div>
     </div>
 
     <div id="view-earn" class="tab-view">
@@ -928,7 +927,6 @@
     /* ---------- Coin sound (only after a user gesture; browsers block audio otherwise) ---------- */
     let audioCtx = null;
     function playCoinSound() {
-      if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) return;
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         audioCtx = audioCtx || new Ctx();
@@ -947,7 +945,7 @@
           osc.start(t0 + i * 0.06);
           osc.stop(t0 + i * 0.06 + 0.3);
         });
-      } catch (_) { /* audio is optional */ }
+      } catch (_) { /* Browser audio restrictions are handled with the visible reward toast. */ }
     }
 
     /* ---------- Data loading ---------- */
@@ -1053,6 +1051,7 @@
 
     function setLoggedInUI(on) {
       const hide = (id, hidden) => $(id).classList.toggle("hidden", hidden);
+      hide("welcomeHero", on);
       hide("loginOpenBtn", on);
       hide("signupOpenBtn", on);
       hide("walletChip", !on);
