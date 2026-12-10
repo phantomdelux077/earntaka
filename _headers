@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://mfzdowwfbrwbnrliprsx.supabase.co wss://mfzdowwfbrwbnrliprsx.supabase.co https://esm.sh; frame-ancestors 'none'; base-uri 'self'; form-action 'self' mailto:; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-mjyE1ZBtoQldNJhwCYE4HywQzWXrKA37rcugeSSuk8U=' 'sha256-3nNkBRCmTDq1rcZeADQoGfXdl8KDjDVsXqVN183+Bho=' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://mfzdowwfbrwbnrliprsx.supabase.co wss://mfzdowwfbrwbnrliprsx.supabase.co https://esm.sh; frame-ancestors 'none'; base-uri 'self'; form-action 'self' mailto:; object-src 'none'
 
 /admin.html
   X-Robots-Tag: noindex, nofollow
