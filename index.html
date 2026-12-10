@@ -834,6 +834,9 @@
       lastFocus = document.activeElement;
       $("modalToast").classList.add("hidden");
       const isSignup = mode === "signup";
+      $("recoveryForm").classList.add("hidden");
+      $("authForm").classList.remove("hidden");
+      $(".seg-switch").classList.remove("hidden");
       $("segLoginBtn").classList.toggle("active", !isSignup);
       $("segSignupBtn").classList.toggle("active", isSignup);
       $("modalHeading").textContent = isSignup ? "Create your account" : "Welcome back";
