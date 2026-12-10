@@ -75,6 +75,45 @@
     dialog::backdrop { background: rgba(4, 7, 15, 0.82); }
     .dlg-error { color: #fca5a5; font-size: 0.85rem; margin-top: 8px; }
     .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+    /* Operations-console polish */
+    body {
+      background:
+        radial-gradient(ellipse at 8% -8%, rgba(56,189,248,.13), transparent 34%),
+        radial-gradient(ellipse at 96% 2%, rgba(16,185,129,.12), transparent 30%),
+        #070b15;
+    }
+    .wrap { max-width: 1180px; }
+    header {
+      position: sticky; top: 0; z-index: 20; padding: 12px 0;
+      background: rgba(7,11,21,.88); backdrop-filter: blur(16px);
+    }
+    .brand { letter-spacing: -.02em; }
+    .brand-mark { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,230,118,.18); }
+    .card, .stat-box { box-shadow: 0 14px 36px rgba(0,0,0,.18); }
+    .stat-box { min-height: 94px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .stat-box strong { font-size: clamp(1.35rem, 3vw, 1.8rem); letter-spacing: -.04em; }
+    .tabs { position: sticky; top: 65px; z-index: 10; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: rgba(11,17,32,.94); backdrop-filter: blur(12px); }
+    .tab-btn { transition: background .18s ease, border-color .18s ease, color .18s ease; }
+    .tab-btn.active { background: linear-gradient(135deg, rgba(56,189,248,.2), rgba(16,185,129,.12)); }
+    .item { border-radius: 14px; padding: 15px; transition: border-color .18s ease, transform .18s ease; }
+    .item:hover { border-color: rgba(56,189,248,.28); }
+    .item > div:first-child { line-height: 1.45; }
+    .meta { line-height: 1.55; }
+    button { transition: filter .16s ease, transform .16s ease; }
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    @media (max-width: 620px) {
+      body { padding: 10px; }
+      .tabs { top: 62px; }
+      .tab-btn { padding: 9px 11px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .stat-box:last-child { grid-column: 1 / -1; }
+      header { align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+    }
   </style>
 </head>
 <body>
@@ -129,11 +168,11 @@
       </div>
 
       <div id="t-pending" class="card tab-panel">
-        <strong>Pending withdrawals (decrypted destinations)</strong>
+        <strong>Payment queue · pending withdrawals</strong><p class="meta">Review each request, verify its destination and record a payment reference or a user-visible rejection reason.</p>
         <div id="pendingList" class="meta">Loading…</div>
       </div>
       <div id="t-offers" class="card tab-panel hidden">
-        <strong>Completed offers &amp; surveys (verified provider events)</strong>
+        <strong>Reward activity · completed offers &amp; surveys</strong><p class="meta">Verified partner events, credited coin amounts, member IDs and completion timestamps.</p>
         <div id="offersList" class="meta">Loading…</div>
       </div>
       <div id="t-history" class="card tab-panel hidden">
