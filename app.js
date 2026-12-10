@@ -191,14 +191,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       showToast("Signed in!");
     });
 
-    /* ---------- Coin sound (only after a user gesture; browsers block audio otherwise) ---------- */
+    /* ---------- Coin sound: always attempt playback; browsers may require prior interaction ---------- */
     let audioCtx = null;
     function playCoinSound() {
-      if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) return;
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
         audioCtx = audioCtx || new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
         const t0 = audioCtx.currentTime;
         [1318.5, 1661.2, 1975.5, 2637.0].forEach((freq, i) => {
           const osc = audioCtx.createOscillator();
@@ -355,10 +355,47 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     // One source of truth for session changes. setTimeout avoids calling Supabase inside its own auth callback.
     supabase.auth.onAuthStateChange((event) => {
-      if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
-        setTimeout(loadAll, 0);
-      }
+      if (event === "PASSWORD_RECOVERY") setTimeout(showPasswordRecovery, 0);
+      if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(loadAll, 0);
     });
+
+    function showPasswordRecovery() {
+      const authForm = $("authForm");
+      const modal = $("authModal");
+      if (!modal || !authForm) return;
+      modal.classList.remove("hidden");
+      authForm.classList.add("hidden");
+      $("segLoginBtn").parentElement.classList.add("hidden");
+      $("modalHeading").textContent = "Set a new password";
+      $("modalSub").textContent = "Choose a new password for your EarnTaka account.";
+      let form = $("recoveryForm");
+      if (!form) {
+        form = document.createElement("form");
+        form.id = "recoveryForm";
+        form.innerHTML = '<label for="recoveryPassword">New password</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required><label for="recoveryPasswordConfirm">Confirm new password</label><input id="recoveryPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required><button class="btn btn-blue" style="width:100%;margin-top:16px;padding:12px;" type="submit">Update password</button>';
+        authForm.insertAdjacentElement("afterend", form);
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const password = $("recoveryPassword").value;
+          const confirmPassword = $("recoveryPasswordConfirm").value;
+          if (password.length < 8) return modalMsg("Password must be at least 8 characters.");
+          if (password !== confirmPassword) return modalMsg("Passwords do not match.");
+          const submit = form.querySelector('button[type="submit"]');
+          setBusy(submit, true, "Updating…");
+          const { error } = await supabase.auth.updateUser({ password });
+          setBusy(submit, false);
+          if (error) return modalMsg(error.message);
+          form.remove();
+          authForm.classList.remove("hidden");
+          $("segLoginBtn").parentElement.classList.remove("hidden");
+          await supabase.auth.signOut();
+          closeAuth();
+          showToast("Your password has been updated. You can now sign in.");
+        });
+      }
+      form.classList.remove("hidden");
+      $("recoveryPassword").focus();
+    }
 
     /* ---------- Rendering ---------- */
     function item(html) {
