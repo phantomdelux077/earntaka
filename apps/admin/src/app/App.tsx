@@ -16,9 +16,10 @@ export default function App() {
 
   const inspectSession = useCallback(async () => {
     if (!supabase) { setStage("config"); return; }
-    const { data: { session } } = await supabase.auth.getSession();
+    const client = supabase;
+    const { data: { session } } = await client.auth.getSession();
     if (!session) { setRole(null); setStage("signed_out"); return; }
-    const verifyMembership = () => supabase.functions.invoke("earntaka-admin-withdrawals", {
+    const verifyMembership = () => client.functions.invoke("earntaka-admin-withdrawals", {
       body: { action: "admin_session_info" },
     });
     let { data: membership, error: membershipError } = await verifyMembership();
@@ -29,7 +30,7 @@ export default function App() {
     const status = (error: typeof membershipError) =>
       error?.context instanceof Response ? error.context.status : undefined;
     if (membershipError && status(membershipError) === 401) {
-      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+      const { data: refreshed, error: refreshError } = await client.auth.refreshSession();
       if (!refreshError && refreshed.session) {
         ({ data: membership, error: membershipError } = await verifyMembership());
       }
