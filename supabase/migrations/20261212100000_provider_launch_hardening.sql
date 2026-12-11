@@ -33,6 +33,9 @@ declare
   v_unverified bigint;
   v_paid bigint;
   v_accrued bigint;
+  v_reward_issued bigint;
+  v_gross_margin bigint;
+  v_margin_percent numeric;
   v_payable bigint;
   v_negative_debt bigint;
   v_negative_users bigint;
@@ -59,6 +62,17 @@ begin
       - coalesce(sum(amount_cents) filter (where transaction_type = 'provider_reversal'), 0)
   into v_received, v_unverified, v_paid, v_accrued
   from public.finance_transactions;
+
+  select coalesce(sum(coins) filter (where coins > 0), 0)
+       - coalesce(sum(-coins) filter (where coins < 0), 0)
+  into v_reward_issued
+  from public.ledger
+  where entry_type in ('provider_reward', 'provider_reversal');
+
+  v_gross_margin := v_accrued - v_reward_issued;
+  v_margin_percent := case when v_accrued > 0
+    then round((v_gross_margin::numeric / v_accrued::numeric) * 100, 2)
+    else null end;
 
   select
     coalesce(sum(greatest(user_balance, 0)), 0),
@@ -113,6 +127,9 @@ begin
     'reserved_withdrawal_funds_cents', v_reserved,
     'available_funds_cents', v_available,
     'user_payable_cents', v_payable,
+    'gross_margin_cents', v_gross_margin,
+    'gross_margin_percent', v_margin_percent,
+    'reward_issued_cents', v_reward_issued,
     'negative_user_balance_coins', v_negative_debt,
     'users_with_negative_balance', v_negative_users,
     'business_revenue_cents', v_business,
