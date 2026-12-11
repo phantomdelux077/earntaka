@@ -1,12 +1,14 @@
 -- Provider launch hardening: conversion margin, finance reconciliation, and write boundaries.
+-- Drop both existing conversion constraints before normalizing values:
+-- the stricter margin constraint would otherwise reject the update from >=100 to 80.
 alter table public.provider_settings
-  alter column coins_per_unit set default 80;
+  drop constraint if exists provider_settings_coins_per_unit_check,
+  drop constraint if exists provider_settings_coins_per_unit_margin_check;
 update public.provider_settings
 set coins_per_unit = 80
 where coins_per_unit >= 100;
 alter table public.provider_settings
-  drop constraint if exists provider_settings_coins_per_unit_check;
-alter table public.provider_settings
+  alter column coins_per_unit set default 80,
   add constraint provider_settings_coins_per_unit_check
   check (coins_per_unit > 0 and coins_per_unit < 100);
 
