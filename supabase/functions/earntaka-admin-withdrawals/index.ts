@@ -298,7 +298,7 @@ Deno.serve(async (req) => {
       adminClient.from("profiles")
         .select("id, display_name, created_at").order("created_at", { ascending: false }).limit(200),
       adminClient.from("profiles").select("id", { count: "exact", head: true }),
-      adminClient.from("provider_settings").select("provider, display_name, enabled, public_note, website_url, integration_type, currency, coins_per_unit, user_id_param, transaction_id_param, amount_param, signature_param, credentials_encrypted, updated_at").order("display_name", { ascending: true }),
+      adminClient.from("provider_settings").select("provider, display_name, enabled, public_note, website_url, integration_type, currency, coins_per_unit, user_id_param, transaction_id_param, amount_param, signature_param, integration_config, credentials_encrypted, updated_at").order("display_name", { ascending: true }),
     ]);
 
     const labels = ["withdrawals", "provider events", "support tickets", "deletion requests", "fee configuration", "profiles", "user count", "provider settings"];
@@ -511,10 +511,11 @@ Deno.serve(async (req) => {
       return respond({ error:"Check the provider name, website, currency, conversion rate and callback parameter fields." },400);
     }
     const credentials = body.credentials && typeof body.credentials === "object" ? body.credentials as Record<string,unknown> : null;
+    const rawConfig = body.integration_config && typeof body.integration_config === "object" ? body.integration_config as Record<string,unknown> : {};
     let credentialsEncrypted: string | undefined;
-    if (credentials && typeof credentials.secret === "string" && credentials.secret.length) {
-      if (credentials.secret.length > 2000) return respond({error:"Provider secret is too long."},400);
-      try { credentialsEncrypted = await encryptProviderSecret(credentials.secret, encryptionKey); }
+    if (credentials && Object.values(credentials).some(v => typeof v === "string" && v.length)) {
+      if (Object.values(credentials).some(v => typeof v === "string" && v.length > 2000)) return respond({error:"Provider credential is too long."},400);
+      try { credentialsEncrypted = await encryptProviderSecret(JSON.stringify(credentials), encryptionKey); }
       catch { return respond({error:"Provider credentials could not be encrypted."},500); }
     }
     const values: Record<string,unknown> = {
@@ -522,6 +523,18 @@ Deno.serve(async (req) => {
       currency,coins_per_unit:coinsPerUnit,user_id_param:body.user_id_param,
       transaction_id_param:body.transaction_id_param,amount_param:body.amount_param,
       signature_param:body.signature_param,public_note:publicNote,
+      integration_config: {
+        publisher_id: typeof rawConfig.publisher_id === "string" ? rawConfig.publisher_id.slice(0,160) : "",
+        api_base_url: typeof rawConfig.api_base_url === "string" && /^https:\/\//i.test(rawConfig.api_base_url) ? rawConfig.api_base_url.slice(0,300) : "",
+        offerwall_url_template: typeof rawConfig.offerwall_url_template === "string" && /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "",
+        signature_algorithm: new Set(["hmac_sha256","sha256","none","provider_custom"]).has(String(rawConfig.signature_algorithm)) ? rawConfig.signature_algorithm : "provider_custom",
+        signature_header: typeof rawConfig.signature_header === "string" ? rawConfig.signature_header.slice(0,80) : "",
+        success_value: typeof rawConfig.success_value === "string" ? rawConfig.success_value.slice(0,40) : "1",
+        reversal_value: typeof rawConfig.reversal_value === "string" ? rawConfig.reversal_value.slice(0,40) : "-1",
+        minimum_reward: typeof rawConfig.minimum_reward === "number" && rawConfig.minimum_reward >= 0 ? rawConfig.minimum_reward : 0,
+        maximum_reward: typeof rawConfig.maximum_reward === "number" && rawConfig.maximum_reward >= 0 ? rawConfig.maximum_reward : 0,
+        allowed_ips: Array.isArray(rawConfig.allowed_ips) ? rawConfig.allowed_ips.filter((v): v is string => typeof v === "string" && v.length <= 64).slice(0,50) : []
+      },
       enabled:false,updated_at:new Date().toISOString()
     };
     if (credentialsEncrypted) values.credentials_encrypted = credentialsEncrypted;
