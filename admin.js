@@ -618,7 +618,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         renderDeletions(data.deletion_requests || []);
         renderFees(data.fee_config || []);
         renderProviders(data.providers || []);
-        renderFinance(data.finance || {});\n        try { await loadWorkspaceData(); } catch (workspaceError) {\n          ["securityEventsList", "auditLogsList", "notificationsList", "administratorsList"].forEach(id => { $(id).textContent = workspaceError.message; });\n        }
+        renderFinance(data.finance || {});
+        try { await loadWorkspaceData(); } catch (workspaceError) {
+          ["securityEventsList", "auditLogsList", "notificationsList", "administratorsList"].forEach(id => { $(id).textContent = workspaceError.message; });
+        }
       } catch (e) {
         showStatus(e.message, true);
         setListError("Could not load data. Try Refresh.");
