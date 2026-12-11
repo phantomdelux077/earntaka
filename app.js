@@ -527,23 +527,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $("statOffersCount").textContent = String(state.ledger.filter((l) => num(l.coins) > 0).length);
     }
 
-    function renderActivity(tab) {
-      const box = $("activityList");
-      if (tab === "withdrawals") {
-        renderList(box, state.withdrawals, "No withdrawals yet.", (w) => item(
-          `<strong>${esc(w.method)} — ${num(w.coins)} Coins (${esc(String(w.status).toUpperCase())})</strong>` +
-          `<div class="list-meta">Net: ${num(w.net_coins)} coins • ${fmtDate(w.created_at)}</div>`
-        ));
-      } else if (tab === "onhold") {
-        renderList(box, state.withdrawals.filter((w) => w.status === "pending"), "Nothing on hold.", (w) => item(
-          `<strong>Pending ${esc(w.method)} — ${num(w.coins)} Coins</strong>` +
-          `<div class="list-meta">Under manual administrator review</div>`
-        ));
-      } else {
-        renderList(box, state.ledger.filter((l) => num(l.coins) > 0), "No verified earnings yet.", ledgerItem);
-      }
-    }
-
     function renderLedger() {
       renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
     }
@@ -594,7 +577,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       renderTickets();
       renderDeletion();
       renderNotifications();
-      renderActivity(document.querySelector(".seg3-btn.active")?.dataset.act || "earnings");
     }
 
     /* ---------- Interactions ---------- */
@@ -608,18 +590,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
       renderNotifications();
       switchView("view-notifications");
-    });
-
-    document.querySelectorAll(".seg3-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        document.querySelectorAll(".seg3-btn").forEach((x) => {
-          x.classList.remove("active");
-          x.setAttribute("aria-selected", "false");
-        });
-        b.classList.add("active");
-        b.setAttribute("aria-selected", "true");
-        renderActivity(b.dataset.act);
-      });
     });
 
     $("refreshLedgerBtn").addEventListener("click", async (e) => {
