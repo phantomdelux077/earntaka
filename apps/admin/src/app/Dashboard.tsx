@@ -8,7 +8,7 @@ import {
 import { supabase } from "../lib/supabase";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
-type NavItem = { label: string; icon: typeof LayoutDashboard; tab?: string; allowed: Role[] };
+type NavItem = { label: string; icon: typeof LayoutDashboard; tab?: string; badge?: string; allowed: Role[] };
 const allRoles: Role[] = ["owner", "finance_manager", "support_agent", "moderator"];
 const financeRoles: Role[] = ["owner", "finance_manager"];
 const supportRoles: Role[] = ["owner", "support_agent"];
