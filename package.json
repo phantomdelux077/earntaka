@@ -3,12 +3,16 @@
   "private": true,
   "workspaces": [
     "apps/admin",
+    "apps/web",
     "workers"
   ],
   "scripts": {
     "admin:dev": "npm --workspace @earntaka/admin run dev",
     "admin:build": "npm --workspace @earntaka/admin run build",
     "admin:typecheck": "npm --workspace @earntaka/admin run typecheck",
+    "web:dev": "npm --workspace @earntaka/web run dev",
+    "web:build": "npm --workspace @earntaka/web run build",
+    "web:typecheck": "npm --workspace @earntaka/web run typecheck",
     "worker:typecheck": "npm --workspace @earntaka/workers run typecheck",
     "build:pages": "node scripts/prepare-pages.mjs && npm run admin:build"
   },
