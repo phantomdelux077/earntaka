@@ -62,6 +62,17 @@ async function encryptProviderSecret(secret: string, base64Key: string): Promise
   return "v1:" + btoa(binary);
 }
 
+async function decryptProviderSecret(value: string, base64Key: string): Promise<string> {
+  if (!value?.startsWith("v1:")) throw new Error("Unsupported provider credential format");
+  const combined = fromBase64(value.slice(3));
+  if (combined.length < 29) throw new Error("Invalid encrypted provider credential");
+  const keyBytes = fromBase64(base64Key);
+  if (keyBytes.length !== 32) throw new Error("Invalid encryption key length");
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: combined.slice(0,12) }, key, combined.slice(12));
+  return new TextDecoder().decode(plain);
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TICKET_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
 const WITHDRAWAL_METHODS = new Set(["LTC"]);
@@ -515,8 +526,20 @@ Deno.serve(async (req) => {
     let credentialsEncrypted: string | undefined;
     if (credentials && Object.values(credentials).some(v => typeof v === "string" && v.length)) {
       if (Object.values(credentials).some(v => typeof v === "string" && v.length > 2000)) return respond({error:"Provider credential is too long."},400);
-      try { credentialsEncrypted = await encryptProviderSecret(JSON.stringify(credentials), encryptionKey); }
-      catch { return respond({error:"Provider credentials could not be encrypted."},500); }
+      try {
+        let merged: Record<string,string> = {};
+        if (operation === "update") {
+          const {data: existing} = await adminClient.from("provider_settings").select("credentials_encrypted").eq("provider",provider).maybeSingle();
+          if (existing?.credentials_encrypted) {
+            try { merged = JSON.parse(await decryptProviderSecret(existing.credentials_encrypted,encryptionKey)); }
+            catch { return respond({error:"Saved provider credentials could not be decrypted; no changes were made."},500); }
+          }
+        }
+        for (const [key,value] of Object.entries(credentials)) {
+          if (["api_key","api_secret","postback_secret"].includes(key) && typeof value === "string" && value.length) merged[key] = value;
+        }
+        credentialsEncrypted = await encryptProviderSecret(JSON.stringify(merged), encryptionKey);
+      } catch { return respond({error:"Provider credentials could not be encrypted."},500); }
     }
     const values: Record<string,unknown> = {
       provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
