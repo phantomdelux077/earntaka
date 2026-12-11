@@ -135,6 +135,9 @@ Deno.serve(async (req) => {
   }
 
   const cfg = config.integration_config || {};
+  if (String(config.currency).toUpperCase() !== "USD") {
+    return json({ error: "The generic postback adapter currently supports USD providers only" }, 409);
+  }
   if (cfg.adapter_ready !== true || cfg.signature_algorithm !== "hmac_sha256") {
     return json({ error: "Provider does not have a supported verified postback adapter" }, 409);
   }
@@ -207,7 +210,8 @@ Deno.serve(async (req) => {
     if (!Number.isSafeInteger(coins) || coins <= 0 || coins > 1000000000) {
       return json({ error: "Calculated reward is outside supported limits" }, 400);
     }
-    if (String(config.currency).toUpperCase() === "USD") payoutCents = Math.round(amount * 100);
+    payoutCents = Math.round(amount * 100);
+    if (payoutCents < 1) return json({ error: "USD reward amount must be at least one cent" }, 400);
   }
 
   const metadata = {
