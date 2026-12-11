@@ -4,16 +4,12 @@ import { supabase } from "../lib/supabase";
 import Dashboard from "./Dashboard";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
-type Stage = "loading" | "config" | "signed_out" | "mfa_setup" | "mfa_challenge" | "ready" | "denied";
+type Stage = "loading" | "config" | "signed_out" | "ready" | "denied";
 
 export default function App() {
   const [stage, setStage] = useState<Stage>("loading");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [factorId, setFactorId] = useState("");
-  const [challengeId, setChallengeId] = useState("");
-  const [qrCode, setQrCode] = useState("");
   const [role, setRole] = useState<Role | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +17,7 @@ export default function App() {
   const inspectSession = useCallback(async () => {
     if (!supabase) { setStage("config"); return; }
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setStage("signed_out"); return; }
+    if (!session) { setRole(null); setStage("signed_out"); return; }
     const { data: membership, error: membershipError } = await supabase.functions.invoke("earntaka-admin-withdrawals", {
       body: { action: "admin_session_info" },
     });
@@ -34,32 +30,6 @@ export default function App() {
       return;
     }
     setRole(memberRole as Role);
-    const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aalError) throw aalError;
-    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
-    if (factorsError) throw factorsError;
-    const verified = factors.totp.find((factor) => factor.status === "verified");
-    if (!verified) {
-      const pending = factors.totp.find((factor) => factor.status === "unverified");
-      if (pending) {
-        const removed = await supabase.auth.mfa.unenroll({ factorId: pending.id });
-        if (removed.error) throw removed.error;
-      }
-      const enrolled = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "EarnTaka Admin" });
-      if (enrolled.error) throw enrolled.error;
-      setFactorId(enrolled.data.id);
-      setQrCode(enrolled.data.totp.qr_code);
-      setStage("mfa_setup");
-      return;
-    }
-    setFactorId(verified.id);
-    if (aal.currentLevel !== "aal2") {
-      const challenge = await supabase.auth.mfa.challenge({ factorId: verified.id });
-      if (challenge.error) throw challenge.error;
-      setChallengeId(challenge.data.id);
-      setStage("mfa_challenge");
-      return;
-    }
     setStage("ready");
   }, []);
 
@@ -87,26 +57,6 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
-  async function verifyMfa(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase || !factorId) return;
-    setBusy(true); setMessage("");
-    try {
-      let challenge = challengeId;
-      if (!challenge) {
-        const result = await supabase.auth.mfa.challenge({ factorId });
-        if (result.error) throw result.error;
-        challenge = result.data.id;
-      }
-      const result = await supabase.auth.mfa.verify({ factorId, challengeId: challenge, code: code.trim() });
-      if (result.error) throw result.error;
-      setCode("");
-      await inspectSession();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Authenticator verification failed.");
-    } finally { setBusy(false); }
-  }
-
   async function signOut() {
     if (supabase) await supabase.auth.signOut();
     setRole(null); setStage("signed_out"); setMessage("");
@@ -129,37 +79,20 @@ export default function App() {
           <form onSubmit={signIn} className="mt-6 space-y-4">
             <Field label="Email" type="email" value={email} onChange={setEmail} />
             <Field label="Password" type="password" value={password} onChange={setPassword} />
-            <button disabled={busy} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Signing in…" : "Sign in securely"}</button>
-          </form>
-        </>}
-        {stage === "mfa_setup" && <>
-          <h1 className="text-2xl font-bold">Set up authenticator</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Scan this QR code with an authenticator app, then enter its current six-digit code. Admin access remains blocked until verification succeeds.</p>
-          {qrCode && <img src={qrCode} alt="Authenticator enrollment QR code" className="mx-auto my-6 max-w-56 rounded-lg bg-white p-3" />}
-          <form onSubmit={verifyMfa} className="space-y-4">
-            <Field label="6-digit authenticator code" value={code} onChange={setCode} inputMode="numeric" />
-            <button disabled={busy || code.trim().length < 6} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Verifying…" : "Verify and enable MFA"}</button>
-          </form>
-        </>}
-        {stage === "mfa_challenge" && <>
-          <h1 className="text-2xl font-bold">Two-factor verification</h1>
-          <p className="mt-2 text-sm text-slate-400">Enter the current code from your verified authenticator app.</p>
-          <form onSubmit={verifyMfa} className="mt-6 space-y-4">
-            <Field label="6-digit authenticator code" value={code} onChange={setCode} inputMode="numeric" />
-            <button disabled={busy || code.trim().length < 6} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Verifying…" : "Verify access"}</button>
+            <button disabled={busy} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
           </form>
         </>}
         {stage === "denied" && <Notice title="Access blocked">{message || "Administrator access could not be verified."}<button onClick={signOut} className="mt-4 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
         {message && stage !== "denied" && <p role="alert" className="mt-4 rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{message}</p>}
-        <p className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-500">Protected by Supabase Auth, administrator membership and TOTP MFA. This application does not contain provider secrets or service-role credentials.</p>
+        <p className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-500">Access is checked against the server-side EarnTaka administrator membership and role permissions. Use a strong, unique password.</p>
       </section>
     </main>
   );
 }
 
-function Field({ label, value, onChange, type = "text", inputMode }: { label: string; value: string; onChange: (value: string) => void; type?: string; inputMode?: "numeric" }) {
+function Field({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
   const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  return <label htmlFor={id} className="block text-sm font-medium text-slate-300">{label}<input id={id} type={type} inputMode={inputMode} autoComplete={type === "password" ? "current-password" : type === "email" ? "username" : "one-time-code"} required value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-[#070A12] px-3 py-3 text-white outline-none transition focus:border-cyan-400" /></label>;
+  return <label htmlFor={id} className="block text-sm font-medium text-slate-300">{label}<input id={id} type={type} autoComplete={type === "password" ? "current-password" : "username"} required value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-[#070A12] px-3 py-3 text-white outline-none transition focus:border-cyan-400" /></label>;
 }
 function Notice({ title, children }: { title: string; children: ReactNode }) {
   return <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4"><h1 className="font-semibold text-amber-200">{title}</h1><div className="mt-2 text-sm leading-6 text-slate-300">{children}</div></div>;
