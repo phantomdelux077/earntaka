@@ -36,6 +36,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       authMode: "login",
       lastLedgerKey: null,
       withdrawKey: null,
+      securityEventRecorded: false,
     };
 
     function setBusy(btn, busy, label = "Please wait…") {
@@ -314,7 +315,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     function resetUserState() {
       Object.assign(state, {
         balance: 0, ledger: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
-        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null,
+        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
       });
     }
 
@@ -334,6 +335,25 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       hide("ticketForm", !on);
     }
 
+    async function recordSecurityEvent(session) {
+      if (state.securityEventRecorded || !session?.access_token) return;
+      state.securityEventRecorded = true;
+      try {
+        await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-security-event`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`,
+            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ event_type: "session_seen" }),
+        });
+      } catch (err) {
+        // Security telemetry is best-effort and must not block sign-in or wallet access.
+        console.warn("Security event could not be recorded.");
+      }
+    }
+
     async function loadAll() {
       try {
         await loadFees();
@@ -346,6 +366,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         }
         state.userId = session.user.id;
         state.email = session.user.email || "";
+        await recordSecurityEvent(session);
         await Promise.all([loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications()]);
         renderAll();
       } catch (err) {
