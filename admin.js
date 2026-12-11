@@ -452,6 +452,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $("providerTransactionParamInput").value = "transaction_id";
       $("providerAmountParamInput").value = "amount";
       $("providerSignatureParamInput").value = "signature";
+      ["providerPublisherInput","providerApiBaseInput","providerOfferwallUrlInput","providerSignatureHeaderInput","providerAllowedIpsInput","providerApiKeyInput","providerApiSecretInput","providerSecretInput"].forEach(id => $(id).value = "");
+      $("providerSignatureAlgorithmInput").value = "hmac_sha256"; $("providerSuccessValueInput").value = "1"; $("providerReversalValueInput").value = "-1"; $("providerMinRewardInput").value = "0"; $("providerMaxRewardInput").value = "0";
     }
     function fillFinanceProviderOptions(list) {
       ["accrualProvider","paymentProvider"].forEach(id => {
@@ -502,6 +504,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           $("providerTransactionParamInput").value = p.transaction_id_param || "transaction_id";
           $("providerAmountParamInput").value = p.amount_param || "amount";
           $("providerSignatureParamInput").value = p.signature_param || "signature";
+          const cfg = p.integration_config || {};
+          $("providerPublisherInput").value = cfg.publisher_id || "";
+          $("providerApiBaseInput").value = cfg.api_base_url || "";
+          $("providerOfferwallUrlInput").value = cfg.offerwall_url_template || "";
+          $("providerSignatureAlgorithmInput").value = cfg.signature_algorithm || "hmac_sha256";
+          $("providerSignatureHeaderInput").value = cfg.signature_header || "";
+          $("providerSuccessValueInput").value = cfg.success_value || "1";
+          $("providerReversalValueInput").value = cfg.reversal_value || "-1";
+          $("providerMinRewardInput").value = String(cfg.minimum_reward || 0);
+          $("providerMaxRewardInput").value = String(cfg.maximum_reward || 0);
+          $("providerAllowedIpsInput").value = (cfg.allowed_ips || []).join(", ");
+          $("providerApiKeyInput").value = ""; $("providerApiSecretInput").value = "";
           $("providerSecretInput").value = "";
           $("providerNoteInput").value = p.public_note || "";
           $("providerFormTitle").textContent = "Edit " + p.display_name;
@@ -541,7 +555,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           amount_param:$("providerAmountParamInput").value.trim(),
           signature_param:$("providerSignatureParamInput").value.trim(),
           public_note:$("providerNoteInput").value.trim(),
-          credentials:$("providerSecretInput").value ? {secret:$("providerSecretInput").value} : undefined
+          integration_config:{publisher_id:$("providerPublisherInput").value.trim(),api_base_url:$("providerApiBaseInput").value.trim(),offerwall_url_template:$("providerOfferwallUrlInput").value.trim(),signature_algorithm:$("providerSignatureAlgorithmInput").value,signature_header:$("providerSignatureHeaderInput").value.trim(),success_value:$("providerSuccessValueInput").value.trim(),reversal_value:$("providerReversalValueInput").value.trim(),minimum_reward:Number($("providerMinRewardInput").value),maximum_reward:Number($("providerMaxRewardInput").value),allowed_ips:$("providerAllowedIpsInput").value.split(",").map(v=>v.trim()).filter(Boolean)},
+          credentials:[$("providerApiKeyInput").value,$("providerApiSecretInput").value,$("providerSecretInput").value].some(Boolean) ? {api_key:$("providerApiKeyInput").value,api_secret:$("providerApiSecretInput").value,postback_secret:$("providerSecretInput").value} : undefined
         };
         await api(payload); resetProviderForm();
         showStatus(original ? "Provider configuration saved." : "Provider added. It remains disabled until integration testing is complete.");
