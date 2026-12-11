@@ -477,17 +477,21 @@ Deno.serve(async (req) => {
     const provider = typeof body.provider === "string" ? body.provider.trim() : "";
     const amountCents = body.amount_cents;
     const providerReference = typeof body.provider_reference === "string" ? body.provider_reference.trim() : "";
+    const paymentMethod = typeof body.payment_method === "string" ? body.payment_method.trim() : "";
     const notes = typeof body.notes === "string" ? body.notes.trim() : "";
     if (!new Set(["provider_accrual", "provider_payment"]).has(transactionType) ||
         !provider || provider.length > 40 ||
         typeof amountCents !== "number" || !Number.isSafeInteger(amountCents) ||
         amountCents < 1 || amountCents > 1000000000 ||
-        providerReference.length < 2 || providerReference.length > 200 || notes.length > 500) {
+        providerReference.length < 2 || providerReference.length > 200 || notes.length > 500 ||
+        (transactionType === "provider_payment" && (paymentMethod.length < 2 || paymentMethod.length > 60)) ||
+        (transactionType === "provider_accrual" && paymentMethod.length > 0)) {
       return respond({ error: "Invalid finance transaction details" }, 400);
     }
     const { data, error } = await adminClient.from("finance_transactions").insert({
       transaction_type: transactionType, provider, amount_cents: amountCents,
-      provider_reference: providerReference, notes: notes || null, recorded_by: user.id,
+      provider_reference: providerReference, payment_method: paymentMethod || null,
+      notes: notes || null, recorded_by: user.id,
     }).select("id").single();
     if (error) {
       if (error.code === "23505") return respond({ error: "That provider reference has already been recorded for this transaction type." }, 409);
@@ -496,7 +500,7 @@ Deno.serve(async (req) => {
     }
     await adminClient.from("audit_logs").insert({
       admin_user_id: user.id, action: transactionType === "provider_payment" ? "provider_payment_recorded" : "provider_revenue_accrued",
-      details: { finance_transaction_id: data.id, provider, amount_cents: amountCents, provider_reference: providerReference },
+      details: { finance_transaction_id: data.id, provider, amount_cents: amountCents, provider_reference: providerReference, payment_method: paymentMethod || null },
     });
     return respond({ success: true, transaction_id: data.id });
   }
