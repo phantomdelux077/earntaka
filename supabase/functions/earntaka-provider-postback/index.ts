@@ -87,7 +87,7 @@ async function verifyHmac(raw: string, secret: string, supplied: string): Promis
 function safeAmount(value: unknown): number | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const raw = String(value).trim();
-  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/.test(raw)) return null;
+  if (!/^\\d+(?:\\.\\d{1,8})?$/.test(raw)) return null;
   const amount = Number(raw);
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
