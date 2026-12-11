@@ -1,0 +1,2 @@
+-- No production users, administrator memberships, financial balances or provider credentials are seeded.
+-- Development fixtures belong in apps/admin/mock and must never be applied to production.
