@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
     admin_workspace_data: "dashboard", admin_manage_team: "team",
     dashboard_overview: "dashboard", list_pending: "payouts", withdrawal_details: "payouts",
     approve: "payouts", mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
-    record_finance_transaction: "finance", update_provider_setting: "providers",
+    record_finance_transaction: "finance", verify_provider_payment: "finance", update_provider_setting: "providers",
     update_fee_config: "fees", delete_account: "team",
   };
   const requiredPermission = actionPermission[action];
@@ -491,6 +491,8 @@ Deno.serve(async (req) => {
     const { data, error } = await adminClient.from("finance_transactions").insert({
       transaction_type: transactionType, provider, amount_cents: amountCents,
       provider_reference: providerReference, payment_method: paymentMethod || null,
+      verification_status: transactionType === "provider_payment" ? "pending" : "not_required",
+      received_at: transactionType === "provider_payment" ? new Date().toISOString() : null,
       notes: notes || null, recorded_by: user.id,
     }).select("id").single();
     if (error) {
@@ -503,6 +505,27 @@ Deno.serve(async (req) => {
       details: { finance_transaction_id: data.id, provider, amount_cents: amountCents, provider_reference: providerReference, payment_method: paymentMethod || null },
     });
     return respond({ success: true, transaction_id: data.id });
+  }
+
+  if (action === "verify_provider_payment") {
+    const transactionId = typeof body.transaction_id === "string" ? body.transaction_id.trim() : "";
+    const decision = typeof body.decision === "string" ? body.decision.trim() : "";
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    if (!UUID_RE.test(transactionId) || !new Set(["verified", "rejected"]).has(decision) ||
+        (decision === "rejected" && (reason.length < 3 || reason.length > 500))) {
+      return respond({ error: "Invalid provider receipt review details." }, 400);
+    }
+    const { data, error } = await adminClient.rpc("verify_provider_payment", {
+      p_transaction_id: transactionId, p_admin_user_id: user.id,
+      p_decision: decision, p_reason: reason || null,
+    });
+    if (error) {
+      if (error.code === "42501") return respond({ error: "Only the Owner can verify provider receipts." }, 403);
+      if (error.code === "P0002") return respond({ error: "Pending provider receipt was not found or was already reviewed." }, 409);
+      console.error("Provider receipt review failed", error.message);
+      return respond({ error: "Provider receipt could not be reviewed." }, 500);
+    }
+    return respond(data || { success: true });
   }
 
   if (action === "update_provider_setting") {
