@@ -38,3 +38,5 @@ jobs:
           deno check supabase/functions/earntaka-create-withdrawal/index.ts
           deno check supabase/functions/earntaka-live-activity/index.ts
           deno check supabase/functions/earntaka-security-event/index.ts
+          deno check supabase/functions/earntaka-provider-postback/index.ts
+          deno check supabase/functions/earntaka-public-offerwalls/index.ts

@@ -404,7 +404,7 @@ Deno.serve(async (req) => {
         total_users: countR.count ?? 0,
         ...(isFinance ? { pending_withdrawals: pending.length, paid_withdrawals: history.filter((w) => w.status === "paid").length } : {}),
         total_completions: events.length,
-        total_credited_coins: events.reduce((sum, ev) => sum + Number(ev.coins || 0), 0),
+        total_credited_coins: events.reduce((sum, ev) => sum + (ev.status === "credited" ? Number(ev.coins || 0) : 0), 0),
       },
       pending_withdrawals: isFinance ? pendingWithdrawals : [],
       all_withdrawals: isFinance ? history : [],
@@ -501,10 +501,25 @@ Deno.serve(async (req) => {
     if (operation === "toggle") {
       if (typeof body.enabled !== "boolean") return respond({ error:"Invalid provider status." },400);
       if (body.enabled === true) {
-        const {data:current,error:currentError}=await adminClient.from("provider_settings").select("integration_config").eq("provider",provider).maybeSingle();
+        const {data:current,error:currentError}=await adminClient.from("provider_settings")
+          .select("integration_type,integration_config,credentials_encrypted")
+          .eq("provider",provider).maybeSingle();
         if(currentError||!current) return respond({error:"Provider was not found."},404);
-        if(current.integration_config?.adapter_ready !== true) {
-          return respond({error:"This provider cannot be enabled yet. Its provider-specific postback/API adapter must be installed and verified first."},409);
+        if(current.integration_type !== "postback" || current.integration_config?.adapter_ready !== true ||
+           current.integration_config?.signature_algorithm !== "hmac_sha256" ||
+           !current.integration_config?.signature_header ||
+           typeof current.integration_config?.offerwall_url_template !== "string" ||
+           !current.integration_config.offerwall_url_template.includes("{user_id}") || !current.credentials_encrypted) {
+          return respond({error:"This provider needs a supported HMAC-SHA256 postback configuration and a signing secret before it can be enabled."},409);
+        }
+        try {
+          const savedCredentials = await decryptProviderSecret(current.credentials_encrypted,encryptionKey);
+          const parsed = JSON.parse(savedCredentials);
+          if (typeof parsed.postback_secret !== "string" || parsed.postback_secret.length < 16) {
+            return respond({error:"Add a postback signing secret of at least 16 characters before enabling this provider."},409);
+          }
+        } catch {
+          return respond({error:"Saved provider credentials could not be verified. Re-enter the signing secret."},409);
         }
       }
       const { data,error } = await adminClient.from("provider_settings").update({enabled:body.enabled,updated_at:new Date().toISOString()}).eq("provider",provider).select("provider,enabled").maybeSingle();
@@ -530,24 +545,46 @@ Deno.serve(async (req) => {
     }
     const credentials = body.credentials && typeof body.credentials === "object" ? body.credentials as Record<string,unknown> : null;
     const rawConfig = body.integration_config && typeof body.integration_config === "object" ? body.integration_config as Record<string,unknown> : {};
+    let mergedCredentials: Record<string,string> = {};
+    if (operation === "update") {
+      const {data: existing,error: existingError} = await adminClient.from("provider_settings")
+        .select("credentials_encrypted").eq("provider",provider).maybeSingle();
+      if (existingError) return respond({error:"Saved provider configuration could not be loaded."},503);
+      if (existing?.credentials_encrypted) {
+        try { mergedCredentials = JSON.parse(await decryptProviderSecret(existing.credentials_encrypted,encryptionKey)); }
+        catch { return respond({error:"Saved provider credentials could not be decrypted; no changes were made."},500); }
+      }
+    }
+    if (credentials) {
+      if (Object.values(credentials).some(v => typeof v === "string" && v.length > 2000)) return respond({error:"Provider credential is too long."},400);
+      for (const [key,value] of Object.entries(credentials)) {
+        if (["api_key","api_secret","postback_secret"].includes(key) && typeof value === "string" && value.length) mergedCredentials[key] = value;
+      }
+    }
     let credentialsEncrypted: string | undefined;
     if (credentials && Object.values(credentials).some(v => typeof v === "string" && v.length)) {
-      if (Object.values(credentials).some(v => typeof v === "string" && v.length > 2000)) return respond({error:"Provider credential is too long."},400);
-      try {
-        let merged: Record<string,string> = {};
-        if (operation === "update") {
-          const {data: existing} = await adminClient.from("provider_settings").select("credentials_encrypted").eq("provider",provider).maybeSingle();
-          if (existing?.credentials_encrypted) {
-            try { merged = JSON.parse(await decryptProviderSecret(existing.credentials_encrypted,encryptionKey)); }
-            catch { return respond({error:"Saved provider credentials could not be decrypted; no changes were made."},500); }
-          }
-        }
-        for (const [key,value] of Object.entries(credentials)) {
-          if (["api_key","api_secret","postback_secret"].includes(key) && typeof value === "string" && value.length) merged[key] = value;
-        }
-        credentialsEncrypted = await encryptProviderSecret(JSON.stringify(merged), encryptionKey);
-      } catch { return respond({error:"Provider credentials could not be encrypted."},500); }
+      try { credentialsEncrypted = await encryptProviderSecret(JSON.stringify(mergedCredentials),encryptionKey); }
+      catch { return respond({error:"Provider credentials could not be encrypted."},500); }
     }
+    const signatureAlgorithm = new Set(["hmac_sha256","sha256","none","provider_custom"]).has(String(rawConfig.signature_algorithm))
+      ? String(rawConfig.signature_algorithm) : "provider_custom";
+    const signatureHeader = typeof rawConfig.signature_header === "string" ? rawConfig.signature_header.trim().slice(0,80) : "";
+    const successValue = typeof rawConfig.success_value === "string" ? rawConfig.success_value.slice(0,40) : "1";
+    const reversalValue = typeof rawConfig.reversal_value === "string" ? rawConfig.reversal_value.slice(0,40) : "-1";
+    const minimumReward = typeof rawConfig.minimum_reward === "number" ? rawConfig.minimum_reward : 0;
+    const maximumReward = typeof rawConfig.maximum_reward === "number" ? rawConfig.maximum_reward : 0;
+    if ((signatureHeader && !/^[A-Za-z0-9-]{1,80}$/.test(signatureHeader)) ||
+        !successValue || !reversalValue || successValue === reversalValue ||
+        !Number.isFinite(minimumReward) || minimumReward < 0 ||
+        !Number.isFinite(maximumReward) || maximumReward < 0 ||
+        (maximumReward > 0 && minimumReward > maximumReward)) {
+      return respond({error:"Check the signature header, distinct status values and reward limits."},400);
+    }
+    const offerwallUrlTemplate = typeof rawConfig.offerwall_url_template === "string" &&
+      /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "";
+    const adapterReady = integrationType === "postback" && currency === "USD" && signatureAlgorithm === "hmac_sha256" &&
+      !!signatureHeader && offerwallUrlTemplate.includes("{user_id}") &&
+      typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
     const values: Record<string,unknown> = {
       provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
       currency,coins_per_unit:coinsPerUnit,user_id_param:body.user_id_param,
@@ -556,14 +593,15 @@ Deno.serve(async (req) => {
       integration_config: {
         publisher_id: typeof rawConfig.publisher_id === "string" ? rawConfig.publisher_id.slice(0,160) : "",
         api_base_url: typeof rawConfig.api_base_url === "string" && /^https:\/\//i.test(rawConfig.api_base_url) ? rawConfig.api_base_url.slice(0,300) : "",
-        offerwall_url_template: typeof rawConfig.offerwall_url_template === "string" && /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "",
-        signature_algorithm: new Set(["hmac_sha256","sha256","none","provider_custom"]).has(String(rawConfig.signature_algorithm)) ? rawConfig.signature_algorithm : "provider_custom",
-        signature_header: typeof rawConfig.signature_header === "string" ? rawConfig.signature_header.slice(0,80) : "",
-        success_value: typeof rawConfig.success_value === "string" ? rawConfig.success_value.slice(0,40) : "1",
-        reversal_value: typeof rawConfig.reversal_value === "string" ? rawConfig.reversal_value.slice(0,40) : "-1",
-        minimum_reward: typeof rawConfig.minimum_reward === "number" && rawConfig.minimum_reward >= 0 ? rawConfig.minimum_reward : 0,
-        maximum_reward: typeof rawConfig.maximum_reward === "number" && rawConfig.maximum_reward >= 0 ? rawConfig.maximum_reward : 0,
-        allowed_ips: Array.isArray(rawConfig.allowed_ips) ? rawConfig.allowed_ips.filter((v): v is string => typeof v === "string" && v.length <= 64).slice(0,50) : []
+        offerwall_url_template: offerwallUrlTemplate,
+        signature_algorithm: signatureAlgorithm,
+        signature_header: signatureHeader,
+        success_value: successValue,
+        reversal_value: reversalValue,
+        minimum_reward: minimumReward,
+        maximum_reward: maximumReward,
+        allowed_ips: Array.isArray(rawConfig.allowed_ips) ? rawConfig.allowed_ips.filter((v): v is string => typeof v === "string" && v.length <= 64).slice(0,50) : [],
+        adapter_ready: adapterReady
       },
       enabled:false,updated_at:new Date().toISOString()
     };
