@@ -9,37 +9,30 @@ import {
 import { dashboardPreview } from "../mock/dashboard";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
-type NavItem = { label: string; icon: typeof LayoutDashboard; badge?: string; allowed: Role[] };
+type NavItem = { label: string; icon: typeof LayoutDashboard; tab?: string; allowed: Role[] };
 const allRoles: Role[] = ["owner", "finance_manager", "support_agent", "moderator"];
 const financeRoles: Role[] = ["owner", "finance_manager"];
 const supportRoles: Role[] = ["owner", "support_agent"];
 const moderationRoles: Role[] = ["owner", "moderator"];
 const groups: { title: string; items: NavItem[] }[] = [
-  { title: "OVERVIEW", items: [
-    { label: "Dashboard", icon: LayoutDashboard, allowed: allRoles },
-    { label: "Live activity", icon: Activity, allowed: allRoles },
+  { title: "OVERVIEW", items: [{ label: "Dashboard", icon: LayoutDashboard, allowed: allRoles }] },
+  { title: "MEMBERS", items: [
+    { label: "User directory", icon: Users, tab: "t-users", allowed: [...supportRoles, ...moderationRoles] },
+    { label: "Support tickets", icon: Bell, tab: "t-support", allowed: supportRoles },
+    { label: "Notifications", icon: Activity, tab: "t-notifications", allowed: supportRoles },
   ]},
-  { title: "USERS", items: [
-    { label: "All users", icon: Users, allowed: [...supportRoles, ...moderationRoles] },
-    { label: "KYC & verification", icon: ShieldCheck, allowed: supportRoles },
-    { label: "Fraud & risk", icon: ShieldAlert, badge: "3", allowed: moderationRoles },
-  ]},
-  { title: "PAYMENTS", items: [
-    { label: "Transactions", icon: CreditCard, allowed: financeRoles },
-    { label: "Withdrawals", icon: Wallet, badge: "—", allowed: financeRoles },
-    { label: "Subscriptions", icon: CircleDollarSign, allowed: financeRoles },
-    { label: "Gateways & payouts", icon: Zap, allowed: financeRoles },
+  { title: "FINANCE", items: [
+    { label: "Withdrawal review", icon: Wallet, tab: "t-pending", allowed: financeRoles },
+    { label: "Withdrawal history", icon: CreditCard, tab: "t-history", allowed: financeRoles },
+    { label: "Fees & limits", icon: Settings, tab: "t-fees", allowed: financeRoles },
+    { label: "Finance & funds", icon: CircleDollarSign, tab: "t-finance", allowed: financeRoles },
   ]},
   { title: "OFFERWALLS", items: [
-    { label: "Providers", icon: ClipboardList, allowed: financeRoles },
-    { label: "Offers & reward rates", icon: Gauge, allowed: [...financeRoles, ...moderationRoles] },
-    { label: "Postbacks & conversions", icon: Activity, allowed: financeRoles },
+    { label: "Provider settings", icon: ClipboardList, tab: "t-providers", allowed: financeRoles },
+    { label: "Offers & conversions", icon: Gauge, tab: "t-offers", allowed: [...financeRoles, ...moderationRoles] },
   ]},
-  { title: "SYSTEM", items: [
-    { label: "Team & roles", icon: Users, allowed: ["owner"] },
-    { label: "Audit logs", icon: FileSearch, allowed: moderationRoles },
-    { label: "Site settings", icon: Settings, allowed: ["owner"] },
-  ]},
+  { title: "SECURITY", items: [{ label: "Security & audit", icon: ShieldAlert, tab: "t-security", allowed: moderationRoles }] },
+  { title: "ADMINISTRATION", items: [{ label: "Team & access", icon: Users, tab: "t-team", allowed: ["owner"] }] },
 ];
 const kpiIcons = [CircleDollarSign, Users, Wallet, ClipboardList, ShieldAlert];
 
@@ -53,14 +46,14 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const visibleWithdrawals = useMemo(() => dashboardPreview.withdrawals.filter((item) =>
     [item.id, item.user, item.method, item.status].join(" ").toLowerCase().includes(search.toLowerCase())
   ), [search]);
-  const title = active === "Dashboard" ? "Dashboard" : active;
+  const activeItem = visibleGroups.flatMap((group) => group.items).find((item) => item.label === active);
+  const title = active;
   const roleLabel = role === "owner" ? "Owner" : role === "finance_manager" ? "Finance Manager" : role === "support_agent" ? "Support Agent" : "Moderator";
 
   function choose(label: string) {
     setActive(label);
     setMobileOpen(false);
-    if (label !== "Dashboard") setNotice(label + " is in the navigation plan and will be connected in the next build phase.");
-    else setNotice("");
+    setNotice("");
   }
 
   return <div className="min-h-screen bg-[#070A12] text-slate-100">
@@ -108,6 +101,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
         </div>
       </header>
 
+      {active === "Dashboard" ? (
       <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-7 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-400"/><span className="text-xs font-medium text-slate-400">Workspace ready</span><span className="text-xs text-slate-600">· Updated moments ago</span></div><h2 className="mt-2 text-2xl font-bold tracking-tight">Good to see you.</h2><p className="mt-1 text-sm text-slate-500">Here’s what’s happening across your rewards platform.</p></div>
@@ -149,6 +143,17 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
         </section>
         <footer className="pb-4 text-center text-[10px] text-slate-700">EarnTaka Admin · Preview interface · No live financial action is enabled</footer>
       </main>
+      ) : (
+        <main className="px-3 py-4 sm:px-6 sm:py-6">
+          <section className="overflow-hidden rounded-2xl border border-[#1B2336] bg-[#0E1424]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2336] px-4 py-3 sm:px-5">
+              <div><p className="text-sm font-semibold">{active}</p><p className="mt-1 text-[11px] text-slate-500">Live EarnTaka operations · access remains enforced by the existing administrator API</p></div>
+              <a href="/admin-legacy.html" target="_blank" rel="noreferrer" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">Open in a separate tab</a>
+            </div>
+            <iframe key={active} title={active + " operations"} src={"/admin-legacy.html?embedded=1&tab=" + encodeURIComponent(activeItem?.tab || "t-overview")} className="block h-[calc(100vh-190px)] min-h-[680px] w-full bg-white" />
+          </section>
+        </main>
+      )}
     </div>
   </div>;
 }
