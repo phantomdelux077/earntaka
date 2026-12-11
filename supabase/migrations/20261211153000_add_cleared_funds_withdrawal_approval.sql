@@ -8,7 +8,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = 'pg_catalog'
-as $
+as $notify$
 begin
   if tg_op = 'INSERT' then
     insert into public.user_notifications(user_id, notification_type, title, body, metadata)
@@ -43,7 +43,7 @@ begin
   end if;
   return new;
 end;
-$;
+$notify$;
 
 create or replace function public.approve_withdrawal(
   p_withdrawal_id uuid,
