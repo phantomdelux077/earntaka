@@ -228,7 +228,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           }).join("") : '<p class="meta">No linked provider completion records found.</p>';
           const ledgerRows = ledger.length ? ledger.map((l) => `<div class="meta">${esc(l.entry_type)} · ${num(l.coins)} coins · ${fmt(l.created_at)} · ${esc(l.description || "")}</div>`).join("") : '<p class="meta">No ledger entries found.</p>';
           const securityRows = security.length ? security.map((v) => `<div class="item"><strong>Observed IP:</strong> ${esc(v.observed_ip || "Unavailable")} · <strong>Country:</strong> ${esc(v.country_code || "Unknown")}<br><span class="meta">${esc(v.event_type)} · ${fmt(v.created_at)} · VPN/proxy: ${esc(v.vpn_proxy_status || "not checked")} · source: ${esc(v.ip_source || "unknown")}</span><br><span class="meta">${esc(v.user_agent || "")}</span></div>`).join("") : '<p class="meta">No security IP history has been recorded. No GPS data is collected; VPN status is not checked unless a verified reputation service is configured.</p>';
-          details.innerHTML = `<hr><strong>Offer and survey history</strong>${eventRows}<strong>Wallet credits</strong>${ledgerRows}<strong>Security review (approximate IP data only)</strong>${securityRows}`;
+          const sharedIpCount = num(data.shared_ip_other_accounts);
+          const sharedIpLine = `<p class="meta">Other accounts observed from the same IP address: <strong>${sharedIpCount}</strong>. Shared household/mobile networks can be legitimate; this is a review signal, not proof of fraud.</p>`;
+          details.innerHTML = `<hr><strong>Offer and survey history</strong>${eventRows}<strong>Wallet credits</strong>${ledgerRows}<strong>Security review (approximate IP data only)</strong>${sharedIpLine}${securityRows}`;
           details.hidden = false;
         }));
         el.querySelector(".paid-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
