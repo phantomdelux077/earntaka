@@ -36,8 +36,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       authMode: "login",
       lastLedgerKey: null,
       withdrawKey: null,
-      securityEventRecorded: false,
+      securityEventRecorded: false, notificationsChannel: null,
       liveActivityLoaded: false,
+      notificationsChannel: null,
     };
 
     function setBusy(btn, busy, label = "Please wait…") {
@@ -314,6 +315,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     function resetUserState() {
+      if (state.notificationsChannel) {
+        supabase.removeChannel(state.notificationsChannel);
+        state.notificationsChannel = null;
+      }
       Object.assign(state, {
         balance: 0, ledger: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
         profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
@@ -367,6 +372,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
     }
 
+    function subscribeToNotifications() {
+      if (!state.userId || state.notificationsChannel) return;
+      state.notificationsChannel = supabase
+        .channel(`user-notifications-${state.userId}`)
+        .on("postgres_changes", {
+          event: "INSERT", schema: "public", table: "user_notifications",
+          filter: `user_id=eq.${state.userId}`,
+        }, async (payload) => {
+          await loadNotifications();
+          renderNotifications();
+          if (payload.new?.title) showToast(payload.new.title);
+        })
+        .subscribe();
+    }
+
     async function recordSecurityEvent(session) {
       if (state.securityEventRecorded || !session?.access_token) return;
       state.securityEventRecorded = true;
@@ -399,6 +419,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         }
         state.userId = session.user.id;
         state.email = session.user.email || "";
+        subscribeToNotifications();
         await recordSecurityEvent(session);
         await Promise.all([loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications()]);
         renderAll();
