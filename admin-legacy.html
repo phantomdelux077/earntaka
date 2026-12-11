@@ -311,7 +311,7 @@
     <label for="providerApiBaseInput">Provider API base URL</label><input id="providerApiBaseInput" type="url" maxlength="300" placeholder="https://api.provider.example" />
     <label for="providerOfferwallUrlInput">Offerwall / iframe URL template</label><input id="providerOfferwallUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
     <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256 (supported)</option><option value="sha256">SHA-256 (not supported yet)</option><option value="none">No signature (not supported)</option><option value="provider_custom">Provider-specific adapter (not installed)</option></select>
-    <label for="providerSignatureHeaderInput">Signature HTTP header (required for generic postbacks)</label><input id="providerSignatureHeaderInput" maxlength="80" required placeholder="X-Provider-Signature" />
+    <label for="providerSignatureHeaderInput">Signature HTTP header (required for generic postbacks)</label><input id="providerSignatureHeaderInput" maxlength="80" placeholder="X-Provider-Signature" />
     <p class="meta">Supported live adapter: HMAC-SHA256 over the exact raw callback body, sent in this HTTP header. The provider must send the signature header separately; callbacks with body-only signatures or unsupported signing schemes stay disabled.</p>
     <div class="workspace-grid">
       <div><label for="providerSuccessValueInput">Success status value</label><input id="providerSuccessValueInput" maxlength="40" value="1" /></div>
