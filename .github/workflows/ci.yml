@@ -34,3 +34,29 @@ jobs:
       - run: deno check supabase/functions/earntaka-admin-withdrawals/index.ts
       - run: deno check supabase/functions/earntaka-create-withdrawal/index.ts
       - run: deno check supabase/functions/earntaka-provider-postback/index.ts
+
+
+  migration-regression:
+    name: Provider migration regression test (isolated PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run migration regression fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f .github/scripts/provider-launch-migration-test.sql
