@@ -1,47 +1,45 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertTriangle, ArrowUpRight, Bell, CalendarDays,
-  ChevronDown, ChevronRight, CircleDollarSign, ClipboardList,
-  CreditCard, Download, FileSearch, Gauge, LayoutDashboard,
-  LogOut, Menu, Search, Settings, ShieldAlert, ShieldCheck, Users, Wallet,
-  X, Zap,
+  Activity, Bell, CalendarDays, ChevronDown, ChevronRight,
+  CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
+  LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
+  X,
 } from "lucide-react";
-import { dashboardPreview } from "../mock/dashboard";
+import { supabase } from "../lib/supabase";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
-type NavItem = { label: string; icon: typeof LayoutDashboard; badge?: string; allowed: Role[] };
+type NavItem = { label: string; icon: typeof LayoutDashboard; tab?: string; badge?: string; allowed: Role[] };
 const allRoles: Role[] = ["owner", "finance_manager", "support_agent", "moderator"];
 const financeRoles: Role[] = ["owner", "finance_manager"];
 const supportRoles: Role[] = ["owner", "support_agent"];
 const moderationRoles: Role[] = ["owner", "moderator"];
 const groups: { title: string; items: NavItem[] }[] = [
-  { title: "OVERVIEW", items: [
-    { label: "Dashboard", icon: LayoutDashboard, allowed: allRoles },
-    { label: "Live activity", icon: Activity, allowed: allRoles },
+  { title: "OVERVIEW", items: [{ label: "Dashboard", icon: LayoutDashboard, allowed: allRoles }] },
+  { title: "MEMBERS", items: [
+    { label: "User directory", icon: Users, tab: "t-users", allowed: [...supportRoles, ...moderationRoles] },
+    { label: "Support tickets", icon: Bell, tab: "t-support", allowed: supportRoles },
+    { label: "Notifications", icon: Activity, tab: "t-notifications", allowed: supportRoles },
   ]},
-  { title: "USERS", items: [
-    { label: "All users", icon: Users, allowed: [...supportRoles, ...moderationRoles] },
-    { label: "KYC & verification", icon: ShieldCheck, allowed: supportRoles },
-    { label: "Fraud & risk", icon: ShieldAlert, badge: "3", allowed: moderationRoles },
-  ]},
-  { title: "PAYMENTS", items: [
-    { label: "Transactions", icon: CreditCard, allowed: financeRoles },
-    { label: "Withdrawals", icon: Wallet, badge: "—", allowed: financeRoles },
-    { label: "Subscriptions", icon: CircleDollarSign, allowed: financeRoles },
-    { label: "Gateways & payouts", icon: Zap, allowed: financeRoles },
+  { title: "FINANCE", items: [
+    { label: "Withdrawal review", icon: Wallet, tab: "t-pending", allowed: financeRoles },
+    { label: "Withdrawal history", icon: CreditCard, tab: "t-history", allowed: financeRoles },
+    { label: "Fees & limits", icon: Settings, tab: "t-fees", allowed: financeRoles },
+    { label: "Finance & funds", icon: CircleDollarSign, tab: "t-finance", allowed: financeRoles },
   ]},
   { title: "OFFERWALLS", items: [
-    { label: "Providers", icon: ClipboardList, allowed: financeRoles },
-    { label: "Offers & reward rates", icon: Gauge, allowed: [...financeRoles, ...moderationRoles] },
-    { label: "Postbacks & conversions", icon: Activity, allowed: financeRoles },
+    { label: "Provider settings", icon: ClipboardList, tab: "t-providers", allowed: financeRoles },
+    { label: "Offers & conversions", icon: Gauge, tab: "t-offers", allowed: [...financeRoles, ...moderationRoles] },
   ]},
-  { title: "SYSTEM", items: [
-    { label: "Team & roles", icon: Users, allowed: ["owner"] },
-    { label: "Audit logs", icon: FileSearch, allowed: moderationRoles },
-    { label: "Site settings", icon: Settings, allowed: ["owner"] },
-  ]},
+  { title: "SECURITY", items: [{ label: "Security & audit", icon: ShieldAlert, tab: "t-security", allowed: moderationRoles }] },
+  { title: "ADMINISTRATION", items: [{ label: "Team & access", icon: Users, tab: "t-team", allowed: ["owner"] }] },
 ];
-const kpiIcons = [CircleDollarSign, Users, Wallet, ClipboardList, ShieldAlert];
+type Overview = {
+  error?: string;
+  stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
+  pending_withdrawals?: Array<{ id: string; user_id: string; user_name: string; coins: number; method: string; fee_coins: number; net_coins: number; status: string; created_at: string }>;
+  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; user_payable_cents?: number; business_revenue_cents?: number; funding_shortfall_cents?: number } | null;
+};
+const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed(2);
 
 export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: () => void }) {
   const [active, setActive] = useState("Dashboard");
@@ -49,18 +47,45 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const [range, setRange] = useState("Last 7 days");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState("");
+  const canSeeFinance = role === "owner" || role === "finance_manager";
+  const loadOverview = useCallback(async () => {
+    if (!supabase) { setOverviewError("Supabase configuration is missing."); setOverviewLoading(false); return; }
+    setOverviewLoading(true); setOverviewError("");
+    try {
+      const { data, error } = await supabase.functions.invoke<Overview>("earntaka-admin-withdrawals", { body: { action: "dashboard_overview" } });
+      if (error) throw error;
+      if (!data || data.error) throw new Error(data?.error || "Dashboard data could not be loaded.");
+      setOverview(data);
+    } catch (error) {
+      setOverviewError(error instanceof Error ? error.message : "Dashboard data could not be loaded.");
+    } finally { setOverviewLoading(false); }
+  }, []);
+  useEffect(() => { void loadOverview(); }, [loadOverview]);
   const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.allowed.includes(role)) })).filter((group) => group.items.length);
-  const visibleWithdrawals = useMemo(() => dashboardPreview.withdrawals.filter((item) =>
-    [item.id, item.user, item.method, item.status].join(" ").toLowerCase().includes(search.toLowerCase())
-  ), [search]);
-  const title = active === "Dashboard" ? "Dashboard" : active;
+  const visibleWithdrawals = useMemo(() => (overview?.pending_withdrawals || []).filter((item) =>
+    [item.id, item.user_name, item.method, item.status].join(" ").toLowerCase().includes(search.toLowerCase())
+  ), [overview, search]);
+  const stats = overview?.stats || {};
+  const metrics = [
+    { label: "Registered users", value: Number(stats.total_users || 0).toLocaleString(), Icon: Users },
+    { label: "Recent offer events", value: Number(stats.total_completions || 0).toLocaleString(), Icon: Activity },
+    { label: "Coins credited", value: Number(stats.total_credited_coins || 0).toLocaleString(), Icon: CircleDollarSign },
+    ...(canSeeFinance ? [
+      { label: "Pending withdrawals", value: Number(stats.pending_withdrawals || 0).toLocaleString(), Icon: Wallet },
+      { label: "Cleared funds", value: formatUsd(overview?.finance?.cleared_funds_cents), Icon: ClipboardList },
+    ] : []),
+  ];
+  const activeItem = visibleGroups.flatMap((group) => group.items).find((item) => item.label === active);
+  const title = active;
   const roleLabel = role === "owner" ? "Owner" : role === "finance_manager" ? "Finance Manager" : role === "support_agent" ? "Support Agent" : "Moderator";
 
   function choose(label: string) {
     setActive(label);
     setMobileOpen(false);
-    if (label !== "Dashboard") setNotice(label + " is in the navigation plan and will be connected in the next build phase.");
-    else setNotice("");
+    setNotice("");
   }
 
   return <div className="min-h-screen bg-[#070A12] text-slate-100">
@@ -108,47 +133,53 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
         </div>
       </header>
 
+      {active === "Dashboard" ? (
       <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-7 sm:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-400"/><span className="text-xs font-medium text-slate-400">Workspace ready</span><span className="text-xs text-slate-600">· Updated moments ago</span></div><h2 className="mt-2 text-2xl font-bold tracking-tight">Good to see you.</h2><p className="mt-1 text-sm text-slate-500">Here’s what’s happening across your rewards platform.</p></div>
-          <div className="rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[11px] font-semibold text-amber-200"><AlertTriangle size={13} className="mr-1.5 inline"/> DEMO DATA · NOT LIVE FINANCIALS</div>
-        </div>
-
-        {notice && <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-indigo-400/20 bg-indigo-400/[0.07] px-4 py-3 text-xs text-indigo-100"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss message"><X size={15}/></button></div>}
-        {active !== "Dashboard" && <div className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-6"><h3 className="text-lg font-semibold">{active}</h3><p className="mt-2 text-sm text-slate-400">This module is listed in the navigation, but its production data and secure actions have not been connected yet. The dashboard below remains a preview.</p><button onClick={() => choose("Dashboard")} className="mt-4 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800">Return to dashboard</button></div>}
-
-        <section aria-label="Key performance indicators" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {dashboardPreview.kpis.map((kpi, index) => { const Icon = kpiIcons[index]; return <article key={kpi.label} className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-4 transition hover:-translate-y-0.5 hover:border-indigo-400/30">
-            <div className="flex items-center justify-between"><span className="text-xs font-medium text-slate-400">{kpi.label}</span><span className="rounded-lg bg-indigo-400/10 p-2 text-indigo-300"><Icon size={16}/></span></div>
-            <div className="mt-4 flex items-end justify-between gap-2"><strong className="text-[clamp(1.35rem,2vw,1.8rem)] font-bold tracking-tight">{kpi.value}</strong><span className={`mb-1 flex items-center gap-0.5 text-[10px] font-semibold ${kpi.trend === "warning" ? "text-amber-300" : "text-emerald-300"}`}>{kpi.trend === "warning" ? <AlertTriangle size={12}/> : <ArrowUpRight size={12}/>} {kpi.change}</span></div>
-            <p className="mt-2 text-[10px] text-slate-600">{kpi.note}</p>
-          </article>; })}
+        {notice && <div role="status" className="rounded-xl border border-indigo-400/20 bg-indigo-400/[0.06] px-4 py-3 text-xs text-indigo-100">{notice}</div>}
+        {overviewError && <div role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-xs text-rose-200">{overviewError}</div>}
+        <section aria-label="Live key performance indicators" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {metrics.map(({ label, value, Icon }) => <article key={label} className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-4 transition hover:-translate-y-0.5 hover:border-indigo-400/30">
+            <div className="flex items-center justify-between"><span className="text-xs font-medium text-slate-400">{label}</span><span className="rounded-lg bg-indigo-400/10 p-2 text-indigo-300"><Icon size={16}/></span></div>
+            <strong className="mt-4 block text-[clamp(1.35rem,2vw,1.8rem)] font-bold tracking-tight">{overviewLoading ? "—" : value}</strong>
+            <p className="mt-2 text-[10px] text-slate-600">From the secured EarnTaka admin API</p>
+          </article>)}
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)]">
-          <article className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-sm font-semibold">Revenue vs. payouts</h3><p className="mt-1 text-xs text-slate-500">Illustrative weekly comparison · USD</p></div><button onClick={() => setNotice("Chart export will be enabled when live analytics are connected.")} className="rounded-lg border border-slate-700 p-2 text-slate-400 hover:text-white" aria-label="Export chart"><Download size={15}/></button></div>
-            <div className="mt-6 flex flex-wrap gap-4 text-[11px] text-slate-400"><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-sm bg-indigo-400"/>Revenue</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-sm bg-cyan-300"/>Payouts</span></div>
-            <div className="mt-4 grid h-[210px] grid-cols-7 items-end gap-2 border-b border-l border-slate-800 px-3 pb-0 pt-4 sm:gap-4">
-              {dashboardPreview.revenue.map((item) => <div key={item.day} className="flex h-full flex-col justify-end"><div className="flex h-full items-end justify-center gap-1.5">{/* Demo chart bars only */}<div title={`Revenue index ${item.revenue}`} style={{ height: `${item.revenue}%` }} className="w-[42%] max-w-7 rounded-t bg-gradient-to-t from-indigo-600 to-indigo-400"/><div title={`Payout index ${item.payouts}`} style={{ height: `${item.payouts}%` }} className="w-[42%] max-w-7 rounded-t bg-gradient-to-t from-cyan-700 to-cyan-300"/></div><span className="mt-2 text-center text-[10px] text-slate-500">{item.day}</span></div>)}
-            </div>
-          </article>
+        {canSeeFinance && <section className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-5 sm:p-6">
+          <div className="mb-5"><h3 className="text-sm font-semibold">Finance position</h3><p className="mt-1 text-xs text-slate-500">USD ledger figures · pending provider revenue is not cleared cash</p></div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              ["Provider receivables", formatUsd(overview?.finance?.pending_revenue_cents)],
+              ["Cleared funds", formatUsd(overview?.finance?.cleared_funds_cents)],
+              ["User payable", formatUsd(overview?.finance?.user_payable_cents)],
+              ["Funding shortfall", formatUsd(overview?.finance?.funding_shortfall_cents)],
+            ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-800 bg-[#0A1020] p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-xl font-bold text-slate-100">{overviewLoading ? "—" : value}</p></div>)}
+          </div>
+          <p className="mt-4 text-[10px] text-slate-600">Record only provider payments that have actually cleared. User payouts remain Litecoin-only.</p>
+        </section>}
 
-          <article className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-5 sm:p-6">
-            <div className="flex items-center justify-between"><div><h3 className="text-sm font-semibold">Fraud alerts</h3><p className="mt-1 text-xs text-slate-500">Risk monitoring preview</p></div><span className="rounded-full bg-rose-400/10 px-2.5 py-1 text-[10px] font-semibold text-rose-300">3 sample</span></div>
-            <div className="mt-4 space-y-3">{dashboardPreview.alerts.map((alert) => <div key={alert.title} className="flex gap-3 border-b border-slate-800/80 pb-3 last:border-0 last:pb-0"><span className={`mt-0.5 rounded-lg p-2 ${alert.severity === "high" ? "bg-rose-400/10 text-rose-300" : alert.severity === "medium" ? "bg-amber-400/10 text-amber-300" : "bg-slate-700/50 text-slate-300"}`}><ShieldAlert size={15}/></span><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold">{alert.title}</p><span className="whitespace-nowrap text-[9px] text-slate-600">{alert.time}</span></div><p className="mt-1 text-[11px] leading-5 text-slate-500">{alert.detail}</p></div></div>)}</div>
-            <button onClick={() => choose("Fraud & risk")} className="mt-4 w-full rounded-lg border border-slate-700 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.03]">View risk workspace <ChevronRight size={13} className="ml-1 inline"/></button>
-          </article>
-        </section>
-
-        <section className="overflow-hidden rounded-2xl border border-[#1B2336] bg-[#0E1424]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2336] px-5 py-4 sm:px-6"><div><h3 className="text-sm font-semibold">Withdrawal queue</h3><p className="mt-1 text-xs text-slate-500">Sample rows · user payouts are LTC only</p></div><button onClick={() => choose("Withdrawals")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.04]">Open withdrawals <ChevronRight size={13} className="ml-1 inline"/></button></div>
-          <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-500"><tr>{["Request","User","Method","Amount","Risk","Status","Actions"].map((head) => <th key={head} className="px-5 py-3 font-semibold">{head}</th>)}</tr></thead><tbody className="divide-y divide-slate-800/80">{visibleWithdrawals.map((item) => <tr key={item.id} className="transition hover:bg-white/[0.02]"><td className="px-5 py-4 font-semibold text-slate-300">{item.id}</td><td className="px-5 py-4 text-slate-400">{item.user}</td><td className="px-5 py-4"><span className="rounded-md bg-slate-800 px-2 py-1 text-[10px] font-semibold">LTC</span></td><td className="px-5 py-4"><div className="font-semibold text-slate-200">{item.amount}</div><div className="mt-1 text-[10px] text-slate-500">{item.usd} demo equivalent</div></td><td className="px-5 py-4"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${item.risk === "High" ? "bg-rose-400/10 text-rose-300" : item.risk === "Medium" ? "bg-amber-400/10 text-amber-300" : "bg-emerald-400/10 text-emerald-300"}`}>{item.risk}</span></td><td className="px-5 py-4 text-slate-400">{item.status}</td><td className="px-5 py-4"><div className="flex gap-2"><button disabled title="Connect the secured payout API before approving" className="cursor-not-allowed rounded-md border border-emerald-400/15 px-2.5 py-1.5 text-[10px] text-emerald-300/40">Approve</button><button disabled title="Connect the secured payout API before rejecting" className="cursor-not-allowed rounded-md border border-rose-400/15 px-2.5 py-1.5 text-[10px] text-rose-300/40">Reject</button></div></td></tr>)}</tbody></table></div>
-          {visibleWithdrawals.length === 0 && <div className="px-6 py-10 text-center text-xs text-slate-500">No matching sample rows.</div>}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1B2336] px-5 py-3 text-[10px] text-slate-600"><span>Showing {visibleWithdrawals.length} sample rows</span><span>Live queue loads after the secure admin API is connected.</span></div>
-        </section>
-        <footer className="pb-4 text-center text-[10px] text-slate-700">EarnTaka Admin · Preview interface · No live financial action is enabled</footer>
+        {canSeeFinance && <section className="overflow-hidden rounded-2xl border border-[#1B2336] bg-[#0E1424]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2336] px-5 py-4 sm:px-6"><div><h3 className="text-sm font-semibold">Pending withdrawal queue</h3><p className="mt-1 text-xs text-slate-500">Live requests · Litecoin (LTC) only</p></div><button onClick={() => choose("Withdrawal review")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.04]">Open review queue <ChevronRight size={13} className="ml-1 inline"/></button></div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-xs"><thead className="bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-500"><tr>{["Request","User","Method","Coins","Net coins","Requested"].map((head) => <th key={head} className="px-5 py-3 font-semibold">{head}</th>)}</tr></thead><tbody className="divide-y divide-slate-800/80">
+            {visibleWithdrawals.map((item) => <tr key={item.id} className="transition hover:bg-white/[0.02]"><td className="px-5 py-4 font-semibold text-slate-300">{item.id.slice(0,8)}</td><td className="px-5 py-4 text-slate-400">{item.user_name}</td><td className="px-5 py-4"><span className="rounded-md bg-slate-800 px-2 py-1 text-[10px] font-semibold">LTC</span></td><td className="px-5 py-4 text-slate-300">{Number(item.coins).toLocaleString()}</td><td className="px-5 py-4 text-slate-300">{Number(item.net_coins).toLocaleString()}</td><td className="px-5 py-4 text-slate-400">{new Date(item.created_at).toLocaleString()}</td></tr>)}
+          </tbody></table></div>
+          {!overviewLoading && visibleWithdrawals.length === 0 && <div className="px-6 py-10 text-center text-xs text-slate-500">{search ? "No pending withdrawals match this search." : "No pending withdrawals."}</div>}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1B2336] px-5 py-3 text-[10px] text-slate-600"><span>{visibleWithdrawals.length} pending request(s)</span><span>Final payment is guarded by cleared-funds checks.</span></div>
+        </section>}
+        {!canSeeFinance && <section className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-5"><h3 className="text-sm font-semibold">Operations access</h3><p className="mt-2 text-xs leading-5 text-slate-400">Your role can access the member, support, notification or moderation modules shown in the sidebar. Financial controls are restricted to Owner and Finance Manager roles.</p></section>}
+        <footer className="pb-4 text-center text-[10px] text-slate-700">EarnTaka Admin · Live figures are returned by the secured administrator API.</footer>
       </main>
+      ) : (
+        <main className="px-3 py-4 sm:px-6 sm:py-6">
+          <section className="overflow-hidden rounded-2xl border border-[#1B2336] bg-[#0E1424]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2336] px-4 py-3 sm:px-5">
+              <div><p className="text-sm font-semibold">{active}</p><p className="mt-1 text-[11px] text-slate-500">Live EarnTaka operations · access remains enforced by the existing administrator API</p></div>
+              <a href="/admin-legacy.html" target="_blank" rel="noreferrer" className="text-xs font-medium text-cyan-300 hover:text-cyan-200">Open in a separate tab</a>
+            </div>
+            <iframe key={active} title={active + " operations"} src={"/admin-legacy.html?embedded=1&tab=" + encodeURIComponent(activeItem?.tab || "t-overview")} className="block h-[calc(100vh-190px)] min-h-[680px] w-full bg-white" />
+          </section>
+        </main>
+      )}
     </div>
   </div>;
 }

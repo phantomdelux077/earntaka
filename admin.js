@@ -133,6 +133,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const first = document.querySelector(".tab-btn:not(.hidden)");
         if (first) first.click();
       }
+      // Open a deep-linked module only after server-verified role filtering.
+      const requestedTab = new URLSearchParams(window.location.search).get("tab");
+      const requestedButton = requestedTab && document.querySelector(`.tab-btn[data-tab="${CSS.escape(requestedTab)}"]`);
+      if (requestedButton && allowed.has(requestedTab)) requestedButton.click();
     }
 
     /* ---------- Tabs ---------- */
