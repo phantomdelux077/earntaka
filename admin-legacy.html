@@ -289,7 +289,28 @@
       <div id="t-providers" class="card tab-panel hidden">
         <strong>Offerwall provider management</strong>
         <p class="meta">Manage the existing partner entries and their display status. Provider credentials and postback integrations must be configured separately; this panel does not invent or activate provider credentials.</p>
-        <div id="providersList" class="meta">Loading…</div>
+        <div class="item" style="margin:14px 0;">
+  <strong id="providerFormTitle">Add an offerwall provider</strong>
+  <p class="meta">Create a provider profile and configure its callback field mapping. New providers stay disabled until their provider-specific postback adapter and credentials have been tested.</p>
+  <form id="providerForm">
+    <input id="providerOriginalId" type="hidden" />
+    <label for="providerIdInput">Provider ID (unique, lowercase)</label><input id="providerIdInput" required maxlength="40" pattern="[a-z0-9][a-z0-9_-]*" placeholder="e.g. offertoro" />
+    <label for="providerNameInput">Display name</label><input id="providerNameInput" required maxlength="80" placeholder="Provider name" />
+    <label for="providerWebsiteInput">Provider website</label><input id="providerWebsiteInput" type="url" maxlength="300" placeholder="https://provider.example" />
+    <label for="providerIntegrationInput">Integration type</label><select id="providerIntegrationInput"><option value="postback">Server-to-server postback</option><option value="manual">Manual / external tracking</option><option value="api">Provider API (adapter required)</option></select>
+    <div class="workspace-grid">
+      <div><label for="providerCurrencyInput">Reward currency</label><input id="providerCurrencyInput" maxlength="12" value="USD" /></div>
+      <div><label for="providerRateInput">Coins per 1 currency unit</label><input id="providerRateInput" type="number" min="0.0001" max="100000000" step="0.0001" value="100" required /></div>
+    </div>
+    <label for="providerUserParamInput">Callback user ID parameter</label><input id="providerUserParamInput" maxlength="80" value="user_id" />
+    <label for="providerTransactionParamInput">Callback transaction ID parameter</label><input id="providerTransactionParamInput" maxlength="80" value="transaction_id" />
+    <label for="providerAmountParamInput">Callback reward amount parameter</label><input id="providerAmountParamInput" maxlength="80" value="amount" />
+    <label for="providerSignatureParamInput">Signature parameter/header (if used)</label><input id="providerSignatureParamInput" maxlength="80" value="signature" />
+    <label for="providerSecretInput">Provider API / postback secret</label><input id="providerSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted; leave blank to keep existing" />
+    <label for="providerNoteInput">Internal notes</label><textarea id="providerNoteInput" rows="2" maxlength="1000" placeholder="Provider-specific requirements, approval status, payout threshold, etc."></textarea>
+    <div class="row-actions"><button class="btn-blue btn-sm" type="submit">Save provider configuration</button><button class="btn-dark btn-sm" id="providerCancelEdit" type="button">Clear form</button></div>
+  </form>
+</div><div id="providersList" class="meta">Loading…</div>
       </div>
       <div id="t-finance" class="card tab-panel hidden">
         <div class="section-heading"><div><h2>Finance &amp; Funds Management</h2><p>Only verified provider payments count as cleared cash. 100 coins = $1.00.</p></div></div>
@@ -299,7 +320,7 @@
           <strong>Record provider revenue owed (pending)</strong>
           <p class="meta">Use this for a verified provider dashboard/statement amount that has not reached your bank or wallet yet.</p>
           <form id="financeAccrualForm">
-            <label for="accrualProvider">Provider</label><select id="accrualProvider" required><option>CPX Research</option><option>Revenue Universe</option></select>
+            <label for="accrualProvider">Provider</label><select id="accrualProvider" required><option value="">Add a provider first</option></select>
             <label for="accrualAmount">Amount owed (USD)</label><input id="accrualAmount" type="number" min="0.01" max="10000000" step="0.01" required />
             <label for="accrualReference">Statement / earning reference</label><input id="accrualReference" maxlength="200" required />
             <label for="accrualNotes">Notes (optional)</label><input id="accrualNotes" maxlength="500" />
@@ -310,7 +331,7 @@
           <strong>Record provider payment received (cleared)</strong>
           <p class="meta">Only record money that has actually arrived and been verified. This is what increases available funds.</p>
           <form id="financePaymentForm">
-            <label for="paymentProvider">Provider</label><select id="paymentProvider" required><option>CPX Research</option><option>Revenue Universe</option></select>
+            <label for="paymentProvider">Provider</label><select id="paymentProvider" required><option value="">Add a provider first</option></select>
             <label for="paymentAmount">Amount received (USD)</label><input id="paymentAmount" type="number" min="0.01" max="10000000" step="0.01" required />
             <label for="paymentReference">Payment transaction reference</label><input id="paymentReference" maxlength="200" required />
             <label for="paymentNotes">Notes (optional)</label><input id="paymentNotes" maxlength="500" />
