@@ -15,6 +15,9 @@ revoke insert, update, delete, truncate, references, trigger on table public.led
 revoke insert, update, delete, truncate, references, trigger on table public.provider_events from anon, authenticated;
 revoke insert, update, delete, truncate, references, trigger on table public.offerwall_postbacks from anon, authenticated;
 revoke insert, update, delete, truncate, references, trigger on table public.withdrawals from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on table public.provider_settings from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on table public.security_events from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on table public.withdrawal_fee_config from anon, authenticated;
 revoke all on table public.admin_users from anon, authenticated;
 revoke all on table public.audit_logs from anon, authenticated;
 revoke all on table public.finance_transactions from anon, authenticated;
