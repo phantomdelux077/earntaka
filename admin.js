@@ -633,6 +633,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         ["Pending revenue (not cash)", usd(finance.pending_revenue_cents)],
         ["Provider payments received", usd(finance.provider_received_cents)],
         ["Available cleared funds", usd(finance.available_funds_cents)],
+        ["Reserved for approved withdrawals", usd(finance.reserved_withdrawal_funds_cents)],
         ["User payable balance", usd(finance.user_payable_cents)],
         ["EarnTaka business revenue", usd(finance.business_revenue_cents)],
         ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)]
