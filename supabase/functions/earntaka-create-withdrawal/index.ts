@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
   if (typeof coins !== "number" || !Number.isSafeInteger(coins) || coins < 50 || coins > 1000000000) {
     return jsonResponse({ error: "Withdrawal amount must be a whole number of at least 50 coins" }, 400);
   }
-  if (!method || method.length > 50) return jsonResponse({ error: "Invalid withdrawal method" }, 400);
+  if (method !== "LTC") return jsonResponse({ error: "Only Litecoin (LTC) withdrawals are supported" }, 400);
   if (!destination || destination.length > 200) return jsonResponse({ error: "Invalid withdrawal destination" }, 400);
 
   let encryptedDestination: string;
