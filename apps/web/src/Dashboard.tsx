@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowDownLeft, ArrowRight, Bell, BookOpen, Check, ChevronRight, CircleHelp,
   Coins, ExternalLink, Gift, Headphones, Home, LogOut, Menu, RefreshCw,
@@ -14,7 +14,7 @@ const PUBLISHABLE_KEY = "sb_publishable_D7GQEVwNmheMQKLXeuMYVA_W7UniOta";
 const money = (coins: number) => (Math.max(0, Number(coins) || 0) / 100).toFixed(2);
 const date = (value?: string) => value ? new Date(value).toLocaleString() : "—";
 
-function Notice({ children, tone = "info" }: { children: React.ReactNode; tone?: "info" | "success" | "error" }) {
+function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "success" | "error" }) {
   return <div className={`notice notice-${tone}`} role="status">{children}</div>;
 }
 
