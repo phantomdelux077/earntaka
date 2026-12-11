@@ -28,6 +28,20 @@ function jsonResponse(body: unknown, status = 200, origin = PRODUCTION_ORIGIN) {
   });
 }
 
+function getJwtAssuranceLevel(authHeader: string | null): string | null {
+  if (!authHeader?.startsWith("Bearer ")) return null;
+  try {
+    const token = authHeader.slice(7);
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))) as { aal?: string };
+    return decoded.aal || null;
+  } catch {
+    return null;
+  }
+}
+
 function fromBase64(b64: string): Uint8Array<ArrayBuffer> {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -121,6 +135,13 @@ Deno.serve(async (req) => {
   }
 
   const action = typeof body.action === "string" ? body.action.trim() : "";
+
+  // The session-info action reveals only the caller's own role so the React
+  // sign-in screen can begin TOTP enrollment. Every other admin operation
+  // requires a Supabase AAL2 session.
+  if (action !== "admin_session_info" && getJwtAssuranceLevel(authHeader) !== "aal2") {
+    return respond({ error: "Complete TOTP two-factor verification before using administrator features." }, 403);
+  }
 
   const actionPermission: Record<string, string> = {
     admin_session_info: "dashboard",
