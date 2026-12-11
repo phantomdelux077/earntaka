@@ -555,7 +555,7 @@ Deno.serve(async (req) => {
         (websiteUrl && (!/^https:\/\//i.test(websiteUrl) || websiteUrl.length > 300)) ||
         !new Set(["postback","manual","api"]).has(integrationType) ||
         !/^[A-Z0-9_-]{3,12}$/.test(currency) || typeof coinsPerUnit !== "number" ||
-        !Number.isFinite(coinsPerUnit) || coinsPerUnit <= 0 || coinsPerUnit > 100000000 ||
+        !Number.isFinite(coinsPerUnit) || coinsPerUnit <= 0 || coinsPerUnit >= 100 ||
         !validParam(body.user_id_param) || !validParam(body.transaction_id_param) ||
         !validParam(body.amount_param) || !validParam(body.signature_param) || !validParam(body.status_param) || (body.currency_param && !validParam(body.currency_param))) {
       return respond({ error:"Check the provider name, website, currency, conversion rate and callback parameter fields." },400);
