@@ -12,7 +12,9 @@ type AuthContextValue = {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  recoveryMode: boolean;
   signOut: () => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -20,15 +22,17 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recoveryMode, setRecoveryMode] = useState(false);
 
   useEffect(() => {
     let active = true;
-
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
       setSession(nextSession);
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
+      if (event === "SIGNED_OUT") setRecoveryMode(false);
       setLoading(false);
     });
 
@@ -50,10 +54,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
+  const updatePassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    setRecoveryMode(false);
+  };
+
   return (
-    <AuthContext.Provider
-      value={{ user: session?.user ?? null, session, loading, signOut }}
-    >
+    <AuthContext.Provider value={{
+      user: session?.user ?? null,
+      session,
+      loading,
+      recoveryMode,
+      signOut,
+      updatePassword,
+    }}>
       {children}
     </AuthContext.Provider>
   );
