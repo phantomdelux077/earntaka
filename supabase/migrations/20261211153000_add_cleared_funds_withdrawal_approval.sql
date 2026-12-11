@@ -242,10 +242,14 @@ begin
   into v_received, v_paid, v_accrued
   from public.finance_transactions;
 
-  select coalesce(sum(coins), 0)
+  select coalesce(sum(greatest(user_balance, 0)), 0)
   into v_payable
-  from public.ledger
-  where user_id is not null;
+  from (
+    select user_id, sum(coins) as user_balance
+    from public.ledger
+    where user_id is not null
+    group by user_id
+  ) user_balances;
 
   v_payable := v_payable + coalesce(
     (select sum(coins) from public.withdrawals where status in ('pending', 'approved')),
