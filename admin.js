@@ -334,7 +334,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         el.querySelector(".paid-btn")?.addEventListener("click", (e) => run(e.currentTarget, async () => {
           const ref = await askAction({
             title: "Confirm payment",
-            text: `Only confirm after you have sent ${num(w.net_coins)} coins to this destination: ${w.destination}`,
+            text: `Only confirm after you have sent the Litecoin equivalent of ${usd(num(w.net_coins))} to this destination: ${w.destination}`,
             label: "Payment transaction reference (the user will see this)",
             validate: (v) => (v.length < 3 || v.length > 100 ? "Reference must be 3–100 characters." : null),
             okText: "Confirm payment",
