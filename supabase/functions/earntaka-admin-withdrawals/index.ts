@@ -554,8 +554,8 @@ Deno.serve(async (req) => {
     if (displayName.length < 1 || displayName.length > 80 || publicNote.length > 1000 ||
         (websiteUrl && (!/^https:\/\//i.test(websiteUrl) || websiteUrl.length > 300)) ||
         !new Set(["postback","manual","api"]).has(integrationType) ||
-        !/^[A-Z0-9_-]{3,12}$/.test(currency) || typeof coinsPerUnit !== "number" ||
-        !Number.isFinite(coinsPerUnit) || coinsPerUnit <= 0 || coinsPerUnit > 100000000 ||
+        !/^[A-Z0-9_-]{3,12}$/.test(currency) || currency !== "USD" || typeof coinsPerUnit !== "number" ||
+        !Number.isFinite(coinsPerUnit) || coinsPerUnit <= 0 || coinsPerUnit >= 100 ||
         !validParam(body.user_id_param) || !validParam(body.transaction_id_param) ||
         !validParam(body.amount_param) || !validParam(body.signature_param) || !validParam(body.status_param) || (body.currency_param && !validParam(body.currency_param))) {
       return respond({ error:"Check the provider name, website, currency, conversion rate and callback parameter fields." },400);
@@ -583,8 +583,13 @@ Deno.serve(async (req) => {
       try { credentialsEncrypted = await encryptProviderSecret(JSON.stringify(mergedCredentials),encryptionKey); }
       catch { return respond({error:"Provider credentials could not be encrypted."},500); }
     }
-    const signatureAlgorithm = new Set(["hmac_sha256","sha256","none","provider_custom"]).has(String(rawConfig.signature_algorithm))
-      ? String(rawConfig.signature_algorithm) : "provider_custom";
+    if (String(rawConfig.signature_algorithm || "hmac_sha256") !== "hmac_sha256") {
+      return respond({ error: "Only HMAC-SHA256 signed callbacks are supported by this adapter." }, 400);
+    }
+    const signatureAlgorithm = "hmac_sha256";
+    if (Array.isArray(rawConfig.allowed_ips) && rawConfig.allowed_ips.length > 0) {
+      return respond({ error: "IP allowlists are disabled because direct Edge Function requests do not provide a trusted client-IP header. HMAC verification remains mandatory." }, 400);
+    }
     const signatureHeader = typeof rawConfig.signature_header === "string" ? rawConfig.signature_header.trim().slice(0,80) : "";
     const successValue = typeof rawConfig.success_value === "string" ? rawConfig.success_value.slice(0,40) : "1";
     const reversalValue = typeof rawConfig.reversal_value === "string" ? rawConfig.reversal_value.slice(0,40) : "-1";

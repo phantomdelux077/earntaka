@@ -19,14 +19,11 @@ export default function App() {
     const client = supabase;
     const { data: { session } } = await client.auth.getSession();
     if (!session) { setRole(null); setStage("signed_out"); return; }
+
     const verifyMembership = () => client.functions.invoke("earntaka-admin-withdrawals", {
       body: { action: "admin_session_info" },
     });
     let { data: membership, error: membershipError } = await verifyMembership();
-
-    // A stored access token can expire while the browser still has a session.
-    // Refresh once on 401 and retry; never sign the administrator out for a
-    // temporary network/function error.
     const status = (error: typeof membershipError) =>
       error?.context instanceof Response ? error.context.status : undefined;
     if (membershipError && status(membershipError) === 401) {
@@ -38,7 +35,7 @@ export default function App() {
 
     if (membershipError) {
       if (status(membershipError) === 403) {
-        await supabase.auth.signOut();
+        await client.auth.signOut();
         setMessage("This account is not authorized for the EarnTaka admin workspace.");
         setStage("denied");
       } else {
@@ -51,7 +48,7 @@ export default function App() {
     const memberRole = membership?.current_admin_role;
     const allowed = ["owner", "finance_manager", "support_agent", "moderator"];
     if (!allowed.includes(memberRole)) {
-      await supabase.auth.signOut();
+      await client.auth.signOut();
       setMessage("This account is not authorized for the EarnTaka admin workspace.");
       setStage("denied");
       return;
@@ -102,17 +99,17 @@ export default function App() {
         {stage === "config" && <Notice title="Configuration required">Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the admin app environment.</Notice>}
         {stage === "signed_out" && <>
           <h1 className="text-2xl font-bold">Administrator sign in</h1>
-          <p className="mt-2 text-sm text-slate-400">Use your existing EarnTaka administrator account.</p>
+          <p className="mt-2 text-sm text-slate-400">Sign in with your EarnTaka administrator email and password. Access is checked against your server-side administrator membership and role.</p>
           <form onSubmit={signIn} className="mt-6 space-y-4">
             <Field label="Email" type="email" value={email} onChange={setEmail} />
             <Field label="Password" type="password" value={password} onChange={setPassword} />
             <button disabled={busy} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
           </form>
         </>}
-        {stage === "error" && <Notice title="Administrator verification unavailable">{message || "Administrator access could not be verified right now."}<button onClick={() => { setStage("loading"); void inspectSession().catch((error: unknown) => { setMessage(error instanceof Error ? error.message : "Verification failed."); setStage("error"); }); }} className="mt-4 block rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950">Retry verification</button><button onClick={signOut} className="mt-2 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
+        {stage === "error" && <Notice title="Administrator verification unavailable">{message}<button onClick={() => { setStage("loading"); void inspectSession().catch((error: unknown) => { setMessage(error instanceof Error ? error.message : "Verification failed."); setStage("error"); }); }} className="mt-4 block rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950">Retry verification</button><button onClick={signOut} className="mt-2 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
         {stage === "denied" && <Notice title="Access blocked">{message || "This account is not authorized for the EarnTaka admin workspace."}<button onClick={signOut} className="mt-4 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
         {message && stage !== "denied" && <p role="alert" className="mt-4 rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{message}</p>}
-        <p className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-500">Access is checked against the server-side EarnTaka administrator membership and role permissions. Use a strong, unique password.</p>
+        <p className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-500">Administrator access requires a valid password session and server-verified administrator membership with role-based permissions. Use a strong, unique password.</p>
       </section>
     </main>
   );
@@ -120,7 +117,7 @@ export default function App() {
 
 function Field({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
   const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  return <label htmlFor={id} className="block text-sm font-medium text-slate-300">{label}<input id={id} type={type} autoComplete={type === "password" ? "current-password" : "username"} required value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-[#070A12] px-3 py-3 text-white outline-none transition focus:border-cyan-400" /></label>;
+  return <label htmlFor={id} className="block text-sm font-medium text-slate-300">{label}<input id={id} type={type} inputMode={label.includes("code") ? "numeric" : undefined} autoComplete={type === "password" ? "current-password" : "off"} required value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-[#070A12] px-3 py-3 text-white outline-none transition focus:border-cyan-400" /></label>;
 }
 function Notice({ title, children }: { title: string; children: ReactNode }) {
   return <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4"><h1 className="font-semibold text-amber-200">{title}</h1><div className="mt-2 text-sm leading-6 text-slate-300">{children}</div></div>;

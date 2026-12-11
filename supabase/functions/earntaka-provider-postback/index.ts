@@ -157,12 +157,9 @@ Deno.serve(async (req) => {
     return json({ error: "Provider signing secret is not configured" }, 503);
   }
 
-  const allowedIps = Array.isArray(cfg.allowed_ips)
-    ? cfg.allowed_ips.filter((value: unknown): value is string => typeof value === "string" && value.length > 0)
-    : [];
-  if (allowedIps.length) {
-    const sourceIp = req.headers.get("cf-connecting-ip");
-    if (!sourceIp || !allowedIps.includes(sourceIp)) return json({ error: "Callback source IP is not allowed" }, 403);
+  const allowedIps = Array.isArray(cfg.allowed_ips) ? cfg.allowed_ips : [];
+  if (allowedIps.length > 0) {
+    return json({ error: "IP allowlists are not supported on this direct Edge Function endpoint; use the signed callback secret." }, 409);
   }
 
   const signatureHeader = typeof cfg.signature_header === "string" ? cfg.signature_header.trim() : "";
@@ -220,7 +217,7 @@ Deno.serve(async (req) => {
     currency: String(config.currency),
     amount,
     source: "signed_generic_postback",
-    source_ip: req.headers.get("cf-connecting-ip") || null,
+    source_ip: null,
     received_at: new Date().toISOString(),
   };
   const { data, error } = await admin.rpc("process_provider_postback", {

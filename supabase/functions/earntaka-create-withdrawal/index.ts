@@ -40,21 +40,64 @@ async function encryptDestination(plainText: string, base64Key: string): Promise
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function isLitecoinMainnetAddress(value: string): boolean {
-  if (value.length < 26 || value.length > 90) return false;
-  if (/^[LM][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value)) return true;
-  const normalized = value.toLowerCase();
-  if (value !== normalized && value !== value.toUpperCase()) return false;
-  return /^ltc1[ac-hj-np-z02-9]{11,87}$/.test(normalized);
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const BECH32_ALPHABET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+async function sha256(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", data));
 }
-function validObservedIp(value: string): boolean {
-  const ip = value.trim();
-  if (ip.length > 64) return false;
-  if (ip.includes(".")) {
-    const parts = ip.split(".");
-    return parts.length === 4 && parts.every(part => /^\\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255);
+async function isLitecoinMainnetAddress(value: string): Promise<boolean> {
+  if (value.length < 26 || value.length > 90) return false;
+  if (/^[LM][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value)) {
+    let number = 0n;
+    for (const char of value) {
+      const digit = BASE58_ALPHABET.indexOf(char);
+      if (digit < 0) return false;
+      number = number * 58n + BigInt(digit);
+    }
+    const decoded: number[] = [];
+    while (number > 0n) { decoded.unshift(Number(number & 255n)); number >>= 8n; }
+    for (let i = 0; i < value.length && value[i] === "1"; i++) decoded.unshift(0);
+    if (decoded.length !== 25) return false;
+    const payload = new Uint8Array(decoded.slice(0, 21));
+    const checksum = decoded.slice(21);
+    if (payload[0] !== 0x30 && payload[0] !== 0x32) return false;
+    const first = await sha256(payload);
+    const second = await sha256(first);
+    return checksum.every((byte, index) => byte === second[index]);
   }
-  return ip.includes(":") && /^[0-9a-fA-F:]+$/.test(ip) && ip.split(":").length <= 8;
+  if (value !== value.toLowerCase() && value !== value.toUpperCase()) return false;
+  const normalized = value.toLowerCase();
+  if (!normalized.startsWith("ltc1")) return false;
+  const separator = normalized.lastIndexOf("1");
+  if (separator < 1 || separator + 7 > normalized.length || normalized.length > 90) return false;
+  const hrp = normalized.slice(0, separator);
+  if (hrp !== "ltc") return false;
+  const data = [...normalized.slice(separator + 1)].map(char => BECH32_ALPHABET.indexOf(char));
+  if (data.some(value => value < 0)) return false;
+  const polymod = (values: number[]) => {
+    const generators = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    let chk = 1;
+    for (const value of values) {
+      const top = chk >>> 25;
+      chk = ((chk & 0x1ffffff) << 5) ^ value;
+      for (let i = 0; i < 5; i++) if ((top >>> i) & 1) chk ^= generators[i];
+    }
+    return chk >>> 0;
+  };
+  const hrpExpand = [...hrp].map(char => char.charCodeAt(0) >>> 5)
+    .concat([0], [...hrp].map(char => char.charCodeAt(0) & 31));
+  if (polymod(hrpExpand.concat(data)) !== 1) return false;
+  const payload = data.slice(0, -6);
+  if (payload.length < 1 || payload[0] !== 0) return false;
+  let accumulator = 0, bits = 0;
+  const program: number[] = [];
+  for (const value of payload.slice(1)) {
+    accumulator = (accumulator << 5) | value;
+    bits += 5;
+    if (bits >= 8) { bits -= 8; program.push((accumulator >>> bits) & 255); }
+  }
+  if (bits >= 5 || ((accumulator << (8 - bits)) & 255) !== 0) return false;
+  return program.length === 20 || program.length === 32;
 }
 
 
@@ -107,7 +150,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Withdrawal amount must be a whole number of at least 50 coins" }, 400);
   }
   if (method !== "LTC") return jsonResponse({ error: "Only Litecoin (LTC) withdrawals are supported" }, 400);
-  if (!isLitecoinMainnetAddress(destination)) {
+  if (!await isLitecoinMainnetAddress(destination)) {
     return jsonResponse({ error: "Enter a recognized Litecoin mainnet address format (LTC1, L or M)" }, 400);
   }
 
@@ -140,19 +183,12 @@ Deno.serve(async (req) => {
     if (/Not authorized/i.test(msg)) return jsonResponse({ error: "Server authorization error" }, 500);
     return jsonResponse({ error: "Withdrawal could not be created. Please try again." }, 400);
   }
-  const ipCandidates: Array<[string, string | null]> = [
-    ["cf-connecting-ip", req.headers.get("cf-connecting-ip")],
-    ["x-real-ip", req.headers.get("x-real-ip")],
-    ["x-forwarded-for", req.headers.get("x-forwarded-for")?.split(",")[0] || null],
-  ];
-  const observed = ipCandidates.find(([, value]) => !!value && validObservedIp(value));
-  const country = (req.headers.get("cf-ipcountry") || "").trim().toUpperCase();
-  const countryCode = /^[A-Z]{2}$/.test(country) ? country : null;
+  // Supabase Edge Functions are directly callable; client-supplied proxy headers are not trusted evidence.
   const { error: securityLogError } = await adminClient.from("security_events").insert({
     user_id: user.id, event_type: "withdrawal_requested",
-    observed_ip: observed?.[1]?.trim() || null,
-    ip_source: observed?.[0] || "unavailable",
-    country_code: countryCode,
+    observed_ip: null,
+    ip_source: "unavailable",
+    country_code: null,
     user_agent: (req.headers.get("user-agent") || "").slice(0, 500),
     vpn_proxy_status: "not_checked",
   });
