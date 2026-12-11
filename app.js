@@ -409,7 +409,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadAll() {
       try {
         await loadFees();
-        await loadLiveActivity();
+        loadLiveActivity();
         const { data: { session } } = await supabase.auth.getSession();
         setLoggedInUI(!!session);
         if (!session) {
@@ -420,7 +420,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         state.userId = session.user.id;
         state.email = session.user.email || "";
         subscribeToNotifications();
-        await recordSecurityEvent(session);
+        recordSecurityEvent(session);
         await Promise.all([loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications()]);
         renderAll();
       } catch (err) {
