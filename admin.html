@@ -165,6 +165,7 @@
         <button class="tab-btn" data-tab="t-history" type="button" role="tab" aria-selected="false">All withdrawals</button>
         <button class="tab-btn" data-tab="t-support" type="button" role="tab" aria-selected="false">Tickets &amp; deletions</button>
         <button class="tab-btn" data-tab="t-fees" type="button" role="tab" aria-selected="false">Withdrawal fees</button>
+        <button class="tab-btn" data-tab="t-providers" type="button" role="tab" aria-selected="false">Providers</button>
       </div>
 
       <div id="t-pending" class="card tab-panel">
@@ -189,6 +190,11 @@
       <div id="t-fees" class="card tab-panel hidden">
         <strong>Withdrawal methods &amp; fees</strong>
         <div id="feesList" class="meta">Loading…</div>
+      </div>
+      <div id="t-providers" class="card tab-panel hidden">
+        <strong>Offerwall provider management</strong>
+        <p class="meta">Manage the existing partner entries and their display status. Provider credentials and postback integrations must be configured separately; this panel does not invent or activate provider credentials.</p>
+        <div id="providersList" class="meta">Loading…</div>
       </div>
     </div>
   </div>
