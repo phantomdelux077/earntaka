@@ -339,7 +339,7 @@
           <strong>Record provider revenue owed (pending)</strong>
           <p class="meta">Use this for a verified provider dashboard/statement amount that has not reached your bank or wallet yet.</p>
           <form id="financeAccrualForm">
-            <label for="accrualProvider">Provider</label><select id="accrualProvider" required><option value="">Add a provider first</option></select>
+            <label for="accrualProvider">Configured provider (optional)</label><select id="accrualProvider"><option value="">Choose a configured provider</option></select><label for="accrualProviderOther">Or enter provider name / ID</label><input id="accrualProviderOther" maxlength="40" placeholder="e.g. CPX Research" />
             <label for="accrualAmount">Amount owed (USD)</label><input id="accrualAmount" type="number" min="0.01" max="10000000" step="0.01" required />
             <label for="accrualReference">Statement / earning reference</label><input id="accrualReference" maxlength="200" required />
             <label for="accrualNotes">Notes (optional)</label><input id="accrualNotes" maxlength="500" />
@@ -350,15 +350,15 @@
           <strong>Record provider payment received (cleared)</strong>
           <p class="meta">Only record money that has actually arrived and been verified. This is what increases available funds.</p>
           <form id="financePaymentForm">
-            <label for="paymentProvider">Provider</label><select id="paymentProvider" required><option value="">Add a provider first</option></select>
+            <label for="paymentProvider">Configured provider (optional)</label><select id="paymentProvider"><option value="">Choose a configured provider</option></select><label for="paymentProviderOther">Or enter provider name / ID</label><input id="paymentProviderOther" maxlength="40" placeholder="e.g. Revenue Universe" />
             <label for="paymentAmount">Amount received (USD)</label><input id="paymentAmount" type="number" min="0.01" max="10000000" step="0.01" required />
             <label for="paymentReference">Payment transaction reference</label><input id="paymentReference" maxlength="200" required />
             <label for="paymentMethod">How was the payment received?</label><input id="paymentMethod" maxlength="60" placeholder="Bank transfer, PayPal, Wise, crypto, etc." required />
             <label for="paymentNotes">Notes (optional)</label><input id="paymentNotes" maxlength="500" />
-            <button class="btn-green btn-sm" type="submit">Record cleared payment</button>
+            <button class="btn-green btn-sm" type="submit">Record payment for verification</button>
           </form>
         </div>
-        <div class="item"><strong>Financial history</strong><p class="meta">Recent revenue accruals, provider receipts and user LTC payouts.</p><div id="financeHistory" class="meta">Loading…</div></div>
+        <div class="item"><strong>Financial history</strong><p class="meta">Provider receipts stay outside cleared balances until the Owner verifies them. Finance records are append-only; verification decisions are audited.</p><div class="workspace-grid"><div><label for="financeFromDate">From date</label><input id="financeFromDate" type="date" /></div><div><label for="financeToDate">To date</label><input id="financeToDate" type="date" /></div></div><div class="row-actions"><button id="financeExportCsv" class="btn-dark btn-sm" type="button">Export filtered CSV</button><button id="financeClearDates" class="btn-dark btn-sm" type="button">Clear dates</button></div><div id="financeHistory" class="meta">Loading…</div></div>
       </div>
       <div id="t-security" class="card tab-panel hidden">
         <div class="section-heading"><div><h2>Security &amp; audit center</h2><p>Review recorded security signals and administrator actions. Signals are indicators, not proof of abuse.</p></div><button id="workspaceRefreshBtn" class="btn-dark btn-sm" type="button">Refresh records</button></div>
