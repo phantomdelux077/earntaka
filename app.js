@@ -28,6 +28,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       ledger: [],
       withdrawals: [],
       tickets: [],
+      notifications: [],
       deletion: null,
       profile: null,
       email: "",
@@ -312,7 +313,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     function resetUserState() {
       Object.assign(state, {
-        balance: 0, ledger: [], withdrawals: [], tickets: [], deletion: null,
+        balance: 0, ledger: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
         profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null,
       });
     }
@@ -345,7 +346,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         }
         state.userId = session.user.id;
         state.email = session.user.email || "";
-        await Promise.all([loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion()]);
+        await Promise.all([loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications()]);
         renderAll();
       } catch (err) {
         console.error(err);
@@ -493,52 +494,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $("dReason").disabled = locked;
     }
 
-    function buildNotifications() {
-      const out = [];
-      state.withdrawals.forEach((w) => {
-        const time = w.updated_at || w.created_at;
-        if (w.status === "paid") {
-          out.push({ title: `✅ Payment confirmed (${w.method})`, body: `${num(w.net_coins)} coins paid. Reference: ${w.admin_reference || "confirmed"}`, time: w.paid_at || time, important: true });
-        } else if (w.status === "rejected") {
-          out.push({ title: `❌ Withdrawal rejected (${w.method})`, body: `Reason: ${w.rejection_reason || "No reason provided"}. ${num(w.coins)} coins refunded.`, time, important: true });
-        } else {
-          out.push({ title: `⏳ Withdrawal pending (${w.method})`, body: `${num(w.coins)} coins under manual review`, time: w.created_at, important: false });
-        }
-      });
-      state.ledger.filter((l) => num(l.coins) > 0).slice(0, 5).forEach((l) => {
-        out.push({ title: `🪙 +${num(l.coins)} coins credited`, body: l.description || l.entry_type, time: l.created_at, important: false });
-      });
-      return out.sort((a, b) => new Date(b.time) - new Date(a.time));
+    async function loadNotifications() {
+      const { data, error } = await supabase.from("user_notifications")
+        .select("id, notification_type, title, body, metadata, read_at, created_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      state.notifications = data || [];
     }
-
-    const notifKey = () => `et_notif_seen_${state.userId}`;
 
     function renderNotifications() {
-      const list = buildNotifications();
+      const list = state.notifications;
       renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
-        `<strong>${esc(n.title)}</strong><div class="list-meta">${esc(n.body)} • ${fmtDate(n.time)}</div>`
+        `<strong>${esc(n.title)}</strong><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
+        `${n.read_at ? "" : '<div class="meta-pill" style="margin-top:6px;">New</div>'}`
       ));
-      const newestImportant = list.find((n) => n.important);
-      const seen = state.userId ? localStorage.getItem(notifKey()) : null;
-      const unread = !!newestImportant && (!seen || new Date(newestImportant.time) > new Date(seen));
-      $("notifDot").classList.toggle("hidden", !unread);
-    }
-
-    function renderStrip() {
-      const strip = $("activityStrip");
-      strip.innerHTML = "";
-      const items = [
-        ...state.ledger.filter((l) => num(l.coins) > 0).slice(0, 4).map((l) => `+${num(l.coins)} coins · ${l.entry_type}`),
-        ...state.withdrawals.slice(0, 4).map((w) => `${w.method} · ${num(w.coins)} coins · ${String(w.status).toUpperCase()}`),
-      ];
-      const make = (text) => {
-        const p = document.createElement("div");
-        p.className = "live-pill";
-        p.textContent = text;
-        return p;
-      };
-      if (!items.length) strip.appendChild(make("No activity yet. Completed offers and withdrawals appear here."));
-      else items.forEach((t) => strip.appendChild(make(t)));
+      $("notifDot").classList.toggle("hidden", !list.some((n) => !n.read_at));
     }
 
     function renderAll() {
@@ -548,15 +518,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       renderWithdrawals();
       renderTickets();
       renderDeletion();
-      renderStrip();
       renderNotifications();
       renderActivity(document.querySelector(".seg3-btn.active")?.dataset.act || "earnings");
     }
 
     /* ---------- Interactions ---------- */
-    $("notifBtn").addEventListener("click", () => {
-      if (state.userId) localStorage.setItem(notifKey(), new Date().toISOString());
-      $("notifDot").classList.add("hidden");
+    $("notifBtn").addEventListener("click", async () => {
+      if (state.userId) {
+        const { error } = await supabase.from("user_notifications")
+          .update({ read_at: new Date().toISOString() })
+          .is("read_at", null);
+        if (error) showToast("Could not mark notifications as read.", true);
+        else await loadNotifications();
+      }
+      renderNotifications();
       switchView("view-notifications");
     });
 
