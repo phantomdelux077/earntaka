@@ -236,6 +236,7 @@
         <button class="tab-btn" data-tab="t-support" type="button" role="tab" aria-selected="false">Tickets &amp; deletions</button>
         <button class="tab-btn" data-tab="t-fees" type="button" role="tab" aria-selected="false">Withdrawal fees</button>
         <button class="tab-btn" data-tab="t-providers" type="button" role="tab" aria-selected="false">Providers</button>
+        <button class="tab-btn" data-tab="t-finance" type="button" role="tab" aria-selected="false">Finance &amp; Funds</button>
       </div>
 
       <div id="t-overview" class="card tab-panel"><div class="section-heading"><div><h2>Platform snapshot</h2><p>Current totals returned by the secure admin service.</p></div></div><p class="muted-box">Use the workspace navigation to review users, payouts, verified offer activity, support requests and payment settings.</p></div>
@@ -267,6 +268,34 @@
         <strong>Offerwall provider management</strong>
         <p class="meta">Manage the existing partner entries and their display status. Provider credentials and postback integrations must be configured separately; this panel does not invent or activate provider credentials.</p>
         <div id="providersList" class="meta">Loading…</div>
+      </div>
+      <div id="t-finance" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Finance &amp; Funds Management</h2><p>Only verified provider payments count as cleared cash. 100 coins = $1.00.</p></div></div>
+        <div id="financeSummary" class="stats-grid"><div class="muted-box">Loading financial balances…</div></div>
+        <div class="item"><strong>Provider balances</strong><p class="meta">Accrued revenue is an amount recorded from provider statements; it is not spendable cash. Payments received are recorded separately.</p><div id="providerBalances" class="meta">Loading…</div></div>
+        <div class="item">
+          <strong>Record provider revenue owed (pending)</strong>
+          <p class="meta">Use this for a verified provider dashboard/statement amount that has not reached your bank or wallet yet.</p>
+          <form id="financeAccrualForm">
+            <label for="accrualProvider">Provider</label><select id="accrualProvider" required><option>CPX Research</option><option>Revenue Universe</option></select>
+            <label for="accrualAmount">Amount owed (USD)</label><input id="accrualAmount" type="number" min="0.01" max="10000000" step="0.01" required />
+            <label for="accrualReference">Statement / earning reference</label><input id="accrualReference" maxlength="200" required />
+            <label for="accrualNotes">Notes (optional)</label><input id="accrualNotes" maxlength="500" />
+            <button class="btn-blue btn-sm" type="submit">Record pending revenue</button>
+          </form>
+        </div>
+        <div class="item">
+          <strong>Record provider payment received (cleared)</strong>
+          <p class="meta">Only record money that has actually arrived and been verified. This is what increases available funds.</p>
+          <form id="financePaymentForm">
+            <label for="paymentProvider">Provider</label><select id="paymentProvider" required><option>CPX Research</option><option>Revenue Universe</option></select>
+            <label for="paymentAmount">Amount received (USD)</label><input id="paymentAmount" type="number" min="0.01" max="10000000" step="0.01" required />
+            <label for="paymentReference">Payment transaction reference</label><input id="paymentReference" maxlength="200" required />
+            <label for="paymentNotes">Notes (optional)</label><input id="paymentNotes" maxlength="500" />
+            <button class="btn-green btn-sm" type="submit">Record cleared payment</button>
+          </form>
+        </div>
+        <div class="item"><strong>Financial history</strong><p class="meta">Recent revenue accruals, provider receipts and user LTC payouts.</p><div id="financeHistory" class="meta">Loading…</div></div>
       </div>
     </div>
   </div>
