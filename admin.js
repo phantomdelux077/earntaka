@@ -348,8 +348,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
               noInput: true, okText: "Delete account", danger: true,
             });
             if (!ok) return;
-            await api({ action: "delete_account", request_id: d.id });
-            showStatus("Account deleted. Financial audit history retained in anonymized form.");
+            const result = await api({ action: "delete_account", request_id: d.id });
+            if (result.audit_logged) showStatus("Account deleted. Financial audit history retained in anonymized form.");
+            else showStatus("Account deleted, but the audit record could not be saved. Check server logs.", true);
             await loadDashboard();
           }));
           actions.appendChild(del);
