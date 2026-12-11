@@ -71,7 +71,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const stats = overview?.stats || {};
   const metrics = [
     { label: "Registered users", value: Number(stats.total_users || 0).toLocaleString(), Icon: Users },
-    { label: "Offer completions", value: Number(stats.total_completions || 0).toLocaleString(), Icon: Activity },
+    { label: "Recent offer events", value: Number(stats.total_completions || 0).toLocaleString(), Icon: Activity },
     { label: "Coins credited", value: Number(stats.total_credited_coins || 0).toLocaleString(), Icon: CircleDollarSign },
     ...(canSeeFinance ? [
       { label: "Pending withdrawals", value: Number(stats.pending_withdrawals || 0).toLocaleString(), Icon: Wallet },
@@ -135,6 +135,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
 
       {active === "Dashboard" ? (
       <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-7 sm:py-8">
+        {notice && <div role="status" className="rounded-xl border border-indigo-400/20 bg-indigo-400/[0.06] px-4 py-3 text-xs text-indigo-100">{notice}</div>}
         {overviewError && <div role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-xs text-rose-200">{overviewError}</div>}
         <section aria-label="Live key performance indicators" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {metrics.map(({ label, value, Icon }) => <article key={label} className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-4 transition hover:-translate-y-0.5 hover:border-indigo-400/30">
