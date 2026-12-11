@@ -501,7 +501,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         ["Provider payments received", usd(finance.provider_received_cents)],
         ["Available cleared funds", usd(finance.available_funds_cents)],
         ["User payable balance", usd(finance.user_payable_cents)],
-        ["EarnTaka business revenue", usd(finance.business_revenue_cents)]
+        ["EarnTaka business revenue", usd(finance.business_revenue_cents)],
+        ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)]
       ];
       $("financeSummary").innerHTML = metrics.map(([label, value]) =>
         '<div class="stat-box"><strong>' + esc(value) + '</strong><span>' + esc(label) + '</span></div>'
