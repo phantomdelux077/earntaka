@@ -64,6 +64,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   }, []);
   useEffect(() => { void loadOverview(); }, [loadOverview]);
   const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.allowed.includes(role)) })).filter((group) => group.items.length);
+  // The overview search is deliberately scoped to the withdrawal queue shown on this screen.
   const visibleWithdrawals = useMemo(() => (overview?.pending_withdrawals || []).filter((item) =>
     [item.id, item.user_name, item.method, item.status].join(" ").toLowerCase().includes(search.toLowerCase())
   ), [overview, search]);
