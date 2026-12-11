@@ -1,0 +1,15 @@
+{
+  "name": "earntaka",
+  "private": true,
+  "workspaces": [
+    "apps/admin",
+    "workers"
+  ],
+  "scripts": {
+    "admin:dev": "npm --workspace @earntaka/admin run dev",
+    "admin:build": "npm --workspace @earntaka/admin run build",
+    "admin:typecheck": "npm --workspace @earntaka/admin run typecheck",
+    "worker:typecheck": "npm --workspace @earntaka/workers run typecheck",
+    "build:pages": "node scripts/prepare-pages.mjs && npm run admin:build"
+  }
+}

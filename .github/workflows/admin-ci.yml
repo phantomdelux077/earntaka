@@ -1,0 +1,32 @@
+name: EarnTaka admin CI
+# Runs admin and Worker static checks for the React migration.
+# Recheck full build on every pull request update.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/admin/**'
+      - 'workers/**'
+      - 'package.json'
+      - '.github/workflows/admin-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/admin/**'
+      - 'workers/**'
+      - 'package.json'
+      - '.github/workflows/admin-ci.yml'
+permissions:
+  contents: read
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run admin:typecheck
+      - run: npm run worker:typecheck
+      - run: npm run build:pages

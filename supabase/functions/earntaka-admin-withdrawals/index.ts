@@ -123,6 +123,7 @@ Deno.serve(async (req) => {
   const action = typeof body.action === "string" ? body.action.trim() : "";
 
   const actionPermission: Record<string, string> = {
+    admin_session_info: "dashboard",
     admin_workspace_data: "dashboard", admin_manage_team: "team",
     dashboard_overview: "dashboard", list_pending: "payouts", withdrawal_details: "payouts",
     mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
@@ -132,6 +133,14 @@ Deno.serve(async (req) => {
   const requiredPermission = actionPermission[action];
   if (requiredPermission && !hasPermission(requiredPermission)) {
     return respond({ error: "Your administrator role does not have permission to perform this action." }, 403);
+  }
+
+  if (action === "admin_session_info") {
+    return respond({
+      current_admin_user_id: user.id,
+      current_admin_role: adminRole,
+      permissions: rolePermissions[adminRole] || [],
+    });
   }
 
   if (action === "admin_manage_team") {
