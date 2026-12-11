@@ -282,9 +282,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           <div class="meta"><strong>User:</strong> ${esc(w.user_name)} (${esc(w.user_id)})</div>
           <div class="meta"><strong>Destination:</strong> ${esc(w.destination)}</div>
           <div class="meta"><strong>Requested:</strong> ${fmt(w.created_at)}</div>
+          <div class="meta"><strong>Status:</strong> ${esc(String(w.status || "pending").toUpperCase())}${w.status === "approved" ? " · Cleared funds reserved — send LTC to the user, then confirm payment." : " · Awaiting funds approval."}</div>
           <div class="row-actions">
             <button class="btn-dark btn-sm details-btn" type="button">Review user &amp; offer history</button>
-            <button class="btn-green btn-sm paid-btn" type="button">Confirm payment</button>
+            ${w.status === "pending" ? '<button class="btn-green btn-sm approve-btn" type="button">Approve &amp; reserve funds</button>' : '<button class="btn-green btn-sm paid-btn" type="button">Confirm LTC payment</button>'}
             <button class="btn-danger btn-sm reject-btn" type="button">Reject with cause</button>
           </div>
           <div class="review-details meta" hidden></div>`;
@@ -307,11 +308,25 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           details.innerHTML = `<hr><strong>Offer and survey history</strong>${eventRows}<strong>Wallet credits</strong>${ledgerRows}<strong>Security review (approximate IP data only)</strong>${sharedIpLine}${securityRows}`;
           details.hidden = false;
         }));
-        el.querySelector(".paid-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
-          if (financeAvailableCents < num(w.net_coins)) {
-            throw new Error("Insufficient cleared funds. This payout needs " + usd(num(w.net_coins)) +
-              ", but only " + usd(financeAvailableCents) + " is available. Record a verified provider payment first.");
-          }
+        if (w.status === "pending") {
+          el.querySelector(".approve-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+            if (financeAvailableCents < num(w.net_coins)) {
+              throw new Error("Insufficient available cleared funds. This approval needs " + usd(num(w.net_coins)) +
+                ", but only " + usd(financeAvailableCents) + " is currently unreserved. Record a verified provider payment first.");
+            }
+            const ok = await askAction({
+              title: "Approve withdrawal and reserve funds",
+              text: "This reserves " + num(w.net_coins) + " coins (" + usd(num(w.net_coins)) + ") from cleared provider payments. It does not send LTC. After approval, send LTC manually and then confirm payment.",
+              noInput: true,
+              okText: "Approve and reserve funds",
+            });
+            if (!ok) return;
+            await api({ action: "approve", withdrawal_id: w.id });
+            showStatus("Withdrawal approved. Cleared funds reserved. Send LTC, then confirm payment.");
+            await loadDashboard();
+          }));
+        }
+        el.querySelector(".paid-btn")?.addEventListener("click", (e) => run(e.currentTarget, async () => {
           const ref = await askAction({
             title: "Confirm payment",
             text: `Only confirm after you have sent ${num(w.net_coins)} coins to this destination: ${w.destination}`,
@@ -321,7 +336,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           });
           if (ref === null) return;
           await api({ action: "mark_paid", withdrawal_id: w.id, payment_reference: ref });
-          showStatus("Payment confirmed. User notified.");
+          showStatus("LTC payment recorded. User notified.");
           await loadDashboard();
         }));
         el.querySelector(".reject-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
