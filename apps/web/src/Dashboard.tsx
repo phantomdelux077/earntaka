@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowDownLeft, ArrowRight, Bell, BookOpen, Check, ChevronRight, CircleHelp,
-  Coins, ExternalLink, Gift, Headphones, Home, LogOut, Menu, RefreshCw,
+  Coins, ExternalLink, Gift, Headphones, Home, LogOut, RefreshCw,
   ShieldCheck, Sparkles, UserRound, Wallet, X,
 } from "lucide-react";
 import { useAuth } from "./contexts/AuthContext";
