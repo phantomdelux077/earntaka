@@ -14,7 +14,7 @@
     "web:build": "npm --workspace @earntaka/web run build",
     "web:typecheck": "npm --workspace @earntaka/web run typecheck",
     "worker:typecheck": "npm --workspace @earntaka/workers run typecheck",
-    "build:pages": "node scripts/prepare-pages.mjs && npm run admin:build"
+    "build:pages": "node scripts/prepare-pages.mjs && npm run admin:build && npm run web:build"
   },
   "overrides": {
     "tar": "^8.0.2"
