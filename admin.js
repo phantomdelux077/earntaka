@@ -644,7 +644,9 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         ["Available cleared funds", usd(finance.available_funds_cents)],
         ["Reserved for approved withdrawals", usd(finance.reserved_withdrawal_funds_cents)],
         ["User payable balance", usd(finance.user_payable_cents)],
-        ["Surplus before operating costs", usd(finance.business_revenue_cents)],
+        ["Gross margin before operating costs", usd(finance.gross_margin_cents)],
+        ["Gross margin percentage", finance.gross_margin_percent == null ? "—" : Number(finance.gross_margin_percent).toFixed(2) + "%"],
+        ["Cash surplus after user liabilities", usd(finance.business_revenue_cents)],
         ["Unverified provider receipts", usd(finance.unverified_provider_payments_cents)],
         ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)]
       ];
