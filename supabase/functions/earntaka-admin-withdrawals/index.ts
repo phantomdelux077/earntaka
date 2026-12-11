@@ -559,7 +559,7 @@ Deno.serve(async (req) => {
     if (displayName.length < 1 || displayName.length > 80 || publicNote.length > 1000 ||
         (websiteUrl && (!/^https:\/\//i.test(websiteUrl) || websiteUrl.length > 300)) ||
         !new Set(["postback","manual","api"]).has(integrationType) ||
-        !/^[A-Z0-9_-]{3,12}$/.test(currency) || typeof coinsPerUnit !== "number" ||
+        !/^[A-Z0-9_-]{3,12}$/.test(currency) || currency !== "USD" || typeof coinsPerUnit !== "number" ||
         !Number.isFinite(coinsPerUnit) || coinsPerUnit <= 0 || coinsPerUnit >= 100 ||
         !validParam(body.user_id_param) || !validParam(body.transaction_id_param) ||
         !validParam(body.amount_param) || !validParam(body.signature_param) || !validParam(body.status_param) || (body.currency_param && !validParam(body.currency_param))) {
