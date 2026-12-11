@@ -636,10 +636,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     function renderNotifications() {
       const list = state.notifications;
       renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
-        `<strong>${esc(n.title)}</strong><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
-        `${n.read_at ? "" : '<div class="meta-pill" style="margin-top:6px;">New</div>'}`
+        `<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><strong>${esc(n.title)}</strong><span class="meta-pill">${n.read_at ? "Read" : "Unread"}</span></div><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
+        `${n.read_at ? "" : `<button class="btn btn-dark btn-sm" type="button" data-notification-read="${esc(n.id)}" style="margin-top:8px;">Mark as read</button>`}`
       ));
-      $("notifDot").classList.toggle("hidden", !list.some((n) => !n.read_at));
+      const unread = list.filter((n) => !n.read_at).length;
+      $("notifDot").classList.toggle("hidden", unread === 0);
+      const markAll = $("markAllNotificationsReadBtn");
+      if (markAll) {
+        markAll.disabled = unread === 0;
+        markAll.textContent = unread ? `Mark all as read (${unread})` : "All caught up";
+      }
     }
 
     function renderAll() {
@@ -654,16 +660,45 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     /* ---------- Interactions ---------- */
-    $("notifBtn").addEventListener("click", async () => {
-      if (state.userId) {
-        const { error } = await supabase.from("user_notifications")
-          .update({ read_at: new Date().toISOString() })
-          .is("read_at", null);
-        if (error) showToast("Could not mark notifications as read.", true);
-        else await loadNotifications();
-      }
+    $("notifBtn").addEventListener("click", () => {
       renderNotifications();
       switchView("view-notifications");
+    });
+
+    async function markNotificationRead(notificationId) {
+      const { error } = await supabase.from("user_notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("id", notificationId)
+        .is("read_at", null);
+      if (error) {
+        showToast("Could not mark this notification as read.", true);
+        return;
+      }
+      await loadNotifications();
+      renderNotifications();
+    }
+
+    $("notificationsList").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-notification-read]");
+      if (!button) return;
+      button.disabled = true;
+      await markNotificationRead(button.dataset.notificationRead);
+    });
+
+    $("markAllNotificationsReadBtn").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      const { error } = await supabase.from("user_notifications")
+        .update({ read_at: new Date().toISOString() })
+        .is("read_at", null);
+      if (error) {
+        showToast("Could not mark notifications as read.", true);
+        button.disabled = false;
+        return;
+      }
+      await loadNotifications();
+      renderNotifications();
+      showToast("All notifications marked as read.");
     });
 
     $("refreshLedgerBtn").addEventListener("click", async (e) => {
