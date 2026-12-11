@@ -299,7 +299,7 @@
     <label for="providerIntegrationInput">Integration type</label><select id="providerIntegrationInput"><option value="postback">Server-to-server postback</option><option value="manual">Manual / external tracking</option><option value="api">Provider API (adapter required)</option></select>
     <div class="workspace-grid">
       <div><label for="providerCurrencyInput">Reward currency</label><input id="providerCurrencyInput" maxlength="12" value="USD" /></div>
-      <div><label for="providerRateInput">Coins per 1 currency unit</label><input id="providerRateInput" type="number" min="0.0001" max="100000000" step="0.0001" value="100" required /></div>
+      <div><label for="providerRateInput">Coins per 1 currency unit</label><input id="providerRateInput" type="number" min="0.0001" max="99.9999" step="0.0001" value="80" required /></div>
     </div>
     <label for="providerUserParamInput">Callback user ID parameter</label><input id="providerUserParamInput" maxlength="80" value="user_id" />
     <label for="providerTransactionParamInput">Callback transaction ID parameter</label><input id="providerTransactionParamInput" maxlength="80" value="transaction_id" />
@@ -309,7 +309,7 @@
     <label for="providerPublisherInput">Publisher / app ID</label><input id="providerPublisherInput" maxlength="160" placeholder="Your publisher or app identifier" />
     <label for="providerApiBaseInput">Provider API base URL</label><input id="providerApiBaseInput" type="url" maxlength="300" placeholder="https://api.provider.example" />
     <label for="providerOfferwallUrlInput">Offerwall / iframe URL template</label><input id="providerOfferwallUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
-    <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256 (supported)</option><option value="sha256">SHA-256 (not supported yet)</option><option value="none">No signature (not supported)</option><option value="provider_custom">Provider-specific adapter (not installed)</option></select>
+    <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256 (supported)</option></select>
     <label for="providerSignatureHeaderInput">Signature HTTP header (required for generic postbacks)</label><input id="providerSignatureHeaderInput" maxlength="80" placeholder="X-Provider-Signature" />
     <p class="meta">Supported live adapter: HMAC-SHA256 over the exact raw callback body, sent in this HTTP header. The provider must send the signature header separately; callbacks with body-only signatures or unsupported signing schemes stay disabled.</p>
     <div class="workspace-grid">
@@ -320,7 +320,7 @@
       <div><label for="providerMinRewardInput">Minimum reward amount</label><input id="providerMinRewardInput" type="number" min="0" step="0.0001" value="0" /></div>
       <div><label for="providerMaxRewardInput">Maximum reward amount (0 = no cap)</label><input id="providerMaxRewardInput" type="number" min="0" step="0.0001" value="0" /></div>
     </div>
-    <label for="providerAllowedIpsInput">Allowed callback IPs (comma-separated, optional)</label><textarea id="providerAllowedIpsInput" rows="2" maxlength="2000" placeholder="203.0.113.10, 2001:db8::1"></textarea>
+    <p class="meta">Callback IP allowlists are currently disabled because this endpoint cannot verify client-supplied IP headers. Use the mandatory HMAC-SHA256 signature instead.</p>
     <div class="workspace-grid">
       <div><label for="providerApiKeyInput">API key / publisher token</label><input id="providerApiKeyInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted" /></div>
       <div><label for="providerApiSecretInput">API secret</label><input id="providerApiSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted" /></div>
