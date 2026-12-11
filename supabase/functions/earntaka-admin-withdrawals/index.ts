@@ -174,6 +174,13 @@ Deno.serve(async (req) => {
       return respond({ error: "Dashboard data could not be loaded", failed_section: labels[failed] }, 503);
     }
 
+
+    const { data: authUsersData, error: authUsersError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 100 });
+    if (authUsersError) {
+      console.error("Admin user directory query failed", authUsersError.message);
+      return respond({ error: "User directory could not be loaded" }, 503);
+    }
+
     const [withdrawalsR, eventsR, ticketsR, deletionsR, feesR, profilesR, countR, providersR] = results;
     const withdrawals = withdrawalsR.data ?? [];
     const events = eventsR.data ?? [];
@@ -185,6 +192,19 @@ Deno.serve(async (req) => {
     const nameMap = new Map<string, string>();
     for (const p of profiles) nameMap.set(p.id, p.display_name || p.id.slice(0, 8));
     const userLabel = (id: string | null) => id ? (nameMap.get(id) || id.slice(0, 8)) : "Unmatched user";
+
+    const users = (authUsersData?.users || []).map((authUser) => {
+      const profile = profiles.find((p) => p.id === authUser.id);
+      return {
+        id: authUser.id,
+        email: authUser.email || null,
+        display_name: profile?.display_name || null,
+        created_at: authUser.created_at,
+        last_sign_in_at: authUser.last_sign_in_at,
+        email_confirmed_at: authUser.email_confirmed_at,
+      };
+    });
+
 
     const pending = withdrawals.filter((w) => w.status === "pending");
     const pendingWithdrawals = await Promise.all(pending.map(async (row) => {
@@ -215,6 +235,7 @@ Deno.serve(async (req) => {
     const deletionsWithNames = deletions.map((d) => ({ ...d, user_name: userLabel(d.user_id) }));
 
     return respond({
+      users,
       stats: {
         total_users: countR.count ?? 0,
         pending_withdrawals: pending.length,
