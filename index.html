@@ -499,12 +499,12 @@
         <form id="cashoutForm" class="hidden">
           <p class="hint-text" id="balanceHint" style="margin-top:12px;"></p>
           <label for="wMethod">Payout method</label>
-          <select id="wMethod"></select>
+          <select id="wMethod" aria-label="Litecoin payout method"><option value="LTC">Litecoin (LTC)</option></select>
           <label for="wCoins">Coins to withdraw (minimum 50)</label>
           <input id="wCoins" type="number" min="50" step="1" inputmode="numeric" value="50" required />
           <div id="feePreview" class="fee-box">Fee: 0 coins • Net payout: 50 coins</div>
-          <label for="wDest">Payout destination (number or wallet address)</label>
-          <input id="wDest" type="text" minlength="4" maxlength="120" autocomplete="off" placeholder="Enter destination" required />
+          <label for="wDest">Litecoin (LTC) wallet address</label>
+          <input id="wDest" type="text" minlength="20" maxlength="120" autocomplete="off" placeholder="Enter your LTC wallet address" required />
           <button id="cashoutSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:14px;" type="submit">Submit Withdrawal Request</button>
         </form>
       </div>

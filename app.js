@@ -226,6 +226,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         .from("withdrawal_fee_config")
         .select("method, fee_coins")
         .eq("enabled", true)
+        .eq("method", "LTC")
         .order("method");
       const sel = $("wMethod");
       sel.innerHTML = "";
@@ -622,11 +623,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     $("cashoutForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = $("cashoutSubmitBtn");
-      const method = $("wMethod").value;
+      const method = "LTC";
       const coins = Number($("wCoins").value);
       const dest = $("wDest").value.trim();
 
-      if (!method || !state.fees.has(method)) return showToast("Please choose a payout method.", true);
+      if (method !== "LTC" || !state.fees.has("LTC")) return showToast("LTC withdrawals are currently unavailable.", true);
       if (!Number.isInteger(coins) || coins < CONFIG.MIN_WITHDRAW_COINS) return showToast(`The minimum withdrawal is ${CONFIG.MIN_WITHDRAW_COINS} coins.`, true);
       if (coins > state.balance) return showToast(`You have ${state.balance} coins available.`, true);
       if (dest.length < 4 || dest.length > 120) return showToast("Please enter a valid payout destination.", true);
@@ -634,7 +635,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (coins - fee <= 0) return showToast("The amount must be higher than the fee.", true);
 
       const ok = confirm(
-        `Request ${coins} coins to ${method}?\n` +
+        `Request ${coins} coins to your Litecoin (LTC) wallet?\n` +
         `Fee: ${fee} coins. Net payout: ${coins - fee} coins.\n` +
         `Every withdrawal is reviewed manually.`
       );

@@ -52,7 +52,7 @@ async function decryptDestination(value: string, base64Key: string): Promise<str
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TICKET_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
-const WITHDRAWAL_METHODS = new Set(["BTC", "LTC", "bKash", "Nagad", "Mobile Recharge"]);
+const WITHDRAWAL_METHODS = new Set(["LTC"]);
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
         .select("id, user_id, reason, status, created_at")
         .order("created_at", { ascending: false }).limit(100),
       adminClient.from("withdrawal_fee_config")
-        .select("method, fee_coins, enabled, updated_at").order("method", { ascending: true }),
+        .select("method, fee_coins, enabled, updated_at").eq("method", "LTC").order("method", { ascending: true }),
       adminClient.from("profiles")
         .select("id, display_name, created_at").order("created_at", { ascending: false }).limit(200),
       adminClient.from("profiles").select("id", { count: "exact", head: true }),
@@ -350,7 +350,7 @@ Deno.serve(async (req) => {
     const method = typeof body.method === "string" ? body.method.trim() : "";
     const feeCoins = body.fee_coins;
     const enabled = body.enabled;
-    if (!WITHDRAWAL_METHODS.has(method) || typeof feeCoins !== "number" ||
+    if (!WITHDRAWAL_METHODS.has(method) || enabled !== true || typeof feeCoins !== "number" ||
         !Number.isSafeInteger(feeCoins) || feeCoins < 0 || feeCoins > 10000000 ||
         typeof enabled !== "boolean") {
       return respond({ error: "Invalid withdrawal method, fee, or enabled flag" }, 400);
