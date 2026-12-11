@@ -1,6 +1,6 @@
 # EarnTaka generic offerwall postback contract
 
-The provider manager currently supports one live generic callback adapter: **HMAC-SHA256 over the exact raw HTTP request body**. Other signing schemes and API-polling integrations are configuration-only and must remain disabled until a dedicated adapter is implemented and tested.
+The provider manager currently supports one live generic callback adapter for **USD providers only**: **HMAC-SHA256 over the exact raw HTTP request body**. Other signing schemes and API-polling integrations are configuration-only and must remain disabled until a dedicated adapter is implemented and tested.
 
 ## Callback URL
 
@@ -24,7 +24,7 @@ The configured callback field names map to:
 - Transaction ID: stable, unique provider transaction identifier.
 - Reward amount: positive numeric amount in the configured provider currency.
 - Completion status: exactly the configured success value.
-- Currency: if a currency field is sent, it must match the provider configuration.
+- Currency: the provider must be configured for USD; if a currency field is sent, it must match USD. The signed callback also records the provider receivable in the USD finance ledger.
 
 The callback may use JSON or form fields. Dot-separated field paths are supported for nested JSON objects.
 
