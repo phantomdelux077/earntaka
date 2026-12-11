@@ -309,7 +309,7 @@ Deno.serve(async (req) => {
       adminClient.from("profiles")
         .select("id, display_name, created_at").order("created_at", { ascending: false }).limit(200),
       adminClient.from("profiles").select("id", { count: "exact", head: true }),
-      adminClient.from("provider_settings").select("provider, display_name, enabled, public_note, website_url, integration_type, currency, coins_per_unit, user_id_param, transaction_id_param, amount_param, signature_param, integration_config, credentials_encrypted, updated_at").order("display_name", { ascending: true }),
+      adminClient.from("provider_settings").select("provider, display_name, enabled, public_note, website_url, integration_type, currency, coins_per_unit, user_id_param, transaction_id_param, amount_param, signature_param, status_param, currency_param, integration_config, credentials_encrypted, updated_at").order("display_name", { ascending: true }),
     ]);
 
     const labels = ["withdrawals", "provider events", "support tickets", "deletion requests", "fee configuration", "profiles", "user count", "provider settings"];
@@ -518,7 +518,7 @@ Deno.serve(async (req) => {
         !/^[A-Z0-9_-]{3,12}$/.test(currency) || typeof coinsPerUnit !== "number" ||
         !Number.isFinite(coinsPerUnit) || coinsPerUnit <= 0 || coinsPerUnit > 100000000 ||
         !validParam(body.user_id_param) || !validParam(body.transaction_id_param) ||
-        !validParam(body.amount_param) || !validParam(body.signature_param)) {
+        !validParam(body.amount_param) || !validParam(body.signature_param) || !validParam(body.status_param) || (body.currency_param && !validParam(body.currency_param))) {
       return respond({ error:"Check the provider name, website, currency, conversion rate and callback parameter fields." },400);
     }
     const credentials = body.credentials && typeof body.credentials === "object" ? body.credentials as Record<string,unknown> : null;
@@ -545,7 +545,7 @@ Deno.serve(async (req) => {
       provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
       currency,coins_per_unit:coinsPerUnit,user_id_param:body.user_id_param,
       transaction_id_param:body.transaction_id_param,amount_param:body.amount_param,
-      signature_param:body.signature_param,public_note:publicNote,
+      signature_param:body.signature_param,status_param:body.status_param,currency_param:typeof body.currency_param==="string"?body.currency_param:"",public_note:publicNote,
       integration_config: {
         publisher_id: typeof rawConfig.publisher_id === "string" ? rawConfig.publisher_id.slice(0,160) : "",
         api_base_url: typeof rawConfig.api_base_url === "string" && /^https:\/\//i.test(rawConfig.api_base_url) ? rawConfig.api_base_url.slice(0,300) : "",
