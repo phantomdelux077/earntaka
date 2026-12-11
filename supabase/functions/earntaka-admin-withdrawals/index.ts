@@ -446,6 +446,9 @@ Deno.serve(async (req) => {
       if (action === "mark_paid" && /must be approved/i.test(error.message || "")) {
         return respond({ error: "Approve the withdrawal and reserve cleared funds before recording its LTC payment." }, 409);
       }
+      if (action === "mark_paid" && /finance_user_payout_txid_unique|duplicate key/i.test(error.message || "")) {
+        return respond({ error: "This Litecoin transaction ID is already recorded for another payout." }, 409);
+      }
       return respond({ error: "Withdrawal could not be processed; verify its current status and cleared funds" }, 409);
     }
     return respond(data);
