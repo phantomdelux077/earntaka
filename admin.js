@@ -188,6 +188,52 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       });
     }
 
+
+    let cachedUsers = [];
+    function renderUsers(list) {
+      cachedUsers = Array.isArray(list) ? list : [];
+      const query = ($("userSearch")?.value || "").trim().toLowerCase();
+      const filtered = cachedUsers.filter((u) =>
+        [u.display_name, u.email, u.id].some((v) => String(v || "").toLowerCase().includes(query))
+      );
+      $("userCount").textContent = query ? `${filtered.length} of ${cachedUsers.length} users` : `${cachedUsers.length} recent users`;
+      const box = $("usersList");
+      box.innerHTML = "";
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = query ? "No users match this search." : "No registered users were returned.";
+        box.appendChild(empty);
+        return;
+      }
+      const head = document.createElement("div");
+      head.className = "user-row user-head";
+      head.innerHTML = "<span>Member</span><span>Email</span><span>Joined</span><span>Verification</span>";
+      box.appendChild(head);
+      filtered.forEach((u) => {
+        const row = document.createElement("div");
+        row.className = "user-row";
+        const name = document.createElement("strong");
+        name.textContent = u.display_name || (u.email ? u.email.split("@")[0] : "EarnTaka member");
+        const id = document.createElement("div");
+        id.className = "meta";
+        id.textContent = String(u.id || "").slice(0, 12);
+        const email = document.createElement("span");
+        email.className = "user-email";
+        email.textContent = u.email || "Email unavailable";
+        const joined = document.createElement("span");
+        joined.textContent = fmt(u.created_at) || "—";
+        const verified = document.createElement("span");
+        verified.className = "status-pill" + (u.email_confirmed_at ? "" : " unverified");
+        verified.textContent = u.email_confirmed_at ? "Verified" : "Unverified";
+        const member = document.createElement("div");
+        member.append(name,id);
+        row.append(member,email,joined,verified);
+        box.appendChild(row);
+      });
+    }
+    $("userSearch").addEventListener("input", () => renderUsers(cachedUsers));
+
     function renderStats(st) {
       $("stUsers").textContent = num(st.total_users);
       $("stPending").textContent = num(st.pending_withdrawals);
@@ -458,6 +504,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       try {
         const data = await api({ action: "dashboard_overview" });
         renderStats(data.stats || {});
+        renderUsers(data.users || []);
         renderPending(data.pending_withdrawals || []);
         renderOffers(data.provider_events || []);
         renderHistory(data.all_withdrawals || []);
