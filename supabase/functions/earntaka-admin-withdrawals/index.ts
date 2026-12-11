@@ -578,7 +578,7 @@ Deno.serve(async (req) => {
         (maximumReward > 0 && minimumReward > maximumReward)) {
       return respond({error:"Check the signature header, distinct status values and reward limits."},400);
     }
-    const adapterReady = integrationType === "postback" && signatureAlgorithm === "hmac_sha256" &&
+    const adapterReady = integrationType === "postback" && currency === "USD" && signatureAlgorithm === "hmac_sha256" &&
       !!signatureHeader && typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
     const values: Record<string,unknown> = {
       provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
