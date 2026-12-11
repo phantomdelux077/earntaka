@@ -19,7 +19,9 @@ Replace `{provider_id}` with the lowercase Provider ID shown in the admin panel.
 
 ## Required mapped fields for a credit
 
-The configured offerwall URL template must include the literal `{user_id}` placeholder so the authenticated directory can substitute the signed-in user's EarnTaka UUID. The optional `{publisher_id}` placeholder is also supported.\n\nThe configured callback field names map to:
+The configured offerwall URL template must include the literal `{user_id}` placeholder so the authenticated directory can substitute the signed-in user's EarnTaka UUID. The optional `{publisher_id}` placeholder is also supported.
+
+The configured callback field names map to:
 - User ID: the EarnTaka user's UUID (not email or username).
 - Transaction ID: stable, unique provider transaction identifier.
 - Reward amount: positive numeric amount in the configured provider currency.
