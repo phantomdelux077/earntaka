@@ -489,7 +489,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           '<div class="meta">Callback: ' + esc(p.postback_url || "Generated after deployment") + '</div>' +
           '<div class="meta">Credentials: ' + (p.has_credentials ? "Saved securely" : "Not configured") +
           ' · Signature mapping: ' + esc(p.signature_param || "Not set") + '</div>' +
-          '<div class="meta">Generic HMAC adapter: ' + ((p.integration_config || {}).adapter_ready === true ? "READY" : "NOT READY — configure HMAC-SHA256, signature header and a signing secret") + '</div>' +
+          '<div class="meta">Generic HMAC adapter: ' + ((p.integration_config || {}).adapter_ready === true ? "READY" : "NOT READY — requires USD, HMAC-SHA256, signature header, signing secret and {user_id} URL") + '</div>' +
           '<div class="meta">' + esc(p.public_note || "") + '</div>';
         const actions = document.createElement("div"); actions.className = "row-actions";
         const edit = document.createElement("button"); edit.className = "btn-dark btn-sm"; edit.type = "button"; edit.textContent = "Edit configuration";
