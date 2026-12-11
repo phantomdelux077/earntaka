@@ -106,18 +106,6 @@ Deno.serve(async (req) => {
   };
   const hasPermission = (permission: string) =>
     rolePermissions[adminRole]?.includes("*") || rolePermissions[adminRole]?.includes(permission);
-  const actionPermission: Record<string, string> = {
-    admin_workspace_data: "dashboard", admin_manage_team: "team",
-    dashboard_overview: "dashboard", list_pending: "payouts", withdrawal_details: "payouts",
-    mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
-    record_finance_transaction: "finance", update_provider_setting: "providers",
-    update_fee_config: "fees", delete_account: "team",
-  };
-  const requiredPermission = actionPermission[action];
-  if (requiredPermission && !hasPermission(requiredPermission)) {
-    return respond({ error: "Your administrator role does not have permission to perform this action." }, 403);
-  }
-
   const contentLength = Number(req.headers.get("Content-Length") || 0);
   if (contentLength > 32768) return respond({ error: "Request too large" }, 413);
 
@@ -133,6 +121,18 @@ Deno.serve(async (req) => {
   }
 
   const action = typeof body.action === "string" ? body.action.trim() : "";
+
+  const actionPermission: Record<string, string> = {
+    admin_workspace_data: "dashboard", admin_manage_team: "team",
+    dashboard_overview: "dashboard", list_pending: "payouts", withdrawal_details: "payouts",
+    mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
+    record_finance_transaction: "finance", update_provider_setting: "providers",
+    update_fee_config: "fees", delete_account: "team",
+  };
+  const requiredPermission = actionPermission[action];
+  if (requiredPermission && !hasPermission(requiredPermission)) {
+    return respond({ error: "Your administrator role does not have permission to perform this action." }, 403);
+  }
 
   if (action === "admin_manage_team") {
     const operation = typeof body.operation === "string" ? body.operation.trim() : "";
