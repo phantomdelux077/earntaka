@@ -248,7 +248,7 @@ begin
   where user_id is not null;
 
   v_payable := v_payable + coalesce(
-    (select sum(net_coins) from public.withdrawals where status in ('pending', 'approved')),
+    (select sum(coins) from public.withdrawals where status in ('pending', 'approved')),
     0
   );
 
