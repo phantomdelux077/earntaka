@@ -16,17 +16,10 @@ function AuthPage({ mode }: { mode: "login" | "signup" }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
-    if (password.length < 8) {
-      setMessage("Password must be at least 8 characters.");
-      return;
-    }
-    if (signup && !ageAccepted) {
-      setMessage("You must confirm that you are 18 or older and accept the Terms.");
-      return;
-    }
+    if (password.length < 8) return setMessage("Password must be at least 8 characters.");
+    if (signup && !ageAccepted) return setMessage("You must confirm that you are 18 or older and accept the Terms.");
     if (signup && name.trim() && !/^[\p{L}\p{N} ._-]{2,30}$/u.test(name.trim())) {
-      setMessage("Display name must be 2–30 valid characters.");
-      return;
+      return setMessage("Display name must be 2–30 valid characters.");
     }
 
     setBusy(true);
@@ -37,22 +30,20 @@ function AuthPage({ mode }: { mode: "login" | "signup" }) {
           password,
           options: {
             data: { name: name.trim() },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}/next/`,
           },
         });
         if (error) throw error;
-        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-          setMessage("An account with this email may already exist. Please sign in.");
-        } else {
-          setMessage("Account created. Check your email to confirm your address, then sign in.");
-        }
+        setMessage(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
+          ? "An account with this email may already exist. Please sign in."
+          : "Account created. Check your email to confirm your address, then sign in.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim().toLowerCase(),
           password,
         });
         if (error) throw error;
-        navigate("/account");
+        navigate("/account", { replace: true });
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Authentication failed. Please try again.");
@@ -62,24 +53,25 @@ function AuthPage({ mode }: { mode: "login" | "signup" }) {
   }
 
   async function resetPassword() {
-    if (!email.trim()) {
-      setMessage("Enter your email address first.");
-      return;
-    }
+    if (!email.trim()) return setMessage("Enter your email address first.");
     setBusy(true);
     setMessage("");
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: window.location.origin,
-    });
-    setBusy(false);
-    setMessage(error
-      ? "Could not send the reset email. Please try again."
-      : "If an account exists for this email, a password reset link has been sent.");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: `${window.location.origin}/next/reset-password`,
+      });
+      if (error) throw error;
+      setMessage("If an account exists for this email, a password reset link has been sent.");
+    } catch {
+      setMessage("Could not send the reset email. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <main className="auth-wrap">
-      <Link className="brand" to="/"> <span className="brand-mark">ET</span> EarnTaka</Link>
+      <Link className="brand" to="/"><span className="brand-mark">ET</span> EarnTaka</Link>
       <section className="panel auth-panel">
         <p className="eyebrow">SECURE ACCOUNT ACCESS</p>
         <h1>{signup ? "Create your account" : "Welcome back"}</h1>
@@ -99,14 +91,58 @@ function AuthPage({ mode }: { mode: "login" | "signup" }) {
   );
 }
 
+function ResetPasswordPage() {
+  const { recoveryMode, updatePassword } = useAuth();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (password.length < 8) return setMessage("Password must be at least 8 characters.");
+    setBusy(true);
+    setMessage("");
+    try {
+      await updatePassword(password);
+      setMessage("Password updated successfully. You can now sign in.");
+    } catch {
+      setMessage("The reset link may have expired. Request a new password reset email.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <main className="auth-wrap"><section className="panel auth-panel">
+    <Link className="brand" to="/"><span className="brand-mark">ET</span> EarnTaka</Link>
+    <p className="eyebrow">ACCOUNT RECOVERY</p><h1>Choose a new password</h1>
+    <p className="muted">Use at least 8 characters for your new password.</p>
+    {!recoveryMode && <p className="notice">Open this page from the password reset link sent to your email.</p>}
+    <form onSubmit={submit}>
+      <label>New password<input type="password" minLength={8} required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+      {message && <p className="notice" role="status">{message}</p>}
+      <button className="primary" disabled={busy || !recoveryMode}>{busy ? "Updating…" : "Update password"}</button>
+    </form>
+    <p className="muted switch"><Link to="/login">Return to sign in</Link></p>
+  </section></main>;
+}
+
 function AccountPage() {
   const { user, signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function logout() {
+    setBusy(true);
+    try { await signOut(); }
+    catch { setMessage("Could not sign out. Please try again."); }
+    finally { setBusy(false); }
+  }
   return <main className="auth-wrap"><section className="panel">
     <p className="eyebrow">EARNTAKA ACCOUNT</p><h1>You are signed in</h1>
     <p className="muted">{user?.email}</p>
-    <p className="notice">Authentication is connected to your existing EarnTaka Supabase account. Wallet, ledger and withdrawal features will be migrated in later integration steps.</p>
-    <button className="primary" onClick={() => void signOut()}>Sign out</button>
-    <Link className="text-button" to="/">Back to home</Link>
+    <p className="notice">Your existing EarnTaka authentication is active. Your current wallet, offers, cashout and support services remain available on the current website while their redesigned screens are migrated.</p>
+    {message && <p className="notice" role="status">{message}</p>}
+    <button className="primary" onClick={() => void logout()} disabled={busy}>{busy ? "Signing out…" : "Sign out"}</button>
+    <a className="text-button" href="/">Open current EarnTaka website</a>
   </section></main>;
 }
 
@@ -128,6 +164,7 @@ export default function App() {
     <Route path="/" element={<Home />} />
     <Route path="/login" element={user ? <Navigate to="/account" replace /> : <AuthPage mode="login" />} />
     <Route path="/signup" element={user ? <Navigate to="/account" replace /> : <AuthPage mode="signup" />} />
+    <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/account" element={user ? <AccountPage /> : <Navigate to="/login" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
