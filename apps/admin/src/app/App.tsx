@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import Dashboard from "./Dashboard";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
-type Stage = "loading" | "config" | "signed_out" | "ready" | "denied";
+type Stage = "loading" | "config" | "signed_out" | "ready" | "denied" | "error";
 
 export default function App() {
   const [stage, setStage] = useState<Stage>("loading");
@@ -18,14 +18,40 @@ export default function App() {
     if (!supabase) { setStage("config"); return; }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setRole(null); setStage("signed_out"); return; }
-    const { data: membership, error: membershipError } = await supabase.functions.invoke("earntaka-admin-withdrawals", {
+    const verifyMembership = () => supabase.functions.invoke("earntaka-admin-withdrawals", {
       body: { action: "admin_session_info" },
     });
+    let { data: membership, error: membershipError } = await verifyMembership();
+
+    // A stored access token can expire while the browser still has a session.
+    // Refresh once on 401 and retry; never sign the administrator out for a
+    // temporary network/function error.
+    const status = (error: typeof membershipError) =>
+      error?.context instanceof Response ? error.context.status : undefined;
+    if (membershipError && status(membershipError) === 401) {
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+      if (!refreshError && refreshed.session) {
+        ({ data: membership, error: membershipError } = await verifyMembership());
+      }
+    }
+
+    if (membershipError) {
+      if (status(membershipError) === 403) {
+        await supabase.auth.signOut();
+        setMessage("This account is not authorized for the EarnTaka admin workspace.");
+        setStage("denied");
+      } else {
+        setMessage("Administrator verification is temporarily unavailable. Your session has been kept safe. Please retry.");
+        setStage("error");
+      }
+      return;
+    }
+
     const memberRole = membership?.current_admin_role;
     const allowed = ["owner", "finance_manager", "support_agent", "moderator"];
-    if (membershipError || !allowed.includes(memberRole)) {
+    if (!allowed.includes(memberRole)) {
       await supabase.auth.signOut();
-      setMessage(membershipError?.message || "This account is not authorized for the EarnTaka admin workspace.");
+      setMessage("This account is not authorized for the EarnTaka admin workspace.");
       setStage("denied");
       return;
     }
@@ -38,7 +64,7 @@ export default function App() {
     void inspectSession().catch((error: unknown) => {
       if (alive) {
         setMessage(error instanceof Error ? error.message : "Authentication could not be verified.");
-        setStage("denied");
+        setStage("error");
       }
     });
     return () => { alive = false; };
@@ -82,7 +108,8 @@ export default function App() {
             <button disabled={busy} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
           </form>
         </>}
-        {stage === "denied" && <Notice title="Access blocked">{message || "Administrator access could not be verified."}<button onClick={signOut} className="mt-4 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
+        {stage === "error" && <Notice title="Administrator verification unavailable">{message || "Administrator access could not be verified right now."}<button onClick={() => { setStage("loading"); void inspectSession().catch((error: unknown) => { setMessage(error instanceof Error ? error.message : "Verification failed."); setStage("error"); }); }} className="mt-4 block rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950">Retry verification</button><button onClick={signOut} className="mt-2 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
+        {stage === "denied" && <Notice title="Access blocked">{message || "This account is not authorized for the EarnTaka admin workspace."}<button onClick={signOut} className="mt-4 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
         {message && stage !== "denied" && <p role="alert" className="mt-4 rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{message}</p>}
         <p className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-500">Access is checked against the server-side EarnTaka administrator membership and role permissions. Use a strong, unique password.</p>
       </section>
