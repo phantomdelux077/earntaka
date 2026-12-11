@@ -175,10 +175,16 @@ Deno.serve(async (req) => {
     }
 
 
-    const { data: authUsersData, error: authUsersError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 100 });
-    if (authUsersError) {
-      console.error("Admin user directory query failed", authUsersError.message);
-      return respond({ error: "User directory could not be loaded" }, 503);
+    const authUsers = [];
+    for (let page = 1; ; page++) {
+      const { data: authUsersData, error: authUsersError } = await adminClient.auth.admin.listUsers({ page, perPage: 100 });
+      if (authUsersError) {
+        console.error("Admin user directory query failed", authUsersError.message);
+        return respond({ error: "User directory could not be loaded" }, 503);
+      }
+      const pageUsers = authUsersData?.users || [];
+      authUsers.push(...pageUsers);
+      if (pageUsers.length < 100) break;
     }
 
     const [withdrawalsR, eventsR, ticketsR, deletionsR, feesR, profilesR, countR, providersR] = results;
@@ -193,7 +199,7 @@ Deno.serve(async (req) => {
     for (const p of profiles) nameMap.set(p.id, p.display_name || p.id.slice(0, 8));
     const userLabel = (id: string | null) => id ? (nameMap.get(id) || id.slice(0, 8)) : "Unmatched user";
 
-    const users = (authUsersData?.users || []).map((authUser) => {
+    const users = authUsers.map((authUser) => {
       const profile = profiles.find((p) => p.id === authUser.id);
       return {
         id: authUser.id,
