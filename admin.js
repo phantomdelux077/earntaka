@@ -661,7 +661,9 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         const label = labels[t.transaction_type] || t.transaction_type;
         return '<div class="meta" style="padding:8px 0;border-bottom:1px solid #e8edf4;"><strong>' +
           esc(label) + '</strong> · ' + usd(t.amount_cents) + ' · ' + esc(t.provider || "EarnTaka") +
-          ' · ' + esc(t.provider_reference || t.reference_id || "") + '<br>' + esc(t.notes || "") + ' · ' + fmt(t.created_at) + '</div>';
+          ' · ' + esc(t.provider_reference || t.reference_id || "") +
+          (t.payment_method ? ' · via ' + esc(t.payment_method) : '') +
+          '<br>' + esc(t.notes || "") + ' · ' + fmt(t.created_at) + '</div>';
       }).join("") : "No financial transactions recorded yet.";
     }
     async function recordFinance(form, type) {
@@ -673,7 +675,8 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       const provider = $(prefix + "Provider").value;
       const reference = $(prefix + "Reference").value.trim();
       const notes = $(prefix + "Notes").value.trim();
-      await api({ action:"record_finance_transaction", transaction_type:type, provider, amount_cents:cents, provider_reference:reference, notes });
+      const paymentMethod = type === "provider_payment" ? $("paymentMethod").value.trim() : "";
+      await api({ action:"record_finance_transaction", transaction_type:type, provider, amount_cents:cents, provider_reference:reference, payment_method:paymentMethod, notes });
       form.reset();
       showStatus(type === "provider_accrual" ? "Pending provider revenue recorded. It is not available for payouts." : "Provider payment recorded as cleared funds.");
       await loadDashboard();
