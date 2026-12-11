@@ -482,20 +482,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           showStatus(`${f.method} fee updated.`);
           await loadDashboard();
         }));
-        el.querySelector(".toggle-fee-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
-          const turnOn = !f.enabled;
-          const ok = await askAction({
-            title: `${turnOn ? "Enable" : "Disable"} ${f.method}?`,
-            text: turnOn ? "Users will be able to choose this method." : "Users will no longer be able to choose this method.",
-            noInput: true,
-            okText: turnOn ? "Enable" : "Disable",
-            danger: !turnOn,
-          });
-          if (!ok) return;
-          await api({ action: "update_fee_config", method: f.method, fee_coins: num(f.fee_coins), enabled: turnOn });
-          showStatus(`${f.method} ${turnOn ? "enabled" : "disabled"}.`);
-          await loadDashboard();
-        }));
         box.appendChild(el);
       });
     }
