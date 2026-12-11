@@ -440,46 +440,115 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       });
     }
 
-    function renderProviders(list) {
-      const box = $("providersList");
-      box.innerHTML = "";
-      if (!list.length) return (box.textContent = "No provider entries configured.");
-      list.forEach((p) => {
-        const el = document.createElement("div");
-        el.className = "item";
-        el.innerHTML = `<div><strong>${esc(p.display_name)}</strong> · ${p.enabled ? "ENABLED" : "DISABLED"}</div>` +
-          `<div class="meta">Provider ID: ${esc(p.provider)} · ${esc(p.public_note || "")}</div>`;
-        const actions = document.createElement("div");
-        actions.className = "row-actions";
-        const edit = document.createElement("button");
-        edit.className = "btn-dark btn-sm";
-        edit.type = "button";
-        edit.textContent = "Edit display details";
-        edit.addEventListener("click", (e) => run(e.currentTarget, async () => {
-          const name = await askAction({ title: "Provider display name", label: "Name", value: p.display_name, validate: v => (!v || v.length > 80 ? "Use 1–80 characters." : null), okText: "Continue" });
-          if (name === null) return;
-          const note = await askAction({ title: "Provider note", label: "Public/admin note", value: p.public_note || "", validate: v => (v.length > 300 ? "Maximum 300 characters." : null), okText: "Save" });
-          if (note === null) return;
-          await api({ action: "update_provider_setting", provider: p.provider, display_name: name, public_note: note, enabled: p.enabled });
-          showStatus("Provider details saved.");
-          await loadDashboard();
-        }));
-        const toggle = document.createElement("button");
-        toggle.className = "btn-blue btn-sm";
-        toggle.type = "button";
-        toggle.textContent = p.enabled ? "Disable" : "Enable";
-        toggle.addEventListener("click", (e) => run(e.currentTarget, async () => {
-          const ok = await askAction({ title: `${p.enabled ? "Disable" : "Enable"} ${p.display_name}?`, text: "Enabling the display setting does not configure credentials or activate an unconnected provider integration.", noInput: true, okText: p.enabled ? "Disable" : "Enable", danger: p.enabled });
-          if (!ok) return;
-          await api({ action: "update_provider_setting", provider: p.provider, display_name: p.display_name, public_note: p.public_note || "", enabled: !p.enabled });
-          showStatus("Provider setting updated.");
-          await loadDashboard();
-        }));
-        actions.append(edit, toggle);
-        el.appendChild(actions);
-        box.appendChild(el);
+    let cachedProviders = [];
+    function resetProviderForm() {
+      $("providerForm").reset();
+      $("providerOriginalId").value = "";
+      $("providerIdInput").disabled = false;
+      $("providerFormTitle").textContent = "Add an offerwall provider";
+      $("providerRateInput").value = "100";
+      $("providerCurrencyInput").value = "USD";
+      $("providerUserParamInput").value = "user_id";
+      $("providerTransactionParamInput").value = "transaction_id";
+      $("providerAmountParamInput").value = "amount";
+      $("providerSignatureParamInput").value = "signature";
+    }
+    function fillFinanceProviderOptions(list) {
+      ["accrualProvider","paymentProvider"].forEach(id => {
+        const select = $(id), previous = select.value;
+        select.innerHTML = "";
+        const active = list.filter(p => p.enabled);
+        if (!active.length) {
+          const option = document.createElement("option"); option.value = ""; option.textContent = "No enabled providers"; select.appendChild(option);
+        } else active.forEach(p => {
+          const option = document.createElement("option"); option.value = p.provider; option.textContent = p.display_name; select.appendChild(option);
+        });
+        if (active.some(p => p.provider === previous)) select.value = previous;
       });
     }
+    function renderProviders(list) {
+      cachedProviders = Array.isArray(list) ? list : [];
+      fillFinanceProviderOptions(cachedProviders);
+      const box = $("providersList");
+      box.innerHTML = "";
+      if (!cachedProviders.length) {
+        const empty = document.createElement("div"); empty.className = "empty-state";
+        empty.textContent = "No offerwall providers configured. Add your first provider using the form above.";
+        box.appendChild(empty); return;
+      }
+      cachedProviders.forEach(p => {
+        const el = document.createElement("div"); el.className = "item";
+        const details = document.createElement("div");
+        details.innerHTML = '<strong>' + esc(p.display_name) + '</strong> · ' +
+          (p.enabled ? '<span class="status-pill">ENABLED</span>' : '<span class="status-pill unverified">DISABLED</span>') +
+          '<div class="meta">ID: ' + esc(p.provider) + ' · ' + esc(p.integration_type || "postback") +
+          ' · ' + esc(p.currency || "USD") + ' · ' + esc(p.coins_per_unit || 100) + ' coins/unit</div>' +
+          '<div class="meta">Website: ' + esc(p.website_url || "Not set") + '</div>' +
+          '<div class="meta">Callback: ' + esc(p.postback_url || "Generated after deployment") + '</div>' +
+          '<div class="meta">Credentials: ' + (p.has_credentials ? "Saved securely" : "Not configured") +
+          ' · Signature mapping: ' + esc(p.signature_param || "Not set") + '</div>' +
+          '<div class="meta">' + esc(p.public_note || "") + '</div>';
+        const actions = document.createElement("div"); actions.className = "row-actions";
+        const edit = document.createElement("button"); edit.className = "btn-dark btn-sm"; edit.type = "button"; edit.textContent = "Edit configuration";
+        edit.addEventListener("click", () => {
+          $("providerOriginalId").value = p.provider;
+          $("providerIdInput").value = p.provider; $("providerIdInput").disabled = true;
+          $("providerNameInput").value = p.display_name || "";
+          $("providerWebsiteInput").value = p.website_url || "";
+          $("providerIntegrationInput").value = p.integration_type || "postback";
+          $("providerCurrencyInput").value = p.currency || "USD";
+          $("providerRateInput").value = String(p.coins_per_unit || 100);
+          $("providerUserParamInput").value = p.user_id_param || "user_id";
+          $("providerTransactionParamInput").value = p.transaction_id_param || "transaction_id";
+          $("providerAmountParamInput").value = p.amount_param || "amount";
+          $("providerSignatureParamInput").value = p.signature_param || "signature";
+          $("providerSecretInput").value = "";
+          $("providerNoteInput").value = p.public_note || "";
+          $("providerFormTitle").textContent = "Edit " + p.display_name;
+          $("providerForm").scrollIntoView({behavior:"smooth",block:"start"});
+        });
+        const toggle = document.createElement("button"); toggle.className = "btn-blue btn-sm"; toggle.type = "button"; toggle.textContent = p.enabled ? "Pause provider" : "Enable provider";
+        toggle.addEventListener("click", e => run(e.currentTarget, async () => {
+          const ok = await askAction({title:(p.enabled?"Pause ":"Enable ")+p.display_name+"?",text:"A provider can only credit rewards after its provider-specific postback integration and signature verification are implemented and tested. Enabling this setting alone does not make an integration live.",noInput:true,okText:p.enabled?"Pause":"Enable",danger:p.enabled});
+          if (!ok) return;
+          await api({action:"update_provider_setting",operation:"toggle",provider:p.provider,enabled:!p.enabled});
+          showStatus("Provider status updated."); await loadDashboard();
+        }));
+        const remove = document.createElement("button"); remove.className = "btn-danger btn-sm"; remove.type = "button"; remove.textContent = "Remove";
+        remove.addEventListener("click", e => run(e.currentTarget, async () => {
+          const ok = await askAction({title:"Remove "+p.display_name+"?",text:"The provider profile will be removed. Financial and offer event history is retained.",noInput:true,okText:"Remove provider",danger:true});
+          if (!ok) return;
+          await api({action:"update_provider_setting",operation:"delete",provider:p.provider});
+          showStatus("Provider removed."); await loadDashboard();
+        }));
+        actions.append(edit,toggle,remove); el.append(details,actions); box.appendChild(el);
+      });
+    }
+    $("providerForm").addEventListener("submit", e => {
+      e.preventDefault();
+      run(e.submitter || e.currentTarget.querySelector("button[type=submit]"), async () => {
+        const original = $("providerOriginalId").value;
+        const payload = {
+          action:"update_provider_setting", operation: original ? "update" : "create",
+          provider:$("providerIdInput").value.trim().toLowerCase(),
+          display_name:$("providerNameInput").value.trim(),
+          website_url:$("providerWebsiteInput").value.trim(),
+          integration_type:$("providerIntegrationInput").value,
+          currency:$("providerCurrencyInput").value.trim().toUpperCase(),
+          coins_per_unit:Number($("providerRateInput").value),
+          user_id_param:$("providerUserParamInput").value.trim(),
+          transaction_id_param:$("providerTransactionParamInput").value.trim(),
+          amount_param:$("providerAmountParamInput").value.trim(),
+          signature_param:$("providerSignatureParamInput").value.trim(),
+          public_note:$("providerNoteInput").value.trim(),
+          credentials:$("providerSecretInput").value ? {secret:$("providerSecretInput").value} : undefined
+        };
+        await api(payload); resetProviderForm();
+        showStatus(original ? "Provider configuration saved." : "Provider added. It remains disabled until integration testing is complete.");
+        await loadDashboard();
+      });
+    });
+    $("providerCancelEdit").addEventListener("click", resetProviderForm);
 
     function renderFees(list) {
       const box = $("feesList");
