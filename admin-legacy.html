@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>if (new URLSearchParams(location.search).get('embedded') === '1') document.documentElement.classList.add('embedded-admin');</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
@@ -195,7 +196,11 @@
     .pill-neutral { color:#475569; background:#f1f5f9; border:1px solid #e2e8f0; }
     .admin-banner { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; border-radius:12px; padding:12px 14px; font-size:.84rem; margin:12px 0; }
     @media(max-width:680px) { .workspace-grid { grid-template-columns:1fr; } }
-\n  </style>
+\n  
+    html.embedded-admin body { padding: 0 !important; min-height: 100vh; background: #f3f6fb !important; }
+    html.embedded-admin .wrap { width: auto !important; max-width: none !important; margin: 0 auto !important; }
+    html.embedded-admin header { top: 0; }
+  </style>
 </head>
 <body>
   <div class="wrap">
