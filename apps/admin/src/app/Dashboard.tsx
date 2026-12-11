@@ -37,7 +37,7 @@ type Overview = {
   error?: string;
   stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
   pending_withdrawals?: Array<{ id: string; user_id: string; user_name: string; coins: number; method: string; fee_coins: number; net_coins: number; status: string; created_at: string }>;
-  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; user_payable_cents?: number; business_revenue_cents?: number; funding_shortfall_cents?: number } | null;
+  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; available_funds_cents?: number; reserved_withdrawal_funds_cents?: number; user_payable_cents?: number; business_revenue_cents?: number; funding_shortfall_cents?: number } | null;
 };
 const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed(2);
 
@@ -148,6 +148,8 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
             {[
               ["Provider receivables", formatUsd(overview?.finance?.pending_revenue_cents)],
               ["Cleared funds", formatUsd(overview?.finance?.cleared_funds_cents)],
+              ["Available to approve", formatUsd(overview?.finance?.available_funds_cents)],
+              ["Reserved for approved withdrawals", formatUsd(overview?.finance?.reserved_withdrawal_funds_cents)],
               ["User payable", formatUsd(overview?.finance?.user_payable_cents)],
               ["Funding shortfall", formatUsd(overview?.finance?.funding_shortfall_cents)],
             ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-800 bg-[#0A1020] p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-xl font-bold text-slate-100">{overviewLoading ? "—" : value}</p></div>)}
