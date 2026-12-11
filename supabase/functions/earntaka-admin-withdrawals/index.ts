@@ -500,6 +500,13 @@ Deno.serve(async (req) => {
     }
     if (operation === "toggle") {
       if (typeof body.enabled !== "boolean") return respond({ error:"Invalid provider status." },400);
+      if (body.enabled === true) {
+        const {data:current,error:currentError}=await adminClient.from("provider_settings").select("integration_config").eq("provider",provider).maybeSingle();
+        if(currentError||!current) return respond({error:"Provider was not found."},404);
+        if(current.integration_config?.adapter_ready !== true) {
+          return respond({error:"This provider cannot be enabled yet. Its provider-specific postback/API adapter must be installed and verified first."},409);
+        }
+      }
       const { data,error } = await adminClient.from("provider_settings").update({enabled:body.enabled,updated_at:new Date().toISOString()}).eq("provider",provider).select("provider,enabled").maybeSingle();
       if(error||!data) return respond({error:"Provider status could not be changed."},500);
       await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:"offerwall_provider_status_changed",details:{provider,enabled:body.enabled}});
