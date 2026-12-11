@@ -114,6 +114,73 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
     }
+  
+    /* EarnTaka professional operations workspace */
+    :root { --bg:#f3f6fb; --bg-2:#f8fafc; --surface:#fff; --surface-2:#eef2f7; --border:#e4eaf2; --text:#142033; --muted:#64748b; --blue:#2563eb; --green:#059669; --green-bright:#10b981; --danger:#dc2626; }
+    body { padding:24px; min-height:100vh; background:#f3f6fb; color:#142033; }
+    .wrap { width:auto; max-width:1600px; margin:0 0 0 258px; }
+    header { background:rgba(255,255,255,.94); border:1px solid #e5eaf1; border-radius:16px; padding:14px 18px; margin-bottom:22px; box-shadow:0 8px 24px rgba(15,23,42,.04); }
+    .brand { color:#132238; font-size:1.08rem; }
+    .brand-mark { background:linear-gradient(135deg,#10b981,#059669); color:white; box-shadow:0 7px 18px rgba(16,185,129,.22); }
+    .card,.stat-box { background:#fff; color:#142033; border:1px solid #e5eaf1; border-radius:16px; box-shadow:0 8px 24px rgba(15,23,42,.035); }
+    .card { padding:20px; margin-bottom:18px; }
+    .stat-box { min-height:112px; padding:18px; }
+    .stat-box strong { color:#059669; font-size:1.8rem; }
+    .stat-box span,.meta,.muted-box { color:#64748b; }
+    .item { background:#f8fafc; border:1px solid #e8edf4; color:#142033; border-radius:13px; padding:16px; }
+    .item:hover { border-color:#a7d9c8; box-shadow:0 5px 15px rgba(15,23,42,.035); }
+    .tabs { position:fixed; z-index:40; left:24px; top:24px; bottom:24px; width:214px; display:flex; flex-direction:column; align-items:stretch; gap:6px; overflow-y:auto; padding:16px 12px; border:0; border-radius:18px; background:#101d35; box-shadow:0 16px 40px rgba(15,23,42,.16); }
+    .tabs::before { content:"WORKSPACE"; color:#8292ad; font-size:.68rem; font-weight:800; letter-spacing:.13em; padding:6px 12px 12px; }
+    .tab-btn { width:100%; text-align:left; border:1px solid transparent; background:transparent; color:#b7c3d7; padding:11px 12px; border-radius:10px; white-space:normal; }
+    .tab-btn:hover { background:rgba(255,255,255,.07); color:#fff; }
+    .tab-btn.active { background:rgba(16,185,129,.16); border-color:rgba(52,211,153,.2); color:#6ee7b7; }
+    input,textarea { background:#fff; color:#142033; border:1px solid #dbe3ed; border-radius:10px; }
+    input:focus,textarea:focus { outline:0; border-color:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.12); }
+    .btn-blue { background:#1d4ed8; color:#fff; }
+    .btn-green { background:#059669; color:#fff; }
+    .btn-dark { background:#eef2f7; color:#334155; border:1px solid #dfe6ef; }
+    .btn-danger { background:#dc2626; color:#fff; }
+    .status-msg.ok { background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; }
+    .status-msg.err { background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; }
+    dialog { background:#fff; color:#142033; border:1px solid #e2e8f0; box-shadow:0 24px 70px rgba(15,23,42,.2); }
+    dialog::backdrop { background:rgba(15,23,42,.48); }
+    .dlg-error { color:#b91c1c; }
+    #dashboardArea > .page-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; margin:4px 2px 18px; flex-wrap:wrap; }
+    .page-heading h1 { font-size:1.55rem; letter-spacing:-.04em; color:#142033; }
+    .page-heading p { color:#64748b; font-size:.9rem; margin-top:4px; }
+    .section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+    .section-heading h2 { font-size:1rem; color:#142033; }
+    .section-heading p { color:#64748b; font-size:.82rem; margin-top:3px; }
+    .search-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0; }
+    .search-row input { max-width:360px; }
+    .user-row { display:grid; grid-template-columns:minmax(160px,1.2fr) minmax(150px,1fr) minmax(120px,.8fr) minmax(100px,.7fr) minmax(130px,.8fr) minmax(130px,.8fr); gap:10px; align-items:center; padding:13px 14px; border-bottom:1px solid #edf1f6; font-size:.84rem; }
+    .user-row:last-child { border-bottom:0; }
+    .user-head { color:#64748b; font-size:.72rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+    .user-email { color:#64748b; overflow-wrap:anywhere; }
+    .status-pill { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; background:#ecfdf5; color:#047857; font-size:.72rem; font-weight:800; }
+    .status-pill.unverified { background:#fff7ed; color:#c2410c; }
+    .empty-state { padding:28px 14px; text-align:center; color:#64748b; }
+    @media (max-width:900px) {
+      body { padding:12px; }
+      .wrap { margin:0; max-width:none; }
+      .tabs { position:sticky; top:0; left:auto; bottom:auto; width:100%; height:auto; flex-direction:row; padding:8px; border-radius:13px; margin-bottom:14px; overflow-x:auto; }
+      .tabs::before { display:none; }
+      .tab-btn { width:auto; flex:0 0 auto; padding:9px 12px; }
+      header { top:0; padding:10px 12px; }
+      .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .stat-box:last-child { grid-column:auto; }
+      .user-row { grid-template-columns:1fr 1fr; }
+      .user-head { display:none; }
+    }
+    @media (max-width:480px) {
+      .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .stat-box { min-height:92px; padding:12px; }
+      .stat-box strong { font-size:1.35rem; }
+      .card { padding:14px; }
+      .page-heading h1 { font-size:1.3rem; }
+      .user-row { grid-template-columns:1fr; gap:5px; }
+    }
+
   </style>
 </head>
 <body>
@@ -151,6 +218,7 @@
     </div>
 
     <div id="dashboardArea" class="hidden">
+      <div class="page-heading"><div><h1>Operations overview</h1><p>Monitor EarnTaka activity, review payouts and manage member support.</p></div><div class="meta">Live data · Secure admin workspace</div></div>
       <div class="stats-grid">
         <div class="stat-box"><strong id="stUsers">0</strong><span>Registered users</span></div>
         <div class="stat-box"><strong id="stPending">0</strong><span>Pending payouts</span></div>
@@ -159,15 +227,20 @@
         <div class="stat-box"><strong id="stCoins">0</strong><span>Coins credited</span></div>
       </div>
 
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="t-pending" type="button" role="tab" aria-selected="true">Pending payouts</button>
+      <div class="tabs" role="tablist" aria-label="Admin sections">
+        <button class="tab-btn active" data-tab="t-overview" type="button" role="tab" aria-selected="true">Overview</button>
+        <button class="tab-btn" data-tab="t-users" type="button" role="tab" aria-selected="false">User directory</button>
+        <button class="tab-btn" data-tab="t-pending" type="button" role="tab" aria-selected="false">Pending payouts</button>
         <button class="tab-btn" data-tab="t-offers" type="button" role="tab" aria-selected="false">Completed offers &amp; surveys</button>
         <button class="tab-btn" data-tab="t-history" type="button" role="tab" aria-selected="false">All withdrawals</button>
         <button class="tab-btn" data-tab="t-support" type="button" role="tab" aria-selected="false">Tickets &amp; deletions</button>
         <button class="tab-btn" data-tab="t-fees" type="button" role="tab" aria-selected="false">Withdrawal fees</button>
+        <button class="tab-btn" data-tab="t-providers" type="button" role="tab" aria-selected="false">Providers</button>
       </div>
 
-      <div id="t-pending" class="card tab-panel">
+      <div id="t-overview" class="card tab-panel"><div class="section-heading"><div><h2>Platform snapshot</h2><p>Current totals returned by the secure admin service.</p></div></div><p class="muted-box">Use the workspace navigation to review users, payouts, verified offer activity, support requests and payment settings.</p></div>
+      <div id="t-users" class="card tab-panel hidden"><div class="section-heading"><div><h2>User directory</h2><p>Search registered accounts and review basic account activity.</p></div></div><div class="search-row"><input id="userSearch" type="search" placeholder="Search name, email or user ID" aria-label="Search users" /><span id="userCount" class="meta">Loading users…</span></div><div id="usersList" class="meta">Loading…</div></div>
+      <div id="t-pending" class="card tab-panel hidden">
         <strong>Payment queue · pending withdrawals</strong><p class="meta">Review each request, verify its destination and record a payment reference or a user-visible rejection reason.</p>
         <div id="pendingList" class="meta">Loading…</div>
       </div>
@@ -189,6 +262,11 @@
       <div id="t-fees" class="card tab-panel hidden">
         <strong>Withdrawal methods &amp; fees</strong>
         <div id="feesList" class="meta">Loading…</div>
+      </div>
+      <div id="t-providers" class="card tab-panel hidden">
+        <strong>Offerwall provider management</strong>
+        <p class="meta">Manage the existing partner entries and their display status. Provider credentials and postback integrations must be configured separately; this panel does not invent or activate provider credentials.</p>
+        <div id="providersList" class="meta">Loading…</div>
       </div>
     </div>
   </div>

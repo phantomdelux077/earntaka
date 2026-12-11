@@ -252,14 +252,6 @@
     .bnav-btn .ico { font-size: 1.15rem; }
     .bnav-btn.active { color: var(--blue); }
 
-    .fab-support {
-      position: fixed; right: 14px; bottom: 78px; z-index: 92; width: 46px; height: 46px;
-      border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border-glow);
-      color: var(--text); font-size: 1.2rem; display: flex; align-items: center;
-      justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    }
-    @media (min-width: 860px) { .fab-support { bottom: 24px; } }
-
     /* Auth modal */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(4, 7, 15, 0.82); backdrop-filter: blur(8px);
@@ -303,7 +295,6 @@
     <button class="rail-btn" data-view="view-cashout" title="Cashout" aria-label="Cashout">💳</button>
     <button class="rail-btn" data-view="view-rewards" title="Rewards" aria-label="Rewards">🏅</button>
     <button class="rail-btn" data-view="view-profile" title="Profile" aria-label="Profile">👤</button>
-    <button class="rail-btn" data-view="view-support" title="Support" aria-label="Support">🎧</button>
     <button class="rail-btn" data-view="view-menu" title="Policies &amp; Info" aria-label="Policies and info">☰</button>
   </aside>
 
@@ -334,11 +325,10 @@
 
     <!-- VIEW: EARN -->
     <div id="view-earn" class="tab-view">
-      <p class="strip-label">Your recent activity</p>
-      <div id="activityStrip" class="activity-strip">
-        <div class="live-pill">No activity yet. Completed offers and withdrawals appear here.</div>
+      <div class="sec-card" id="liveActivityPanel">
+        <div class="sec-head"><div class="sec-title">🌐 Live community activity</div><span class="sec-sub">Verified events</span></div>
+        <div id="liveActivityList"><div class="empty-box">Loading verified community activity…</div></div>
       </div>
-
       <div class="sec-card">
         <div class="sec-title" style="margin-bottom:10px;">🧭 How EarnTaka works</div>
         <ol class="steps">
@@ -394,7 +384,7 @@
         </div>
         <div class="foot-card">
           <h4>Help</h4>
-          <button class="link-btn" data-view="view-support" type="button">Support Tickets</button>
+          <button class="link-btn" data-view="view-profile" data-anchor="supportPanel" type="button">Support Tickets</button>
           <button class="link-btn" data-view="view-menu" data-anchor="sec-faq" type="button">FAQ</button>
           <button class="link-btn" data-view="view-profile" type="button">Delete Account</button>
           <a href="#" data-support-email>Contact support</a>
@@ -461,18 +451,24 @@
           </form>
         </div>
 
-        <h3 style="font-size:1.05rem;margin:14px 0 4px;">Account activity</h3>
-        <div class="seg-3" role="tablist">
-          <button class="seg3-btn active" data-act="earnings" type="button" role="tab" aria-selected="true">Earnings</button>
-          <button class="seg3-btn" data-act="withdrawals" type="button" role="tab" aria-selected="false">Withdrawals</button>
-          <button class="seg3-btn" data-act="onhold" type="button" role="tab" aria-selected="false">On hold</button>
-        </div>
-        <div id="activityList" class="sec-card">
-          <div class="sec-sub">No activity yet.</div>
+        <div class="sec-card" id="supportPanel">
+          <div class="sec-head"><div class="sec-title">🎧 Support &amp; Help</div></div>
+          <p class="sec-sub">Create a support ticket and track replies from the EarnTaka team. Email: <a href="#" data-support-email></a></p>
+          <div id="supportGate" class="notice">Sign in to submit or track in-app support tickets.</div>
+          <form id="ticketForm" class="hidden">
+            <label for="tSubject">Subject</label>
+            <input id="tSubject" type="text" minlength="3" maxlength="150" placeholder="Short summary" required />
+            <label for="tMessage">Message</label>
+            <textarea id="tMessage" minlength="10" maxlength="2000" placeholder="Describe your issue..." required></textarea>
+            <button id="ticketSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:12px;" type="submit">Submit Ticket</button>
+          </form>
+          <div id="ticketList" style="margin-top:12px;"></div>
         </div>
 
         <div class="sec-card">
           <div class="sec-head"><div class="sec-title">⚙️ Account Actions</div></div>
+          <button class="btn btn-dark" style="width:100%;margin-bottom:12px;" type="button" data-view="view-profile" data-anchor="supportPanel">🎧 Contact Support</button>
+          <p class="hint-text">Security notice: to help prevent account abuse, EarnTaka may record the IP address and browser details observed by its service gateway when you sign in or submit a withdrawal request. IP-based country information is approximate; EarnTaka does not collect GPS location. VPN/proxy status is not currently checked automatically.</p>
           <button id="profileLogoutBtn" class="btn btn-dark" style="width:100%;margin-bottom:12px;" type="button">🚪 Log Out</button>
 
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
@@ -530,23 +526,6 @@
       </div>
     </div>
 
-    <!-- VIEW: SUPPORT -->
-    <div id="view-support" class="tab-view hidden">
-      <div class="sec-card">
-        <div class="sec-head"><div class="sec-title">🎧 Support Tickets</div></div>
-        <p class="sec-sub">Email support: <a href="#" data-support-email></a></p>
-        <div id="supportGate" class="notice">Sign in to submit or track in-app support tickets.</div>
-        <form id="ticketForm" class="hidden">
-          <label for="tSubject">Subject</label>
-          <input id="tSubject" type="text" minlength="3" maxlength="150" placeholder="Short summary" required />
-          <label for="tMessage">Message</label>
-          <textarea id="tMessage" minlength="10" maxlength="2000" placeholder="Describe your issue..." required></textarea>
-          <button id="ticketSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:12px;" type="submit">Submit Ticket</button>
-        </form>
-        <div id="ticketList" style="margin-top:12px;"></div>
-      </div>
-    </div>
-
     <!-- VIEW: MENU -->
     <div id="view-menu" class="tab-view hidden">
       <div class="sec-card" id="sec-about">
@@ -593,16 +572,17 @@
 
       <div class="sec-card" id="sec-privacy">
         <div class="sec-head"><div class="sec-title">🔒 Privacy Policy</div></div>
-        <p class="sec-sub"><strong>Data we collect:</strong> your email address, display name, reward and withdrawal history, support messages, and account deletion requests.</p>
+        <p class="sec-sub"><strong>Data we collect:</strong> your email address, display name, reward and withdrawal history, support messages, account deletion requests, and security information such as the IP address and browser details observed by our service gateway when you sign in or submit a withdrawal request.</p>
         <p class="sec-sub" style="margin-top:6px;"><strong>Payout details:</strong> Withdrawal destinations are stored encrypted and are visible only to authorized administrators, who use them to make manual payouts.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>Security and location:</strong> IP-derived country information is approximate and may be unavailable. We do not collect GPS location. IP and browser data are used to review account security and suspected abuse; VPN/proxy status is not currently checked automatically, and an IP signal alone is not proof of fraud.</p>
         <p class="sec-sub" style="margin-top:6px;"><strong>Partners:</strong> Our offer partners confirm completed tasks to us. The full policy will list each partner and what they receive.</p>
         <p class="sec-sub" style="margin-top:6px;"><strong>Your choices:</strong> You can update your display name and request account deletion from your Profile.</p>
       </div>
 
       <div class="sec-card" id="sec-antifraud">
         <div class="sec-head"><div class="sec-title">🛡️ Anti-Fraud Policy</div></div>
-        <p class="sec-sub"><strong>Prohibited:</strong> multiple accounts, VPNs, proxies, VPS servers, emulators, bots, or tampering with partner callbacks.</p>
-        <p class="sec-sub" style="margin-top:6px;"><strong>Consequences:</strong> Prohibited activity can lead to reward reversal, withheld withdrawals, or account termination.</p>
+        <p class="sec-sub"><strong>Prohibited:</strong> multiple accounts, use of VPNs/proxies/VPS where prohibited by partner rules, emulators, bots, or tampering with partner callbacks.</p>
+        <p class="sec-sub" style="margin-top:6px;"><strong>Review:</strong> IP and device signals may be used to flag accounts for manual review. These signals can be inaccurate and are not, by themselves, proof of cheating. Confirmed prohibited activity can lead to reward reversal, withheld withdrawals, or account termination.</p>
       </div>
 
       <div class="sec-card">
@@ -612,9 +592,7 @@
     </div>
   </main>
 
-  <button id="fabSupport" class="fab-support" type="button" title="Support" aria-label="Open support" data-view="view-support">🎧</button>
-
-  <nav class="bottom-nav" aria-label="Main navigation">
+    <nav class="bottom-nav" aria-label="Main navigation">
     <button class="bnav-btn" data-view="view-menu" type="button"><span class="ico" aria-hidden="true">☰</span><span>Menu</span></button>
     <button class="bnav-btn" data-view="view-cashout" type="button"><span class="ico" aria-hidden="true">💳</span><span>Cashout</span></button>
     <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">🏠</span><span>Earn</span></button>

@@ -183,10 +183,56 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     /* ---------- Rendering ---------- */
     function setListError(msg) {
-      ["pendingList", "offersList", "historyList", "ticketsList", "deletionsList", "feesList"].forEach((id) => {
+      ["pendingList", "offersList", "historyList", "ticketsList", "deletionsList", "feesList", "providersList"].forEach((id) => {
         $(id).textContent = msg;
       });
     }
+
+
+    let cachedUsers = [];
+    function renderUsers(list) {
+      cachedUsers = Array.isArray(list) ? list : [];
+      const query = ($("userSearch")?.value || "").trim().toLowerCase();
+      const filtered = cachedUsers.filter((u) =>
+        [u.display_name, u.email, u.id].some((v) => String(v || "").toLowerCase().includes(query))
+      );
+      $("userCount").textContent = query ? `${filtered.length} of ${cachedUsers.length} users` : `${cachedUsers.length} recent users`;
+      const box = $("usersList");
+      box.innerHTML = "";
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = query ? "No users match this search." : "No registered users were returned.";
+        box.appendChild(empty);
+        return;
+      }
+      const head = document.createElement("div");
+      head.className = "user-row user-head";
+      head.innerHTML = "<span>Member</span><span>Email</span><span>Joined</span><span>Verification</span>";
+      box.appendChild(head);
+      filtered.forEach((u) => {
+        const row = document.createElement("div");
+        row.className = "user-row";
+        const name = document.createElement("strong");
+        name.textContent = u.display_name || (u.email ? u.email.split("@")[0] : "EarnTaka member");
+        const id = document.createElement("div");
+        id.className = "meta";
+        id.textContent = String(u.id || "").slice(0, 12);
+        const email = document.createElement("span");
+        email.className = "user-email";
+        email.textContent = u.email || "Email unavailable";
+        const joined = document.createElement("span");
+        joined.textContent = fmt(u.created_at) || "—";
+        const verified = document.createElement("span");
+        verified.className = "status-pill" + (u.email_confirmed_at ? "" : " unverified");
+        verified.textContent = u.email_confirmed_at ? "Verified" : "Unverified";
+        const member = document.createElement("div");
+        member.append(name,id);
+        row.append(member,email,joined,verified);
+        box.appendChild(row);
+      });
+    }
+    $("userSearch").addEventListener("input", () => renderUsers(cachedUsers));
 
     function renderStats(st) {
       $("stUsers").textContent = num(st.total_users);
@@ -209,9 +255,30 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           <div class="meta"><strong>Destination:</strong> ${esc(w.destination)}</div>
           <div class="meta"><strong>Requested:</strong> ${fmt(w.created_at)}</div>
           <div class="row-actions">
+            <button class="btn-dark btn-sm details-btn" type="button">Review user &amp; offer history</button>
             <button class="btn-green btn-sm paid-btn" type="button">Confirm payment</button>
             <button class="btn-danger btn-sm reject-btn" type="button">Reject with cause</button>
-          </div>`;
+          </div>
+          <div class="review-details meta" hidden></div>`;
+        const details = el.querySelector(".review-details");
+        el.querySelector(".details-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          if (!details.hidden) { details.hidden = true; return; }
+          const data = await api({ action: "withdrawal_details", withdrawal_id: w.id });
+          const events = data.offer_events || [];
+          const ledger = data.ledger_entries || [];
+          const security = data.security_events || [];
+          const eventRows = events.length ? events.map((ev) => {
+            const p = ev.payload || {};
+            const label = p.offer_name || p.offer || p.name || p.title || p.campaign_name || "Offer / survey completion";
+            return `<div class="item"><strong>${esc(label)}</strong> — ${num(ev.coins)} coins<br><span class="meta">${esc(ev.provider)} · ${esc(ev.status)} · ${fmt(ev.created_at)} · Tx: ${esc(ev.provider_transaction_id)}</span></div>`;
+          }).join("") : '<p class="meta">No linked provider completion records found.</p>';
+          const ledgerRows = ledger.length ? ledger.map((l) => `<div class="meta">${esc(l.entry_type)} · ${num(l.coins)} coins · ${fmt(l.created_at)} · ${esc(l.description || "")}</div>`).join("") : '<p class="meta">No ledger entries found.</p>';
+          const securityRows = security.length ? security.map((v) => `<div class="item"><strong>Observed IP:</strong> ${esc(v.observed_ip || "Unavailable")} · <strong>Country:</strong> ${esc(v.country_code || "Unknown")}<br><span class="meta">${esc(v.event_type)} · ${fmt(v.created_at)} · VPN/proxy: ${esc(v.vpn_proxy_status || "not checked")} · source: ${esc(v.ip_source || "unknown")}</span><br><span class="meta">${esc(v.user_agent || "")}</span></div>`).join("") : '<p class="meta">No security IP history has been recorded. No GPS data is collected; VPN status is not checked unless a verified reputation service is configured.</p>';
+          const sharedIpCount = data.shared_ip_other_accounts === null ? "Unavailable" : num(data.shared_ip_other_accounts);
+          const sharedIpLine = `<p class="meta">Other accounts observed from the same IP address: <strong>${sharedIpCount}</strong>. Shared household/mobile networks can be legitimate; this is a review signal, not proof of fraud.</p>`;
+          details.innerHTML = `<hr><strong>Offer and survey history</strong>${eventRows}<strong>Wallet credits</strong>${ledgerRows}<strong>Security review (approximate IP data only)</strong>${sharedIpLine}${securityRows}`;
+          details.hidden = false;
+        }));
         el.querySelector(".paid-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
           const ref = await askAction({
             title: "Confirm payment",
@@ -250,8 +317,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       list.forEach((ev) => {
         const el = document.createElement("div");
         el.className = "item";
+        const payload = ev.payload || {};
+        const offerName = payload.offer_name || payload.offer || payload.name || payload.title || payload.campaign_name || "Offer / survey";
         el.innerHTML = `
-          <div><strong>${esc(ev.provider)}</strong> — +${num(ev.coins)} coins (${esc(ev.status)})</div>
+          <div><strong>${esc(offerName)}</strong> · ${esc(ev.provider)} — +${num(ev.coins)} coins (${esc(ev.status)})</div>
           <div class="meta">User: ${esc(ev.user_name)} | Tx: ${esc(ev.provider_transaction_id)} | ${fmt(ev.created_at)}</div>`;
         box.appendChild(el);
       });
@@ -313,6 +382,69 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         el.className = "item";
         el.innerHTML = `<div><strong>${esc(d.user_name)}</strong> (${esc(d.status)})</div>` +
           `<div class="meta">Reason: ${esc(d.reason || "None")} • ${fmt(d.created_at)}</div>`;
+        if (d.status === "pending") {
+          const actions = document.createElement("div");
+          actions.className = "row-actions";
+          const del = document.createElement("button");
+          del.className = "btn-danger btn-sm";
+          del.type = "button";
+          del.textContent = "Approve & delete account";
+          del.addEventListener("click", (e) => run(e.currentTarget, async () => {
+            const ok = await askAction({
+              title: "Permanently delete this account?",
+              text: "This removes the user's authentication account and profile. Financial and provider audit rows are retained with the user link anonymized.",
+              noInput: true, okText: "Delete account", danger: true,
+            });
+            if (!ok) return;
+            const result = await api({ action: "delete_account", request_id: d.id });
+            if (result.audit_logged) showStatus("Account deleted. Financial audit history retained in anonymized form.");
+            else showStatus("Account deleted, but the audit record could not be saved. Check server logs.", true);
+            await loadDashboard();
+          }));
+          actions.appendChild(del);
+          el.appendChild(actions);
+        }
+        box.appendChild(el);
+      });
+    }
+
+    function renderProviders(list) {
+      const box = $("providersList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No provider entries configured.");
+      list.forEach((p) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `<div><strong>${esc(p.display_name)}</strong> · ${p.enabled ? "ENABLED" : "DISABLED"}</div>` +
+          `<div class="meta">Provider ID: ${esc(p.provider)} · ${esc(p.public_note || "")}</div>`;
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+        const edit = document.createElement("button");
+        edit.className = "btn-dark btn-sm";
+        edit.type = "button";
+        edit.textContent = "Edit display details";
+        edit.addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const name = await askAction({ title: "Provider display name", label: "Name", value: p.display_name, validate: v => (!v || v.length > 80 ? "Use 1–80 characters." : null), okText: "Continue" });
+          if (name === null) return;
+          const note = await askAction({ title: "Provider note", label: "Public/admin note", value: p.public_note || "", validate: v => (v.length > 300 ? "Maximum 300 characters." : null), okText: "Save" });
+          if (note === null) return;
+          await api({ action: "update_provider_setting", provider: p.provider, display_name: name, public_note: note, enabled: p.enabled });
+          showStatus("Provider details saved.");
+          await loadDashboard();
+        }));
+        const toggle = document.createElement("button");
+        toggle.className = "btn-blue btn-sm";
+        toggle.type = "button";
+        toggle.textContent = p.enabled ? "Disable" : "Enable";
+        toggle.addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const ok = await askAction({ title: `${p.enabled ? "Disable" : "Enable"} ${p.display_name}?`, text: "Enabling the display setting does not configure credentials or activate an unconnected provider integration.", noInput: true, okText: p.enabled ? "Disable" : "Enable", danger: p.enabled });
+          if (!ok) return;
+          await api({ action: "update_provider_setting", provider: p.provider, display_name: p.display_name, public_note: p.public_note || "", enabled: !p.enabled });
+          showStatus("Provider setting updated.");
+          await loadDashboard();
+        }));
+        actions.append(edit, toggle);
+        el.appendChild(actions);
         box.appendChild(el);
       });
     }
@@ -372,12 +504,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       try {
         const data = await api({ action: "dashboard_overview" });
         renderStats(data.stats || {});
+        renderUsers(data.users || []);
         renderPending(data.pending_withdrawals || []);
         renderOffers(data.provider_events || []);
         renderHistory(data.all_withdrawals || []);
         renderTickets(data.support_tickets || []);
         renderDeletions(data.deletion_requests || []);
         renderFees(data.fee_config || []);
+        renderProviders(data.providers || []);
       } catch (e) {
         showStatus(e.message, true);
         setListError("Could not load data. Try Refresh.");
