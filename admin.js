@@ -1,5 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// Apply embedded layout from the URL using this external script (inline scripts are blocked by CSP).
+if (new URLSearchParams(window.location.search).get("embedded") === "1") {
+  document.documentElement.classList.add("embedded-admin");
+}
+
     const SUPABASE_URL = "https://mfzdowwfbrwbnrliprsx.supabase.co";
     const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/earntaka-admin-withdrawals`;
     const STORAGE_KEY = "earntaka_admin_anon_key";
