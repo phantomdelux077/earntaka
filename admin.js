@@ -633,6 +633,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
 
 
     let financeAvailableCents = 0;
+    let financeHistoryCache = [];
     const usd = (cents) => (Number(cents || 0) / 100).toLocaleString(undefined, { style: "currency", currency: "USD" });
     function renderFinance(finance) {
       financeAvailableCents = Number(finance.available_funds_cents || 0);
@@ -643,7 +644,8 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         ["Available cleared funds", usd(finance.available_funds_cents)],
         ["Reserved for approved withdrawals", usd(finance.reserved_withdrawal_funds_cents)],
         ["User payable balance", usd(finance.user_payable_cents)],
-        ["EarnTaka business revenue", usd(finance.business_revenue_cents)],
+        ["Surplus before operating costs", usd(finance.business_revenue_cents)],
+        ["Unverified provider receipts", usd(finance.unverified_provider_payments_cents)],
         ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)]
       ];
       $("financeSummary").innerHTML = metrics.map(([label, value]) =>
@@ -655,7 +657,17 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         '</strong> · Accrued ' + usd(p.accrued_cents) + ' · Received ' + usd(p.received_cents) +
         ' · Still owed ' + usd(p.pending_cents) + '</div>'
       ).join("") : "No provider revenue has been recorded yet.";
-      const history = finance.history || [];
+      financeHistoryCache = finance.history || [];
+      renderFinanceHistory();
+    }
+    function renderFinanceHistory() {
+      const from = $("financeFromDate")?.value || "";
+      const to = $("financeToDate")?.value || "";
+      const history = financeHistoryCache.filter(t => {
+        const day = String(t.created_at || "").slice(0,10);
+        return (!from || day >= from) && (!to || day <= to);
+      });
+      const owner = currentAdminRole === "owner";
       $("financeHistory").innerHTML = history.length ? history.map(t => {
         const labels = {provider_accrual:"Pending provider revenue",provider_reversal:"Provider revenue reversed",provider_payment:"Provider payment received",user_payout:"User LTC payout"};
         const label = labels[t.transaction_type] || t.transaction_type;
@@ -663,7 +675,10 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
           esc(label) + '</strong> · ' + usd(t.amount_cents) + ' · ' + esc(t.provider || "EarnTaka") +
           ' · ' + esc(t.provider_reference || t.reference_id || "") +
           (t.payment_method ? ' · via ' + esc(t.payment_method) : '') +
-          '<br>' + esc(t.notes || "") + ' · ' + fmt(t.created_at) + '</div>';
+          (t.transaction_type === "provider_payment" ? ' · Status: <strong>' + esc(t.verification_status || "pending") + '</strong>' : '') +
+          '<br>' + esc(t.notes || "") + ' · ' + fmt(t.received_at || t.created_at) +
+          (owner && t.transaction_type === "provider_payment" && t.verification_status === "pending" ?
+            '<div class="row-actions"><button class="btn-green btn-sm" data-finance-decision="verified" data-finance-id="' + esc(t.id) + '">Verify receipt</button><button class="btn-danger btn-sm" data-finance-decision="rejected" data-finance-id="' + esc(t.id) + '">Reject receipt</button></div>' : '') + '</div>';
       }).join("") : "No financial transactions recorded yet.";
     }
     async function recordFinance(form, type) {
@@ -672,13 +687,14 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) throw new Error("Enter a valid USD amount.");
       const cents = Math.round(amount * 100);
       if (!Number.isSafeInteger(cents) || cents < 1) throw new Error("Enter a valid amount to the nearest cent.");
-      const provider = $(prefix + "Provider").value;
+      const provider = ($(prefix + "ProviderOther")?.value || "").trim() || $(prefix + "Provider").value;
+      if (provider.length < 2 || provider.length > 40) throw new Error("Enter a provider name or choose a configured provider (2–40 characters).");
       const reference = $(prefix + "Reference").value.trim();
       const notes = $(prefix + "Notes").value.trim();
       const paymentMethod = type === "provider_payment" ? $("paymentMethod").value.trim() : "";
       await api({ action:"record_finance_transaction", transaction_type:type, provider, amount_cents:cents, provider_reference:reference, payment_method:paymentMethod, notes });
       form.reset();
-      showStatus(type === "provider_accrual" ? "Pending provider revenue recorded. It is not available for payouts." : "Provider payment recorded as cleared funds.");
+      showStatus(type === "provider_accrual" ? "Pending provider revenue recorded. It is not available for payouts." : "Provider receipt recorded as pending verification; it does not increase available funds yet.");
       await loadDashboard();
     }
     $("financeAccrualForm").addEventListener("submit", (e) => {
@@ -688,6 +704,47 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
     $("financePaymentForm").addEventListener("submit", (e) => {
       e.preventDefault();
       run(e.submitter || e.currentTarget.querySelector("button"), async () => recordFinance(e.currentTarget, "provider_payment"));
+    });
+
+    $("financeHistory").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-finance-decision]");
+      if (!button || currentAdminRole !== "owner") return;
+      run(button, async () => {
+        const decision = button.dataset.financeDecision;
+        let reason = "";
+        if (decision === "rejected") {
+          const answer = await askAction({ title:"Reject provider receipt?", text:"This receipt will remain excluded from cleared funds. Enter a short reason.", label:"Rejection reason", okText:"Reject receipt", danger:true });
+          if (answer === null) return;
+          reason = String(answer || "").trim();
+          if (reason.length < 3) throw new Error("A rejection reason of at least 3 characters is required.");
+        } else {
+          const ok = await askAction({ title:"Verify provider receipt?", text:"Verify only after matching the amount and reference against the bank, wallet or provider statement.", noInput:true, okText:"Verify receipt" });
+          if (!ok) return;
+        }
+        await api({ action:"verify_provider_payment", transaction_id:button.dataset.financeId, decision, reason });
+        showStatus(decision === "verified" ? "Provider receipt verified and included in cleared funds." : "Provider receipt rejected; it remains excluded from cleared funds.");
+        await loadDashboard();
+      });
+    });
+    ["financeFromDate","financeToDate"].forEach(id => $(id)?.addEventListener("change", renderFinanceHistory));
+    $("financeClearDates")?.addEventListener("click", () => {
+      $("financeFromDate").value = ""; $("financeToDate").value = ""; renderFinanceHistory();
+    });
+    $("financeExportCsv")?.addEventListener("click", () => {
+      const from = $("financeFromDate").value, to = $("financeToDate").value;
+      const rows = financeHistoryCache.filter(t => {
+        const day = String(t.created_at || "").slice(0,10);
+        return (!from || day >= from) && (!to || day <= to);
+      });
+      const columns = ["created_at","transaction_type","provider","amount_cents","currency","provider_reference","payment_method","verification_status","received_at","verified_at","notes"];
+      const csv = [columns.join(","), ...rows.map(row => columns.map(key => {
+        const value = row[key] == null ? "" : String(row[key]);
+        return '"' + value.replace(/"/g,'""') + '"';
+      }).join(","))].join("\r\n");
+      const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a"); link.href = url; link.download = "earntaka-finance-history.csv";
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
     });
 
 
