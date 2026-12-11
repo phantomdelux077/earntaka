@@ -89,12 +89,34 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: adminRow, error: adminCheckError } = await adminClient
-    .from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
+    .from("admin_users").select("user_id, role").eq("user_id", user.id).maybeSingle();
   if (adminCheckError) {
     console.error("Admin membership lookup failed", adminCheckError.message);
     return respond({ error: "Unable to verify administrator access" }, 500);
   }
   if (!adminRow) return respond({ error: "Forbidden" }, 403);
+
+
+  const adminRole = adminRow.role || "moderator";
+  const rolePermissions: Record<string, string[]> = {
+    owner: ["*"],
+    finance_manager: ["dashboard", "finance", "payouts", "providers", "fees", "offers", "history"],
+    support_agent: ["dashboard", "users", "support", "notifications"],
+    moderator: ["dashboard", "users", "offers", "security", "audit"],
+  };
+  const hasPermission = (permission: string) =>
+    rolePermissions[adminRole]?.includes("*") || rolePermissions[adminRole]?.includes(permission);
+  const actionPermission: Record<string, string> = {
+    admin_workspace_data: "dashboard", admin_manage_team: "team",
+    dashboard_overview: "dashboard", list_pending: "payouts", withdrawal_details: "payouts",
+    mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
+    record_finance_transaction: "finance", update_provider_setting: "providers",
+    update_fee_config: "fees", delete_account: "team",
+  };
+  const requiredPermission = actionPermission[action];
+  if (requiredPermission && !hasPermission(requiredPermission)) {
+    return respond({ error: "Your administrator role does not have permission to perform this action." }, 403);
+  }
 
   const contentLength = Number(req.headers.get("Content-Length") || 0);
   if (contentLength > 32768) return respond({ error: "Request too large" }, 413);
@@ -112,6 +134,58 @@ Deno.serve(async (req) => {
 
   const action = typeof body.action === "string" ? body.action.trim() : "";
 
+  if (action === "admin_manage_team") {
+    const operation = typeof body.operation === "string" ? body.operation.trim() : "";
+    const targetId = typeof body.user_id === "string" ? body.user_id.trim() : "";
+    const requestedRole = typeof body.role === "string" ? body.role.trim() : "";
+    const validRoles = new Set(["owner", "finance_manager", "support_agent", "moderator"]);
+    if (!new Set(["add", "update_role", "remove"]).has(operation)) return respond({ error: "Invalid team operation" }, 400);
+    if (operation === "add") {
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validRoles.has(requestedRole)) {
+        return respond({ error: "Enter an existing account email and a valid role." }, 400);
+      }
+      let targetUser = null;
+      for (let page = 1; page <= 20 && !targetUser; page++) {
+        const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 100 });
+        if (error) return respond({ error: "Could not search existing accounts." }, 503);
+        targetUser = (data?.users || []).find((item) => item.email?.toLowerCase() === email) || null;
+        if ((data?.users || []).length < 100) break;
+      }
+      if (!targetUser) return respond({ error: "No registered account found for that email. The person must sign up first." }, 404);
+      const { data: inserted, error } = await adminClient.from("admin_users")
+        .insert({ user_id: targetUser.id, role: requestedRole }).select("user_id, role, created_at").single();
+      if (error) return respond({ error: error.code === "23505" ? "This account is already an administrator." : "Administrator could not be added." }, 409);
+      await adminClient.from("audit_logs").insert({ admin_user_id: user.id, action: "admin_added", target_user_id: targetUser.id, details: { role: requestedRole, email } });
+      return respond({ success: true, administrator: { ...inserted, email: targetUser.email } });
+    }
+    if (!UUID_RE.test(targetId)) return respond({ error: "Invalid administrator account." }, 400);
+    if (targetId === user.id) return respond({ error: "You cannot change or remove your own Owner access." }, 409);
+    const { data: target, error: targetError } = await adminClient.from("admin_users").select("user_id, role").eq("user_id", targetId).maybeSingle();
+    if (targetError || !target) return respond({ error: "Administrator not found." }, 404);
+    if (operation === "update_role") {
+      if (!validRoles.has(requestedRole)) return respond({ error: "Choose a valid role." }, 400);
+      if (target.role === "owner" && requestedRole !== "owner") {
+        const { count, error } = await adminClient.from("admin_users").select("user_id", { count: "exact", head: true }).eq("role", "owner");
+        if (error || (count ?? 0) <= 1) return respond({ error: "The last Owner cannot be demoted." }, 409);
+      }
+      const { error } = await adminClient.from("admin_users").update({ role: requestedRole }).eq("user_id", targetId);
+      if (error) return respond({ error: "Administrator role could not be updated." }, 500);
+      await adminClient.from("audit_logs").insert({ admin_user_id: user.id, action: "admin_role_changed", target_user_id: targetId, details: { previous_role: target.role, role: requestedRole } });
+      return respond({ success: true });
+    }
+    if (operation === "remove") {
+      if (target.role === "owner") {
+        const { count, error } = await adminClient.from("admin_users").select("user_id", { count: "exact", head: true }).eq("role", "owner");
+        if (error || (count ?? 0) <= 1) return respond({ error: "The last Owner cannot be removed." }, 409);
+      }
+      const { error } = await adminClient.from("admin_users").delete().eq("user_id", targetId);
+      if (error) return respond({ error: "Administrator access could not be removed." }, 500);
+      await adminClient.from("audit_logs").insert({ admin_user_id: user.id, action: "admin_removed", target_user_id: targetId, details: { previous_role: target.role } });
+      return respond({ success: true });
+    }
+  }
+
   if (action === "admin_workspace_data") {
     const [auditR, securityR, notificationsR, adminsR] = await Promise.all([
       adminClient.from("audit_logs")
@@ -123,7 +197,7 @@ Deno.serve(async (req) => {
       adminClient.from("user_notifications")
         .select("id, user_id, notification_type, title, body, read_at, created_at")
         .order("created_at", { ascending: false }).limit(100),
-      adminClient.from("admin_users").select("user_id, created_at").order("created_at", { ascending: true }),
+      adminClient.from("admin_users").select("user_id, role, created_at").order("created_at", { ascending: true }),
     ]);
     const failed = [auditR, securityR, notificationsR, adminsR].find(r => r.error);
     if (failed) {
@@ -134,6 +208,7 @@ Deno.serve(async (req) => {
       const { data } = await adminClient.auth.admin.getUserById(row.user_id);
       return {
         user_id: row.user_id,
+        role: row.role || "moderator",
         email: data?.user?.email || null,
         created_at: row.created_at,
         last_sign_in_at: data?.user?.last_sign_in_at || null,
@@ -141,11 +216,12 @@ Deno.serve(async (req) => {
       };
     }));
     return respond({
-      audit_logs: auditR.data || [],
-      security_events: securityR.data || [],
-      user_notifications: notificationsR.data || [],
-      administrators: admins,
-      current_admin_user_id: user.id,
+      audit_logs: hasPermission("audit") ? (auditR.data || []) : [],
+      security_events: hasPermission("security") ? (securityR.data || []) : [],
+      user_notifications: hasPermission("notifications") ? (notificationsR.data || []) : [],
+      administrators: hasPermission("team") ? admins : [],
+      current_admin_user_id: user.id, current_admin_role: adminRole,
+      permissions: rolePermissions[adminRole] || [],
     });
   }
 
@@ -277,29 +353,33 @@ Deno.serve(async (req) => {
     const ticketsWithNames = tickets.map((t) => ({ ...t, user_name: userLabel(t.user_id) }));
     const deletionsWithNames = deletions.map((d) => ({ ...d, user_name: userLabel(d.user_id) }));
 
-    const { data: finance, error: financeError } = await adminClient.rpc("get_finance_summary", { p_admin_user_id: user.id });
-    if (financeError) {
-      console.error("Finance summary could not be loaded", financeError.message);
-      return respond({ error: "Finance data could not be loaded" }, 503);
+    let finance = null;
+    if (hasPermission("finance")) {
+      const { data, error: financeError } = await adminClient.rpc("get_finance_summary", { p_admin_user_id: user.id });
+      if (financeError) {
+        console.error("Finance summary could not be loaded", financeError.message);
+        return respond({ error: "Finance data could not be loaded" }, 503);
+      }
+      finance = data;
     }
-
+    const isFinance = hasPermission("finance");
+    const isSupport = hasPermission("support");
+    const isModerator = hasPermission("security");
     return respond({
-      finance,
-      users,
+      current_admin_role: adminRole, finance,
+      users: hasPermission("users") ? users : [],
       stats: {
         total_users: countR.count ?? 0,
-        pending_withdrawals: pending.length,
-        paid_withdrawals: history.filter((w) => w.status === "paid").length,
+        ...(isFinance ? { pending_withdrawals: pending.length, paid_withdrawals: history.filter((w) => w.status === "paid").length } : {}),
         total_completions: events.length,
         total_credited_coins: events.reduce((sum, ev) => sum + Number(ev.coins || 0), 0),
       },
-      pending_withdrawals: pendingWithdrawals,
-      all_withdrawals: history,
-      provider_events: eventsWithNames,
-      support_tickets: ticketsWithNames,
-      deletion_requests: deletionsWithNames,
-      fee_config: fees,
-      providers,
+      pending_withdrawals: isFinance ? pendingWithdrawals : [],
+      all_withdrawals: isFinance ? history : [],
+      provider_events: (isModerator || isFinance) ? eventsWithNames : [],
+      support_tickets: isSupport ? ticketsWithNames : [],
+      deletion_requests: hasPermission("team") ? deletionsWithNames : [],
+      fee_config: isFinance ? fees : [], providers: isFinance ? providers : [],
     });
   }
 
