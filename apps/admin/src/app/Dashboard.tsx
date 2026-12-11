@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertTriangle, ArrowUpRight, Bell, CalendarDays,
-  ChevronDown, ChevronRight, CircleDollarSign, ClipboardList,
-  CreditCard, Download, FileSearch, Gauge, LayoutDashboard,
+  Activity, Bell, CalendarDays, ChevronDown, ChevronRight,
+  CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
   LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
   X,
 } from "lucide-react";
