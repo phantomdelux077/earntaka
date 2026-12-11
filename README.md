@@ -57,7 +57,7 @@ Never commit service-role keys, payment/offerwall API keys, webhook signing secr
 
 - GitHub Actions runs admin TypeScript validation and production build on pushes and pull requests to `main`.
 - Configure Cloudflare Pages build command as `npm run build:pages` and output directory as `dist`. The build copies the existing static website into `dist/` and places the React admin at `dist/admin/`; this preserves `/`, `/admin.html` and the new `/admin/` app.
-- Keep the existing Pages production deployment unchanged until a successful preview deployment has been checked. Git-based automatic deployments then publish pushes to `main` and generate PR previews.
+- Keep the existing Pages production deployment unchanged until a successful preview deployment has been checked. Git-based automatic deployments then publish pushes to `main` and generate PR previews. A new commit on `main` should create a new production deployment in the connected Cloudflare Pages project.
 - Deploy the Worker separately with Wrangler only after its routes, secrets and security tests are configured.
 - Preview deployments must not use production secrets or permit real payout operations.
 
