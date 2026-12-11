@@ -73,7 +73,7 @@ function validObservedIp(value: string): boolean {
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   const allowedOrigin = getAllowedOrigin(origin);
-  const respond = (body: unknown, status = 200) => respond(body, status, allowedOrigin || PRODUCTION_ORIGIN);
+  const respond = (body: unknown, status = 200) => jsonResponse(body, status, allowedOrigin || PRODUCTION_ORIGIN);
   if (req.method === "OPTIONS") {
     if (origin && !allowedOrigin) return new Response(null, { status: 403 });
     return new Response(null, { status: 204, headers: { ...corsHeaders, "Access-Control-Allow-Origin": allowedOrigin || PRODUCTION_ORIGIN } });
