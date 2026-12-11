@@ -1,4 +1,5 @@
 name: EarnTaka admin CI
+# Runs admin and Worker static checks for the React migration.
 on:
   pull_request:
     branches: [main]
