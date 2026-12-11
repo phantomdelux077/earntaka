@@ -183,7 +183,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     /* ---------- Rendering ---------- */
     function setListError(msg) {
-      ["pendingList", "offersList", "historyList", "ticketsList", "deletionsList", "feesList", "providersList"].forEach((id) => {
+      ["pendingList", "offersList", "historyList", "ticketsList", "deletionsList", "feesList", "providersList", "securityEventsList", "auditLogsList", "notificationsList", "administratorsList"].forEach((id) => {
         $(id).textContent = msg;
       });
     }
@@ -545,6 +545,67 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       run(e.submitter || e.currentTarget.querySelector("button"), async () => recordFinance(e.currentTarget, "provider_payment"));
     });
 
+
+    function renderSecurityWorkspace(data) {
+      const security = data.security_events || [];
+      const audit = data.audit_logs || [];
+      const flagged = security.filter(e => ["review", "high_risk"].includes(e.vpn_proxy_status));
+      const usersSeen = new Set(security.map(e => e.user_id).filter(Boolean)).size;
+      $("securityMetrics").innerHTML = [
+        ["Recorded security events", security.length],
+        ["Review / high-risk signals", flagged.length],
+        ["Accounts represented", usersSeen],
+        ["Admin actions logged", audit.length],
+      ].map(([label, value]) => '<div class="workspace-metric"><strong>' + esc(value) + '</strong><span>' + esc(label) + '</span></div>').join("");
+      $("securityEventsList").innerHTML = security.length ? security.map(e => {
+        const risk = e.vpn_proxy_status || "not_checked";
+        const pill = risk === "high_risk" ? "pill-warning" : (risk === "review" ? "pill-warning" : "pill-neutral");
+        return '<div class="log-row"><div class="log-title">' + esc(e.event_type) +
+          ' <span class="status-pill ' + pill + '">' + esc(risk.replace("_", " ")) + '</span></div>' +
+          '<div class="log-meta">User: ' + esc(e.user_id || "Unknown") + ' · IP: ' + esc(e.observed_ip || "Unavailable") +
+          ' · Country: ' + esc(e.country_code || "Unknown") + ' · ' + esc(fmt(e.created_at)) + '</div>' +
+          '<div class="log-meta">Source: ' + esc(e.ip_source || "unknown") + ' · ' + esc(e.user_agent || "No user agent recorded") + '</div></div>';
+      }).join("") : '<div class="empty-state">No security events have been recorded yet.</div>';
+      $("auditLogsList").innerHTML = audit.length ? audit.map(e =>
+        '<div class="log-row"><div class="log-title">' + esc(e.action) + '</div>' +
+        '<div class="log-meta">Admin: ' + esc(e.admin_user_id || "System") + ' · Target: ' + esc(e.target_user_id || "—") +
+        ' · ' + esc(fmt(e.created_at)) + '</div><div class="log-meta">' + esc(JSON.stringify(e.details || {})) + '</div></div>'
+      ).join("") : '<div class="empty-state">No administrator audit entries yet.</div>';
+    }
+
+    function renderNotificationWorkspace(data) {
+      const items = data.user_notifications || [];
+      const unread = items.filter(n => !n.read_at).length;
+      $("notificationMetrics").innerHTML = [
+        ["Recent notifications", items.length],
+        ["Unread at query time", unread],
+      ].map(([label, value]) => '<div class="workspace-metric"><strong>' + esc(value) + '</strong><span>' + esc(label) + '</span></div>').join("");
+      $("notificationsList").innerHTML = items.length ? items.map(n =>
+        '<div class="log-row"><div class="log-title">' + esc(n.title) +
+        ' <span class="status-pill ' + (n.read_at ? "pill-neutral" : "pill-success") + '">' + (n.read_at ? "Read" : "Unread") + '</span></div>' +
+        '<div>' + esc(n.body) + '</div><div class="log-meta">Type: ' + esc(n.notification_type) +
+        ' · User: ' + esc(n.user_id) + ' · ' + esc(fmt(n.created_at)) + '</div></div>'
+      ).join("") : '<div class="empty-state">No in-app notifications have been issued yet.</div>';
+    }
+
+    function renderAdministrators(data) {
+      const admins = data.administrators || [];
+      $("administratorsList").innerHTML = admins.length ? admins.map(a =>
+        '<div class="log-row"><div class="log-title">' + esc(a.email || a.user_id) +
+        (a.current_admin ? ' <span class="status-pill pill-success">Current session</span>' : '') + '</div>' +
+        '<div class="log-meta">Admin user ID: ' + esc(a.user_id) + ' · Added: ' + esc(fmt(a.created_at)) +
+        ' · Last sign-in: ' + esc(fmt(a.last_sign_in_at) || "Not available") + '</div></div>'
+      ).join("") : '<div class="empty-state">No administrator memberships found.</div>';
+    }
+
+    async function loadWorkspaceData() {
+      const data = await api({ action: "admin_workspace_data" });
+      renderSecurityWorkspace(data);
+      renderNotificationWorkspace(data);
+      renderAdministrators(data);
+    }
+    $("workspaceRefreshBtn")?.addEventListener("click", (e) => run(e.currentTarget, loadWorkspaceData));
+
     async function loadDashboard() {
       try {
         const data = await api({ action: "dashboard_overview" });
@@ -557,7 +618,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         renderDeletions(data.deletion_requests || []);
         renderFees(data.fee_config || []);
         renderProviders(data.providers || []);
-        renderFinance(data.finance || {});
+        renderFinance(data.finance || {});\n        try { await loadWorkspaceData(); } catch (workspaceError) {\n          ["securityEventsList", "auditLogsList", "notificationsList", "administratorsList"].forEach(id => { $(id).textContent = workspaceError.message; });\n        }
       } catch (e) {
         showStatus(e.message, true);
         setListError("Could not load data. Try Refresh.");
