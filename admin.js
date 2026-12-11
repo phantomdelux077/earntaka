@@ -556,7 +556,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           signature_param:$("providerSignatureParamInput").value.trim(),
           public_note:$("providerNoteInput").value.trim(),
           integration_config:{publisher_id:$("providerPublisherInput").value.trim(),api_base_url:$("providerApiBaseInput").value.trim(),offerwall_url_template:$("providerOfferwallUrlInput").value.trim(),signature_algorithm:$("providerSignatureAlgorithmInput").value,signature_header:$("providerSignatureHeaderInput").value.trim(),success_value:$("providerSuccessValueInput").value.trim(),reversal_value:$("providerReversalValueInput").value.trim(),minimum_reward:Number($("providerMinRewardInput").value),maximum_reward:Number($("providerMaxRewardInput").value),allowed_ips:$("providerAllowedIpsInput").value.split(",").map(v=>v.trim()).filter(Boolean)},
-          credentials:[$("providerApiKeyInput").value,$("providerApiSecretInput").value,$("providerSecretInput").value].some(Boolean) ? {api_key:$("providerApiKeyInput").value,api_secret:$("providerApiSecretInput").value,postback_secret:$("providerSecretInput").value} : undefined
+          credentials:Object.fromEntries([["api_key",$("providerApiKeyInput").value],["api_secret",$("providerApiSecretInput").value],["postback_secret",$("providerSecretInput").value]].filter(([,v])=>v))
         };
         await api(payload); resetProviderForm();
         showStatus(original ? "Provider configuration saved." : "Provider added. It remains disabled until integration testing is complete.");
