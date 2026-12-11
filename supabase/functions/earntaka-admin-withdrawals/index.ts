@@ -114,9 +114,18 @@ Deno.serve(async (req) => {
         .eq("user_id", withdrawal.user_id).order("created_at", { ascending: false }).limit(50),
     ]);
     if ([eventsR, ledgerR, securityR].some(r => r.error)) return jsonResponse({ error: "Withdrawal review details could not be loaded" }, 503);
+    const observedIps = [...new Set((securityR.data || []).map(row => row.observed_ip).filter(Boolean))];
+    let sharedIpOtherAccounts = 0;
+    if (observedIps.length) {
+      const { data: sharedRows, error: sharedError } = await adminClient.from("security_events")
+        .select("user_id").in("observed_ip", observedIps).not("user_id", "is", null).limit(500);
+      if (!sharedError) sharedIpOtherAccounts = new Set((sharedRows || [])
+        .map(row => row.user_id).filter(id => id && id !== withdrawal.user_id)).size;
+    }
     return jsonResponse({
       withdrawal: { id: withdrawal.id, user_id: withdrawal.user_id, coins: withdrawal.coins, method: withdrawal.method, destination, fee_coins: withdrawal.fee_coins, net_coins: withdrawal.net_coins, status: withdrawal.status, created_at: withdrawal.created_at },
       offer_events: eventsR.data || [], ledger_entries: ledgerR.data || [], security_events: securityR.data || [],
+      shared_ip_other_accounts: sharedIpOtherAccounts,
     });
   }
 
