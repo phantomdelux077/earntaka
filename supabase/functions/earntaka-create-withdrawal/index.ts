@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
   }
   if (method !== "LTC") return jsonResponse({ error: "Only Litecoin (LTC) withdrawals are supported" }, 400);
   if (!isLitecoinMainnetAddress(destination)) {
-    return jsonResponse({ error: "Enter a valid Litecoin mainnet wallet address (LTC1, L or M format)" }, 400);
+    return jsonResponse({ error: "Enter a recognized Litecoin mainnet address format (LTC1, L or M)" }, 400);
   }
 
   let encryptedDestination: string;
