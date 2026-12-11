@@ -181,7 +181,21 @@
       .user-row { grid-template-columns:1fr; gap:5px; }
     }
 
-  </style>
+
+    .workspace-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .workspace-metric { border:1px solid #e5eaf1; border-radius:12px; padding:13px; background:#f8fafc; }
+    .workspace-metric strong { display:block; font-size:1.25rem; color:#142033; }
+    .workspace-metric span { color:#64748b; font-size:.78rem; }
+    .log-row { padding:12px 0; border-bottom:1px solid #edf1f6; overflow-wrap:anywhere; }
+    .log-row:last-child { border-bottom:0; }
+    .log-title { font-weight:750; color:#142033; }
+    .log-meta { color:#64748b; font-size:.78rem; margin-top:3px; }
+    .pill-warning { color:#92400e; background:#fffbeb; border:1px solid #fde68a; }
+    .pill-success { color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; }
+    .pill-neutral { color:#475569; background:#f1f5f9; border:1px solid #e2e8f0; }
+    .admin-banner { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; border-radius:12px; padding:12px 14px; font-size:.84rem; margin:12px 0; }
+    @media(max-width:680px) { .workspace-grid { grid-template-columns:1fr; } }
+\n  </style>
 </head>
 <body>
   <div class="wrap">
@@ -237,6 +251,9 @@
         <button class="tab-btn" data-tab="t-fees" type="button" role="tab" aria-selected="false">Withdrawal fees</button>
         <button class="tab-btn" data-tab="t-providers" type="button" role="tab" aria-selected="false">Providers</button>
         <button class="tab-btn" data-tab="t-finance" type="button" role="tab" aria-selected="false">Finance &amp; Funds</button>
+        <button class="tab-btn" data-tab="t-security" type="button" role="tab" aria-selected="false">Security &amp; Audit</button>
+        <button class="tab-btn" data-tab="t-notifications" type="button" role="tab" aria-selected="false">Notifications</button>
+        <button class="tab-btn" data-tab="t-team" type="button" role="tab" aria-selected="false">Team &amp; Access</button>
       </div>
 
       <div id="t-overview" class="card tab-panel"><div class="section-heading"><div><h2>Platform snapshot</h2><p>Current totals returned by the secure admin service.</p></div></div><p class="muted-box">Use the workspace navigation to review users, payouts, verified offer activity, support requests and payment settings.</p></div>
@@ -296,6 +313,22 @@
           </form>
         </div>
         <div class="item"><strong>Financial history</strong><p class="meta">Recent revenue accruals, provider receipts and user LTC payouts.</p><div id="financeHistory" class="meta">Loading…</div></div>
+      </div>
+      <div id="t-security" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Security &amp; audit center</h2><p>Review recorded security signals and administrator actions. Signals are indicators, not proof of abuse.</p></div><button id="workspaceRefreshBtn" class="btn-dark btn-sm" type="button">Refresh records</button></div>
+        <div id="securityMetrics" class="workspace-grid"></div>
+        <div class="item"><strong>Recent security events</strong><div id="securityEventsList" class="meta">Loading…</div></div>
+        <div class="item"><strong>Administrator audit trail</strong><div id="auditLogsList" class="meta">Loading…</div></div>
+      </div>
+      <div id="t-notifications" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Notification activity</h2><p>Recent in-app notifications issued to EarnTaka members. This is a review feed, not an email delivery console.</p></div></div>
+        <div id="notificationMetrics" class="workspace-grid"></div>
+        <div id="notificationsList" class="meta">Loading…</div>
+      </div>
+      <div id="t-team" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Team &amp; administrator access</h2><p>Current administrator membership verified by the server.</p></div></div>
+        <div class="admin-banner">Access is currently membership-based: anyone listed below has administrator access. Granular roles, invitations and permission editing are not enabled in this database yet.</div>
+        <div id="administratorsList" class="meta">Loading…</div>
       </div>
     </div>
   </div>

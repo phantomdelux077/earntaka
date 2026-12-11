@@ -112,6 +112,43 @@ Deno.serve(async (req) => {
 
   const action = typeof body.action === "string" ? body.action.trim() : "";
 
+  if (action === "admin_workspace_data") {
+    const [auditR, securityR, notificationsR, adminsR] = await Promise.all([
+      adminClient.from("audit_logs")
+        .select("id, admin_user_id, action, target_user_id, details, created_at")
+        .order("created_at", { ascending: false }).limit(100),
+      adminClient.from("security_events")
+        .select("id, user_id, event_type, observed_ip, ip_source, country_code, user_agent, vpn_proxy_status, created_at")
+        .order("created_at", { ascending: false }).limit(100),
+      adminClient.from("user_notifications")
+        .select("id, user_id, notification_type, title, body, read_at, created_at")
+        .order("created_at", { ascending: false }).limit(100),
+      adminClient.from("admin_users").select("user_id, created_at").order("created_at", { ascending: true }),
+    ]);
+    const failed = [auditR, securityR, notificationsR, adminsR].find(r => r.error);
+    if (failed) {
+      console.error("Admin workspace data query failed", failed.error?.message);
+      return respond({ error: "Security, audit and team data could not be loaded" }, 503);
+    }
+    const admins = await Promise.all((adminsR.data || []).map(async row => {
+      const { data } = await adminClient.auth.admin.getUserById(row.user_id);
+      return {
+        user_id: row.user_id,
+        email: data?.user?.email || null,
+        created_at: row.created_at,
+        last_sign_in_at: data?.user?.last_sign_in_at || null,
+        current_admin: row.user_id === user.id,
+      };
+    }));
+    return respond({
+      audit_logs: auditR.data || [],
+      security_events: securityR.data || [],
+      user_notifications: notificationsR.data || [],
+      administrators: admins,
+      current_admin_user_id: user.id,
+    });
+  }
+
   if (action === "withdrawal_details") {
     const withdrawalId = typeof body.withdrawal_id === "string" ? body.withdrawal_id.trim() : "";
     if (!UUID_RE.test(withdrawalId)) return respond({ error: "Invalid withdrawal_id" }, 400);
