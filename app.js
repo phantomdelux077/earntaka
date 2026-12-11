@@ -36,7 +36,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       authMode: "login",
       lastLedgerKey: null,
       withdrawKey: null,
-      securityEventRecorded: false, notificationsChannel: null,
+      securityEventRecorded: false,
       liveActivityLoaded: false,
       notificationsChannel: null,
     };
