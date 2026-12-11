@@ -347,7 +347,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
       Object.assign(state, {
         balance: 0, ledger: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
-        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,\n        offerwalls: [], offerwallError: null,
+        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
+        offerwalls: [], offerwallError: null,
       });
     }
 
@@ -641,6 +642,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     function renderAll() {
+      renderOfferwalls();
       renderBalance();
       renderProfile();
       renderLedger();
