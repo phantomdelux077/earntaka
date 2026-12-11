@@ -1,4 +1,4 @@
-name: EarnTaka validation
+name: EarnTaka validation # static checks
 
 on:
   pull_request:
