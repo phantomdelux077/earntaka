@@ -46,7 +46,7 @@ function parsePayload(raw: string, contentType: string): Record<string, unknown>
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("JSON body must be an object");
     return value as Record<string, unknown>;
   }
-  if (contentType.includes("application/x-www-form-urlencoded") || contentType.includes("multipart/form-data")) {
+  if (contentType.includes("application/x-www-form-urlencoded")) {
     const params = new URLSearchParams(raw);
     const result: Record<string, unknown> = {};
     for (const [key, value] of params.entries()) {
@@ -161,9 +161,7 @@ Deno.serve(async (req) => {
   }
 
   const signatureHeader = typeof cfg.signature_header === "string" ? cfg.signature_header.trim() : "";
-  const headerSignature = signatureHeader ? req.headers.get(signatureHeader) : null;
-  const bodySignature = getValue(payload, config.signature_param);
-  const suppliedSignature = headerSignature || (typeof bodySignature === "string" ? bodySignature : "");
+  const suppliedSignature = signatureHeader ? req.headers.get(signatureHeader) || "" : "";
   if (!suppliedSignature || !await verifyHmac(raw, signingSecret, suppliedSignature)) {
     return json({ error: "Invalid callback signature" }, 401);
   }
