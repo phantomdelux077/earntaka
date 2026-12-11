@@ -1,18 +1,30 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGIN = "https://earntaka.pages.dev";
+const PRODUCTION_ORIGIN = "https://earntaka.pages.dev";
 const corsHeaders = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
   "Cache-Control": "no-store",
 };
 
-function jsonResponse(body: unknown, status = 200) {
+function getAllowedOrigin(origin: string | null): string | null {
+  if (!origin) return null;
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== "https:" || url.port) return null;
+    if (url.hostname === "earntaka.pages.dev" ||
+        (url.hostname.endsWith(".earntaka.pages.dev") && url.hostname.length > ".earntaka.pages.dev".length)) {
+      return origin;
+    }
+  } catch { /* Invalid Origin header. */ }
+  return null;
+}
+
+function jsonResponse(body: unknown, status = 200, origin = PRODUCTION_ORIGIN) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin, "Content-Type": "application/json" },
   });
 }
 function fromBase64(b64: string): Uint8Array<ArrayBuffer> {
@@ -59,13 +71,17 @@ function validObservedIp(value: string): boolean {
 
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
-  if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
-
   const origin = req.headers.get("Origin");
-  if (origin && origin !== ALLOWED_ORIGIN) return jsonResponse({ error: "Origin not allowed" }, 403);
+  const allowedOrigin = getAllowedOrigin(origin);
+  const respond = (body: unknown, status = 200) => respond(body, status, allowedOrigin || PRODUCTION_ORIGIN);
+  if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigin) return new Response(null, { status: 403 });
+    return new Response(null, { status: 204, headers: { ...corsHeaders, "Access-Control-Allow-Origin": allowedOrigin || PRODUCTION_ORIGIN } });
+  }
+  if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+  if (origin && !allowedOrigin) return respond({ error: "Origin not allowed" }, 403);
   const contentLength = Number(req.headers.get("Content-Length") || 0);
-  if (contentLength > 8192) return jsonResponse({ error: "Request too large" }, 413);
+  if (contentLength > 8192) return respond({ error: "Request too large" }, 413);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -73,28 +89,28 @@ Deno.serve(async (req) => {
   const encryptionKey = Deno.env.get("EARNTAKA_ENCRYPTION_KEY");
   if (!supabaseUrl || !anonKey || !serviceKey || !encryptionKey) {
     console.error("Withdrawal function configuration missing");
-    return jsonResponse({ error: "Server configuration error" }, 500);
+    return respond({ error: "Server configuration error" }, 500);
   }
 
   const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) return jsonResponse({ error: "Unauthorized" }, 401);
+  if (!authHeader?.startsWith("Bearer ")) return respond({ error: "Unauthorized" }, 401);
   const userClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: authData, error: authError } = await userClient.auth.getUser();
   const user = authData?.user;
-  if (authError || !user) return jsonResponse({ error: "Unauthorized" }, 401);
+  if (authError || !user) return respond({ error: "Unauthorized" }, 401);
 
   let body: Record<string, unknown>;
   try {
     const parsed = await req.json();
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return jsonResponse({ error: "Invalid request body" }, 400);
+      return respond({ error: "Invalid request body" }, 400);
     }
     body = parsed as Record<string, unknown>;
   } catch {
-    return jsonResponse({ error: "Invalid JSON body" }, 400);
+    return respond({ error: "Invalid JSON body" }, 400);
   }
 
   const requestKey = typeof body.request_key === "string" ? body.request_key.trim() : "";
@@ -102,13 +118,13 @@ Deno.serve(async (req) => {
   const method = typeof body.method === "string" ? body.method.trim() : "";
   const destination = typeof body.destination === "string" ? body.destination.trim() : "";
 
-  if (!UUID_RE.test(requestKey)) return jsonResponse({ error: "Invalid request key" }, 400);
+  if (!UUID_RE.test(requestKey)) return respond({ error: "Invalid request key" }, 400);
   if (typeof coins !== "number" || !Number.isSafeInteger(coins) || coins < 50 || coins > 1000000000) {
-    return jsonResponse({ error: "Withdrawal amount must be a whole number of at least 50 coins" }, 400);
+    return respond({ error: "Withdrawal amount must be a whole number of at least 50 coins" }, 400);
   }
-  if (method !== "LTC") return jsonResponse({ error: "Only Litecoin (LTC) withdrawals are supported" }, 400);
+  if (method !== "LTC") return respond({ error: "Only Litecoin (LTC) withdrawals are supported" }, 400);
   if (!isLitecoinMainnetAddress(destination)) {
-    return jsonResponse({ error: "Enter a recognized Litecoin mainnet address format (LTC1, L or M)" }, 400);
+    return respond({ error: "Enter a recognized Litecoin mainnet address format (LTC1, L or M)" }, 400);
   }
 
   let encryptedDestination: string;
@@ -116,7 +132,7 @@ Deno.serve(async (req) => {
     encryptedDestination = await encryptDestination(destination, encryptionKey);
   } catch (error) {
     console.error("Destination encryption failed");
-    return jsonResponse({ error: "Unable to securely process withdrawal destination" }, 500);
+    return respond({ error: "Unable to securely process withdrawal destination" }, 500);
   }
 
   const adminClient = createClient(supabaseUrl, serviceKey, {
@@ -133,12 +149,12 @@ Deno.serve(async (req) => {
   if (error) {
     console.error("Withdrawal RPC rejected request", error.code, error.message);
     const msg = error.message || "";
-    if (/Insufficient coin balance/i.test(msg)) return jsonResponse({ error: "Insufficient coin balance" }, 409);
-    if (/currently available/i.test(msg)) return jsonResponse({ error: "This withdrawal method is currently unavailable" }, 409);
-    if (/exceed the fee/i.test(msg)) return jsonResponse({ error: "Withdrawal amount must exceed the current fee" }, 400);
-    if (/Request key conflict/i.test(msg)) return jsonResponse({ error: "Request key conflict; retry with a new request" }, 409);
-    if (/Not authorized/i.test(msg)) return jsonResponse({ error: "Server authorization error" }, 500);
-    return jsonResponse({ error: "Withdrawal could not be created. Please try again." }, 400);
+    if (/Insufficient coin balance/i.test(msg)) return respond({ error: "Insufficient coin balance" }, 409);
+    if (/currently available/i.test(msg)) return respond({ error: "This withdrawal method is currently unavailable" }, 409);
+    if (/exceed the fee/i.test(msg)) return respond({ error: "Withdrawal amount must exceed the current fee" }, 400);
+    if (/Request key conflict/i.test(msg)) return respond({ error: "Request key conflict; retry with a new request" }, 409);
+    if (/Not authorized/i.test(msg)) return respond({ error: "Server authorization error" }, 500);
+    return respond({ error: "Withdrawal could not be created. Please try again." }, 400);
   }
   const ipCandidates: Array<[string, string | null]> = [
     ["cf-connecting-ip", req.headers.get("cf-connecting-ip")],
@@ -157,5 +173,5 @@ Deno.serve(async (req) => {
     vpn_proxy_status: "not_checked",
   });
   if (securityLogError) console.error("Withdrawal security metadata could not be recorded", securityLogError.message);
-  return jsonResponse(data, 200);
+  return respond(data, 200);
 });
