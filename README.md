@@ -37,7 +37,8 @@ Deployment identifiers:
 
 Worker secret names (configure with Cloudflare Worker secret management, never in browser variables):
 - `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (secret)
+- `SUPABASE_PUBLISHABLE_KEY` (configure as a Worker variable or secret; never commit a live value)
 - Provider-specific signing secrets, only when the provider integration is configured.
 
 Never commit service-role keys, payment/offerwall API keys, webhook signing secrets, or real credentials.
