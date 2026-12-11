@@ -26,4 +26,5 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run admin:typecheck
+      - run: npm run worker:typecheck
       - run: npm run admin:build
