@@ -5,7 +5,6 @@ compatibility_date = "2025-09-27"
 [vars]
 APP_ENV = "production"
 SUPABASE_URL = "https://mfzdowwfbrwbnrliprsx.supabase.co"
-SUPABASE_PUBLISHABLE_KEY = "configure_publishable_key_in_cloudflare_vars"
 
 # Add secrets with: npx wrangler secret put SECRET_NAME
 # Never commit provider keys, signing secrets, or Supabase service-role keys.
