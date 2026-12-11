@@ -298,7 +298,7 @@
     <label for="providerWebsiteInput">Provider website</label><input id="providerWebsiteInput" type="url" maxlength="300" placeholder="https://provider.example" />
     <label for="providerIntegrationInput">Integration type</label><select id="providerIntegrationInput"><option value="postback">Server-to-server postback</option><option value="manual">Manual / external tracking</option><option value="api">Provider API (adapter required)</option></select>
     <div class="workspace-grid">
-      <div><label for="providerCurrencyInput">Reward currency</label><input id="providerCurrencyInput" maxlength="12" value="USD" /></div>
+      <div><label for="providerCurrencyInput">Reward currency (USD only)</label><input id="providerCurrencyInput" maxlength="12" value="USD" readonly /></div>
       <div><label for="providerRateInput">Coins per 1 currency unit</label><input id="providerRateInput" type="number" min="0.0001" max="99.9999" step="0.0001" value="80" required /></div>
     </div>
     <label for="providerUserParamInput">Callback user ID parameter</label><input id="providerUserParamInput" maxlength="80" value="user_id" />
