@@ -22,32 +22,28 @@ export default function App() {
     if (!supabase) { setStage("config"); return; }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setStage("signed_out"); return; }
-    const { data: member, error: memberError } = await supabase
-      .from("admin_users").select("role").eq("user_id", session.user.id).maybeSingle();
-    if (memberError || !member) {
-      await supabase.auth.signOut();
-      setMessage("This account is not authorized for the EarnTaka admin workspace.");
-      setStage("denied");
-      return;
-    }
+    const { data: membership, error: membershipError } = await supabase.functions.invoke("earntaka-admin-withdrawals", {
+      body: { action: "admin_session_info" },
+    });
+    const memberRole = membership?.current_admin_role;
     const allowed = ["owner", "finance_manager", "support_agent", "moderator"];
-    if (!allowed.includes(member.role)) {
+    if (membershipError || !allowed.includes(memberRole)) {
       await supabase.auth.signOut();
-      setMessage("The administrator role is not recognized.");
+      setMessage(membershipError?.message || "This account is not authorized for the EarnTaka admin workspace.");
       setStage("denied");
       return;
     }
-    setRole(member.role as Role);
+    setRole(memberRole as Role);
     const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aalError) throw aalError;
     const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
     if (factorsError) throw factorsError;
     const verified = factors.totp.find((factor) => factor.status === "verified");
     if (!verified) {
-      if (factors.totp.some((factor) => factor.status === "unverified")) {
-        setMessage("An unfinished authenticator setup exists. Contact the system owner to reset the pending factor before continuing.");
-        setStage("denied");
-        return;
+      const pending = factors.totp.find((factor) => factor.status === "unverified");
+      if (pending) {
+        const removed = await supabase.auth.mfa.unenroll({ factorId: pending.id });
+        if (removed.error) throw removed.error;
       }
       const enrolled = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "EarnTaka Admin" });
       if (enrolled.error) throw enrolled.error;
@@ -116,6 +112,8 @@ export default function App() {
     setRole(null); setStage("signed_out"); setMessage("");
   }
 
+  if (stage === "ready" && role) return <Dashboard role={role} onSignOut={signOut} />;
+
   return (
     <main className="min-h-screen grid place-items-center px-5 py-10">
       <section className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0E1424] p-7 shadow-2xl sm:p-9">
@@ -151,7 +149,6 @@ export default function App() {
             <button disabled={busy || code.trim().length < 6} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Verifying…" : "Verify access"}</button>
           </form>
         </>}
-        {stage === "ready" && role && <Dashboard role={role} onSignOut={signOut} />}
         {stage === "denied" && <Notice title="Access blocked">{message || "Administrator access could not be verified."}<button onClick={signOut} className="mt-4 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
         {message && stage !== "denied" && <p role="alert" className="mt-4 rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{message}</p>}
         <p className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-500">Protected by Supabase Auth, administrator membership and TOTP MFA. This application does not contain provider secrets or service-role credentials.</p>
