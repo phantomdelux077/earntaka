@@ -64,7 +64,7 @@ function validObservedIp(value: string): boolean {
   if (ip.length > 64) return false;
   if (ip.includes(".")) {
     const parts = ip.split(".");
-    return parts.length === 4 && parts.every(part => /^\\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255);
+    return parts.length === 4 && parts.every(part => /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255);
   }
   return ip.includes(":") && /^[0-9a-fA-F:]+$/.test(ip) && ip.split(":").length <= 8;
 }
