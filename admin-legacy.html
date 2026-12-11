@@ -308,7 +308,7 @@
     <label for="providerSignatureParamInput">Signature parameter/header (if used)</label><input id="providerSignatureParamInput" maxlength="80" value="signature" />
     <label for="providerPublisherInput">Publisher / app ID</label><input id="providerPublisherInput" maxlength="160" placeholder="Your publisher or app identifier" />
     <label for="providerApiBaseInput">Provider API base URL</label><input id="providerApiBaseInput" type="url" maxlength="300" placeholder="https://api.provider.example" />
-    <label for="providerOfferwallUrlInput">Offerwall / iframe URL template</label><input id="providerOfferwallUrlInput" type="url" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
+    <label for="providerOfferwallUrlInput">Offerwall / iframe URL template</label><input id="providerOfferwallUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
     <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256</option><option value="sha256">SHA-256</option><option value="none">No signature (not recommended)</option><option value="provider_custom">Provider-specific adapter</option></select>
     <label for="providerSignatureHeaderInput">Signature HTTP header (optional)</label><input id="providerSignatureHeaderInput" maxlength="80" placeholder="X-Provider-Signature" />
     <div class="workspace-grid">
