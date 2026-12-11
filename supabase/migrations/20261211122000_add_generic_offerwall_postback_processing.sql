@@ -30,9 +30,10 @@ begin
     select 1 from public.provider_settings ps
     where ps.provider = p_provider and ps.enabled = true
       and ps.integration_type = 'postback'
+      and ps.currency = 'USD'
       and ps.integration_config->>'adapter_ready' = 'true'
   ) then
-    raise exception 'Provider is not enabled for verified postbacks';
+    raise exception 'Provider is not enabled for verified USD postbacks';
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(
@@ -45,8 +46,9 @@ begin
   for update;
 
   if p_event_type = 'credit' then
-    if p_user_id is null or p_coins is null or p_coins <= 0 or p_coins > 1000000000 then
-      raise exception 'Invalid reward details';
+    if p_user_id is null or p_coins is null or p_coins <= 0 or p_coins > 1000000000
+       or p_payout_cents is null or p_payout_cents <= 0 then
+      raise exception 'Invalid reward or USD payout details';
     end if;
     if found then
       return pg_catalog.jsonb_build_object('success', false, 'reason', 'duplicate_transaction');
@@ -65,6 +67,15 @@ begin
       p_user_id, p_coins, 'provider_reward',
       p_provider || ':' || p_transaction_id,
       'Verified offerwall reward'
+    );
+
+    insert into public.finance_transactions (
+      provider, transaction_type, amount_cents, currency,
+      provider_reference, reference_id, notes
+    ) values (
+      p_provider, 'provider_accrual', p_payout_cents, 'USD',
+      p_transaction_id, p_provider || ':' || p_transaction_id,
+      'Automatically recorded from a verified offerwall postback'
     );
 
     insert into public.offerwall_postbacks (
@@ -99,6 +110,11 @@ begin
     return pg_catalog.jsonb_build_object('success', false, 'reason', 'transaction_not_reversible');
   end if;
 
+  select * into v_postback
+  from public.offerwall_postbacks
+  where provider = p_provider and provider_transaction_id = p_transaction_id
+  for update;
+
   insert into public.ledger (
     user_id, coins, entry_type, reference_id, description
   ) values (
@@ -106,6 +122,17 @@ begin
     p_provider || ':' || p_transaction_id || ':reversal',
     'Offerwall reward reversed by provider'
   );
+
+  if v_postback.payout_cents is not null and v_postback.payout_cents > 0 then
+    insert into public.finance_transactions (
+      provider, transaction_type, amount_cents, currency,
+      provider_reference, reference_id, notes
+    ) values (
+      p_provider, 'provider_reversal', v_postback.payout_cents, 'USD',
+      p_transaction_id, p_provider || ':' || p_transaction_id || ':reversal',
+      'Provider revenue reversed with an offerwall chargeback'
+    );
+  end if;
 
   update public.provider_events
   set status = 'reversed',
