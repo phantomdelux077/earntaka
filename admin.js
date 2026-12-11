@@ -461,7 +461,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
             <div><strong>${esc(f.method)}</strong> — fee ${num(f.fee_coins)} coins (${f.enabled ? "ENABLED" : "DISABLED"})</div>
             <div class="row-actions" style="margin-top:0;">
               <button class="btn-dark btn-sm edit-fee-btn" type="button">Edit fee</button>
-              <button class="btn-blue btn-sm toggle-fee-btn" type="button">${f.enabled ? "Disable" : "Enable"}</button>
+              <span class="meta-pill">Only user payout method</span>
             </div>
           </div>`;
         el.querySelector(".edit-fee-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
