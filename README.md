@@ -19,7 +19,7 @@ Requirements: Node.js 22+, npm, and (for database work) Supabase CLI.
 2. Fill in the Supabase project URL and publishable key only.
 3. Run `npm install`.
 4. Run `npm run admin:dev`.
-5. Run `npm run admin:typecheck` and `npm run admin:build`.
+5. Run `npm run admin:typecheck`, `npm run worker:typecheck` and `npm run build:pages`.
 
 The admin app uses the `/admin/` base path. The existing static user website and static admin are preserved during this staged migration.
 
@@ -56,7 +56,8 @@ Never commit service-role keys, payment/offerwall API keys, webhook signing secr
 ## Deployment
 
 - GitHub Actions runs admin TypeScript validation and production build on pushes and pull requests to `main`.
-- Cloudflare Pages currently has Git-based automatic deployments. Its production build/output configuration must be deliberately updated to combine the existing static site with the new admin build before switching production traffic.
+- Configure Cloudflare Pages build command as `npm run build:pages` and output directory as `dist`. The build copies the existing static website into `dist/` and places the React admin at `dist/admin/`; this preserves `/`, `/admin.html` and the new `/admin/` app.
+- Keep the existing Pages production deployment unchanged until a successful preview deployment has been checked. Git-based automatic deployments then publish pushes to `main` and generate PR previews.
 - Deploy the Worker separately with Wrangler only after its routes, secrets and security tests are configured.
 - Preview deployments must not use production secrets or permit real payout operations.
 
