@@ -398,7 +398,10 @@
       <div class="sec-card">
         <div class="sec-head">
           <div class="sec-title">🔔 Notifications</div>
-          <button class="btn btn-dark btn-sm" data-view="view-earn" type="button">Back</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button id="markAllNotificationsReadBtn" class="btn btn-dark btn-sm" type="button">Mark all as read</button>
+            <button class="btn btn-dark btn-sm" data-view="view-earn" type="button">Back</button>
+          </div>
         </div>
         <div id="notificationsList" class="sec-sub">Sign in to view payment updates, rejection reasons, and reward alerts.</div>
       </div>
