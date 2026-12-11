@@ -27,6 +27,14 @@ jobs:
           node --check app.js
           node --check admin.js
 
+      - name: Install workspace dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check and build the new web frontend
+        run: |
+          npm run web:typecheck
+          npm run web:build
+
       - name: Set up Deno
         uses: denoland/setup-deno@v1
         with:

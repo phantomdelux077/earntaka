@@ -474,7 +474,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       $("providerOriginalId").value = "";
       $("providerIdInput").disabled = false;
       $("providerFormTitle").textContent = "Add an offerwall provider";
-      $("providerRateInput").value = "100";
+      $("providerRateInput").value = "80";
       $("providerCurrencyInput").value = "USD";
       $("providerUserParamInput").value = "user_id";
       $("providerTransactionParamInput").value = "transaction_id";
@@ -512,7 +512,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         details.innerHTML = '<strong>' + esc(p.display_name) + '</strong> · ' +
           (p.enabled ? '<span class="status-pill">ENABLED</span>' : '<span class="status-pill unverified">DISABLED</span>') +
           '<div class="meta">ID: ' + esc(p.provider) + ' · ' + esc(p.integration_type || "postback") +
-          ' · ' + esc(p.currency || "USD") + ' · ' + esc(p.coins_per_unit || 100) + ' coins/unit</div>' +
+          ' · ' + esc(p.currency || "USD") + ' · ' + esc(p.coins_per_unit ?? 80) + ' coins/unit</div>' +
           '<div class="meta">Website: ' + esc(p.website_url || "Not set") + '</div>' +
           '<div class="meta">Callback: ' + esc(p.postback_url || "Generated after deployment") + '</div>' +
           '<div class="meta">Credentials: ' + (p.has_credentials ? "Saved securely" : "Not configured") +
@@ -528,7 +528,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
           $("providerWebsiteInput").value = p.website_url || "";
           $("providerIntegrationInput").value = p.integration_type || "postback";
           $("providerCurrencyInput").value = p.currency || "USD";
-          $("providerRateInput").value = String(p.coins_per_unit || 100);
+          $("providerRateInput").value = String(p.coins_per_unit ?? 80);
           $("providerUserParamInput").value = p.user_id_param || "user_id";
           $("providerTransactionParamInput").value = p.transaction_id_param || "transaction_id";
           $("providerAmountParamInput").value = p.amount_param || "amount";
@@ -644,7 +644,9 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         ["Available cleared funds", usd(finance.available_funds_cents)],
         ["Reserved for approved withdrawals", usd(finance.reserved_withdrawal_funds_cents)],
         ["User payable balance", usd(finance.user_payable_cents)],
-        ["Surplus before operating costs", usd(finance.business_revenue_cents)],
+        ["Gross margin before operating costs", usd(finance.gross_margin_cents)],
+        ["Gross margin percentage", finance.gross_margin_percent == null ? "—" : Number(finance.gross_margin_percent).toFixed(2) + "%"],
+        ["Cash surplus after user liabilities", usd(finance.business_revenue_cents)],
         ["Unverified provider receipts", usd(finance.unverified_provider_payments_cents)],
         ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)]
       ];
