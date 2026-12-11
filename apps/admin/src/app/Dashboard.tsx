@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, CalendarDays,
-  ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign, ClipboardList,
-  CreditCard, Download, Ellipsis, FileSearch, Gauge, LayoutDashboard, LifeBuoy,
+  Activity, AlertTriangle, ArrowUpRight, Bell, CalendarDays,
+  ChevronDown, ChevronRight, CircleDollarSign, ClipboardList,
+  CreditCard, Download, FileSearch, Gauge, LayoutDashboard,
   LogOut, Menu, Search, Settings, ShieldAlert, ShieldCheck, Users, Wallet,
   X, Zap,
 } from "lucide-react";
@@ -50,7 +50,6 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.allowed.includes(role)) })).filter((group) => group.items.length);
-  const allNavItems = visibleGroups.flatMap((group) => group.items);
   const visibleWithdrawals = useMemo(() => dashboardPreview.withdrawals.filter((item) =>
     [item.id, item.user, item.method, item.status].join(" ").toLowerCase().includes(search.toLowerCase())
   ), [search]);
