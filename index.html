@@ -303,7 +303,6 @@
     <button class="rail-btn" data-view="view-cashout" title="Cashout" aria-label="Cashout">💳</button>
     <button class="rail-btn" data-view="view-rewards" title="Rewards" aria-label="Rewards">🏅</button>
     <button class="rail-btn" data-view="view-profile" title="Profile" aria-label="Profile">👤</button>
-    <button class="rail-btn" data-view="view-support" title="Support" aria-label="Support">🎧</button>
     <button class="rail-btn" data-view="view-menu" title="Policies &amp; Info" aria-label="Policies and info">☰</button>
   </aside>
 
@@ -334,11 +333,6 @@
 
     <!-- VIEW: EARN -->
     <div id="view-earn" class="tab-view">
-      <p class="strip-label">Your recent activity</p>
-      <div id="activityStrip" class="activity-strip">
-        <div class="live-pill">No activity yet. Completed offers and withdrawals appear here.</div>
-      </div>
-
       <div class="sec-card">
         <div class="sec-title" style="margin-bottom:10px;">🧭 How EarnTaka works</div>
         <ol class="steps">
@@ -471,8 +465,23 @@
           <div class="sec-sub">No activity yet.</div>
         </div>
 
+        <div class="sec-card" id="supportPanel">
+          <div class="sec-head"><div class="sec-title">🎧 Support &amp; Help</div></div>
+          <p class="sec-sub">Create a support ticket and track replies from the EarnTaka team. Email: <a href="#" data-support-email></a></p>
+          <div id="supportGate" class="notice">Sign in to submit or track in-app support tickets.</div>
+          <form id="ticketForm" class="hidden">
+            <label for="tSubject">Subject</label>
+            <input id="tSubject" type="text" minlength="3" maxlength="150" placeholder="Short summary" required />
+            <label for="tMessage">Message</label>
+            <textarea id="tMessage" minlength="10" maxlength="2000" placeholder="Describe your issue..." required></textarea>
+            <button id="ticketSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:12px;" type="submit">Submit Ticket</button>
+          </form>
+          <div id="ticketList" style="margin-top:12px;"></div>
+        </div>
+
         <div class="sec-card">
           <div class="sec-head"><div class="sec-title">⚙️ Account Actions</div></div>
+          <button class="btn btn-dark" style="width:100%;margin-bottom:12px;" type="button" data-view="view-profile" data-anchor="supportPanel">🎧 Contact Support</button>
           <button id="profileLogoutBtn" class="btn btn-dark" style="width:100%;margin-bottom:12px;" type="button">🚪 Log Out</button>
 
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
@@ -527,23 +536,6 @@
           <button id="refreshLedgerBtn" class="btn btn-dark btn-sm hidden" type="button">↻ Refresh</button>
         </div>
         <div id="ledgerList" class="sec-sub">Sign in to view your verified coin credits and ledger history.</div>
-      </div>
-    </div>
-
-    <!-- VIEW: SUPPORT -->
-    <div id="view-support" class="tab-view hidden">
-      <div class="sec-card">
-        <div class="sec-head"><div class="sec-title">🎧 Support Tickets</div></div>
-        <p class="sec-sub">Email support: <a href="#" data-support-email></a></p>
-        <div id="supportGate" class="notice">Sign in to submit or track in-app support tickets.</div>
-        <form id="ticketForm" class="hidden">
-          <label for="tSubject">Subject</label>
-          <input id="tSubject" type="text" minlength="3" maxlength="150" placeholder="Short summary" required />
-          <label for="tMessage">Message</label>
-          <textarea id="tMessage" minlength="10" maxlength="2000" placeholder="Describe your issue..." required></textarea>
-          <button id="ticketSubmitBtn" class="btn btn-blue" style="width:100%;margin-top:12px;" type="submit">Submit Ticket</button>
-        </form>
-        <div id="ticketList" style="margin-top:12px;"></div>
       </div>
     </div>
 
