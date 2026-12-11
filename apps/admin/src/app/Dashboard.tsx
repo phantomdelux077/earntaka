@@ -89,7 +89,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">EarnTaka Admin</p><p className="truncate text-[10px] text-slate-500">{roleLabel}</p></div>
           <button aria-label="Sign out" title="Sign out" onClick={onSignOut} className="rounded-lg p-2 text-slate-500 hover:bg-slate-800 hover:text-white"><LogOut size={16}/></button>
         </div>
-        <p className="mt-3 text-center text-[10px] text-slate-600">Secure admin session · MFA</p>
+        <p className="mt-3 text-center text-[10px] text-slate-600">Secure admin session · role verified</p>
       </div>
     </aside>
 
@@ -103,7 +103,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users, transactions, offers…" aria-label="Search workspace preview" className="w-full rounded-lg border border-[#222D44] bg-[#0E1424] py-2.5 pl-9 pr-3 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400"/>
           </div>
           <label className="flex items-center gap-2 rounded-lg border border-[#222D44] bg-[#0E1424] px-3 py-2 text-xs text-slate-300"><CalendarDays size={14} className="text-slate-500"/><select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Date range" className="bg-transparent outline-none"><option>Today</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></select><ChevronDown size={13} className="text-slate-500"/></label>
-          <button onClick={() => setNotice("Create action will be connected when its secure backend endpoint is ready.")} className="rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-indigo-500/10 transition hover:brightness-110">+ New announcement</button>
+          <a href="/admin-legacy.html" className="rounded-lg border border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200">Legacy admin tools</a><button onClick={() => setNotice("Create action will be connected when its secure backend endpoint is ready.")} className="rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-indigo-500/10 transition hover:brightness-110">+ New announcement</button>
           <button aria-label="Notifications" onClick={() => setNotice("Notification center will be connected in the next build phase.")} className="relative rounded-lg border border-[#222D44] bg-[#0E1424] p-2.5 text-slate-400 hover:text-white"><Bell size={16}/><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-cyan-400"/></button>
         </div>
       </header>
