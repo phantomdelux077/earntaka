@@ -14,6 +14,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     let client = null;
     let clientKey = null;
     let authListenerSet = false;
+    let currentAdminRole = null;
 
     function getKey() {
       return localStorage.getItem(STORAGE_KEY) || DEFAULT_PUBLISHABLE_KEY || "";
@@ -108,6 +109,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         showStatus(e.message, true);
       } finally {
         btn.disabled = false;
+      }
+    }
+
+    const ROLE_TABS = {
+      owner: ["t-overview","t-users","t-pending","t-offers","t-history","t-support","t-fees","t-providers","t-finance","t-security","t-notifications","t-team"],
+      finance_manager: ["t-overview","t-pending","t-offers","t-history","t-fees","t-providers","t-finance"],
+      support_agent: ["t-overview","t-users","t-support","t-notifications"],
+      moderator: ["t-overview","t-users","t-offers","t-security"],
+    };
+    function applyRoleAccess(role) {
+      currentAdminRole = role || "moderator";
+      const allowed = new Set(ROLE_TABS[currentAdminRole] || ROLE_TABS.moderator);
+      document.querySelectorAll(".tab-btn").forEach((button) => button.classList.toggle("hidden", !allowed.has(button.dataset.tab)));
+      const teamForm = $("addAdminForm");
+      if (teamForm) teamForm.classList.toggle("hidden", currentAdminRole !== "owner");
+      const note = $("teamPermissionNote");
+      if (note) note.textContent = currentAdminRole === "owner"
+        ? "You are the Owner. You can add existing accounts, change administrator roles and revoke access. Keep at least one Owner."
+        : "Your role is " + currentAdminRole.replaceAll("_", " ") + ". Only the Owner can manage team membership and roles.";
+      const active = document.querySelector(".tab-btn.active");
+      if (!active || !allowed.has(active.dataset.tab)) {
+        const first = document.querySelector(".tab-btn:not(.hidden)");
+        if (first) first.click();
       }
     }
 
@@ -590,25 +614,62 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     function renderAdministrators(data) {
       const admins = data.administrators || [];
+      const owner = currentAdminRole === "owner";
+      const labels = { owner:"Owner", finance_manager:"Finance Manager", support_agent:"Support Agent", moderator:"Moderator" };
       $("administratorsList").innerHTML = admins.length ? admins.map(a =>
         '<div class="log-row"><div class="log-title">' + esc(a.email || a.user_id) +
         (a.current_admin ? ' <span class="status-pill pill-success">Current session</span>' : '') + '</div>' +
-        '<div class="log-meta">Admin user ID: ' + esc(a.user_id) + ' · Added: ' + esc(fmt(a.created_at)) +
-        ' · Last sign-in: ' + esc(fmt(a.last_sign_in_at) || "Not available") + '</div></div>'
+        '<div class="log-meta">Role: <strong>' + esc(labels[a.role] || a.role || "Moderator") + '</strong> · Added: ' + esc(fmt(a.created_at)) +
+        ' · Last sign-in: ' + esc(fmt(a.last_sign_in_at) || "Not available") + '</div>' +
+        (owner && !a.current_admin ? '<div class="row-actions"><select id="role-' + esc(a.user_id) + '" aria-label="Role for ' + esc(a.email || a.user_id) + '" style="padding:8px;border:1px solid #dbe3ed;border-radius:9px;background:#fff;color:#142033;"><option value="owner" ' + (a.role==="owner"?"selected":"") + '>Owner</option><option value="finance_manager" ' + (a.role==="finance_manager"?"selected":"") + '>Finance Manager</option><option value="support_agent" ' + (a.role==="support_agent"?"selected":"") + '>Support Agent</option><option value="moderator" ' + (a.role==="moderator"?"selected":"") + '>Moderator</option></select><button class="btn-blue btn-sm" data-team-action="update_role" data-user-id="' + esc(a.user_id) + '">Save role</button><button class="btn-danger btn-sm" data-team-action="remove" data-user-id="' + esc(a.user_id) + '">Remove access</button></div>' : '') +
+        '</div>'
       ).join("") : '<div class="empty-state">No administrator memberships found.</div>';
     }
 
     async function loadWorkspaceData() {
       const data = await api({ action: "admin_workspace_data" });
+      if (data.current_admin_role) applyRoleAccess(data.current_admin_role);
       renderSecurityWorkspace(data);
       renderNotificationWorkspace(data);
       renderAdministrators(data);
     }
+
+    $("addAdminForm")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      run(form.querySelector("button"), async () => {
+        await api({ action:"admin_manage_team", operation:"add", email:$("adminEmailInput").value.trim(), role:$("adminRoleInput").value });
+        form.reset();
+        showStatus("Administrator added. They can sign in with their existing EarnTaka account.");
+        await loadWorkspaceData();
+      });
+    });
+
+    $("administratorsList")?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-team-action]");
+      if (!button) return;
+      run(button, async () => {
+        const userId = button.dataset.userId;
+        const operation = button.dataset.teamAction;
+        if (operation === "remove") {
+          const ok = await askAction({ title:"Remove administrator access?", text:"This person will lose access to the EarnTaka admin panel. Their user account will not be deleted.", noInput:true, okText:"Remove access", danger:true });
+          if (!ok) return;
+          await api({ action:"admin_manage_team", operation:"remove", user_id:userId });
+          showStatus("Administrator access removed.");
+        } else {
+          const role = $("role-" + userId)?.value;
+          await api({ action:"admin_manage_team", operation:"update_role", user_id:userId, role });
+          showStatus("Administrator role updated.");
+        }
+        await loadWorkspaceData();
+      });
+    });
     $("workspaceRefreshBtn")?.addEventListener("click", (e) => run(e.currentTarget, loadWorkspaceData));
 
     async function loadDashboard() {
       try {
         const data = await api({ action: "dashboard_overview" });
+        if (data.current_admin_role) applyRoleAccess(data.current_admin_role);
         renderStats(data.stats || {});
         renderUsers(data.users || []);
         renderPending(data.pending_withdrawals || []);
