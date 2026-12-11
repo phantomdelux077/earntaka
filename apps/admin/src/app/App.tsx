@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { supabase } from "../lib/supabase";
+import Dashboard from "./Dashboard";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
 type Stage = "loading" | "config" | "signed_out" | "mfa_setup" | "mfa_challenge" | "ready" | "denied";
@@ -150,12 +151,7 @@ export default function App() {
             <button disabled={busy || code.trim().length < 6} className="w-full rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Verifying…" : "Verify access"}</button>
           </form>
         </>}
-        {stage === "ready" && <>
-          <div className="mb-4 inline-flex rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">MFA verified · AAL2</div>
-          <h1 className="text-2xl font-bold">Foundation security checks passed</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-400">Signed in with the <strong className="text-white">{role}</strong> role. The Dashboard page has not been built yet, as requested.</p>
-          <button onClick={signOut} className="mt-6 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">Sign out</button>
-        </>}
+        {stage === "ready" && role && <Dashboard role={role} onSignOut={signOut} />}
         {stage === "denied" && <Notice title="Access blocked">{message || "Administrator access could not be verified."}<button onClick={signOut} className="mt-4 block rounded-lg border border-slate-700 px-4 py-2 text-sm">Sign out</button></Notice>}
         {message && stage !== "denied" && <p role="alert" className="mt-4 rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{message}</p>}
         <p className="mt-8 border-t border-slate-800 pt-5 text-xs leading-5 text-slate-500">Protected by Supabase Auth, administrator membership and TOTP MFA. This application does not contain provider secrets or service-role credentials.</p>
