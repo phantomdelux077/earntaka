@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     ]);
     if ([eventsR, ledgerR, securityR].some(r => r.error)) return jsonResponse({ error: "Withdrawal review details could not be loaded" }, 503);
     const observedIps = [...new Set((securityR.data || []).map(row => row.observed_ip).filter(Boolean))];
-    let sharedIpOtherAccounts = 0;
+    let sharedIpOtherAccounts: number | null = observedIps.length ? null : 0;
     if (observedIps.length) {
       const { data: sharedRows, error: sharedError } = await adminClient.from("security_events")
         .select("user_id").in("observed_ip", observedIps).not("user_id", "is", null).limit(500);
