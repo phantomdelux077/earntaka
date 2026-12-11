@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, ChevronRight,
+  Activity, Bell, ChevronRight,
   CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
   LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
   X,
