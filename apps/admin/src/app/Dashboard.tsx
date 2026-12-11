@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, Bell, CalendarDays, ChevronDown, ChevronRight,
+  Activity, ChevronRight,
   CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
   LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
   X,
@@ -44,7 +44,6 @@ const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed
 export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: () => void }) {
   const [active, setActive] = useState("Dashboard");
   const [search, setSearch] = useState("");
-  const [range, setRange] = useState("Last 7 days");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -125,11 +124,9 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
           <div className="min-w-[130px] flex-1"><h1 className="text-lg font-bold tracking-tight">{title}</h1><p className="text-[11px] text-slate-500">EarnTaka operations overview</p></div>
           <div className="relative hidden w-full max-w-[290px] md:block">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"/>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users, transactions, offers…" aria-label="Search workspace preview" className="w-full rounded-lg border border-[#222D44] bg-[#0E1424] py-2.5 pl-9 pr-3 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400"/>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search withdrawal requests…" aria-label="Search withdrawal requests" className="w-full rounded-lg border border-[#222D44] bg-[#0E1424] py-2.5 pl-9 pr-3 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400"/>
           </div>
-          <label className="flex items-center gap-2 rounded-lg border border-[#222D44] bg-[#0E1424] px-3 py-2 text-xs text-slate-300"><CalendarDays size={14} className="text-slate-500"/><select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Date range" className="bg-transparent outline-none"><option>Today</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></select><ChevronDown size={13} className="text-slate-500"/></label>
-          <a href="/admin-legacy.html" className="rounded-lg border border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200">Legacy admin tools</a><button onClick={() => setNotice("Create action will be connected when its secure backend endpoint is ready.")} className="rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-indigo-500/10 transition hover:brightness-110">+ New announcement</button>
-          <button aria-label="Notifications" onClick={() => setNotice("Notification center will be connected in the next build phase.")} className="relative rounded-lg border border-[#222D44] bg-[#0E1424] p-2.5 text-slate-400 hover:text-white"><Bell size={16}/><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-cyan-400"/></button>
+          <a href="/admin-legacy.html" className="rounded-lg border border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200">Legacy admin tools</a>
         </div>
       </header>
 
