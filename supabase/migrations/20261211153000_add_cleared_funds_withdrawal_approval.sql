@@ -2,6 +2,20 @@
 -- Pending requests do not reserve cash; approved requests do. The finance gate is
 -- serialized so concurrent approvals cannot promise the same cleared funds twice.
 
+-- Permit the new approval notification type used by the withdrawal status trigger.
+alter table public.user_notifications
+  drop constraint if exists user_notifications_notification_type_check;
+alter table public.user_notifications
+  add constraint user_notifications_notification_type_check
+  check (notification_type = any (array[
+    'reward_credited'::text,
+    'withdrawal_submitted'::text,
+    'withdrawal_approved'::text,
+    'withdrawal_paid'::text,
+    'withdrawal_rejected'::text,
+    'support_reply'::text
+  ]));
+
 -- Notify members when an admin approves a withdrawal; approval reserves funds but does not mean LTC was sent.
 create or replace function private.notify_withdrawal_status()
 returns trigger
