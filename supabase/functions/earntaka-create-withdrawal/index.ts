@@ -39,6 +39,14 @@ async function encryptDestination(plainText: string, base64Key: string): Promise
   return `v1:${toBase64(iv)}:${toBase64(new Uint8Array(cipher))}`;
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isLitecoinMainnetAddress(value: string): boolean {
+  if (value.length < 26 || value.length > 90) return false;
+  if (/^[LM][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value)) return true;
+  const normalized = value.toLowerCase();
+  if (value !== normalized && value !== value.toUpperCase()) return false;
+  return /^ltc1[ac-hj-np-z02-9]{11,87}$/.test(normalized);
+}
 function validObservedIp(value: string): boolean {
   const ip = value.trim();
   if (ip.length > 64) return false;
@@ -99,7 +107,9 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Withdrawal amount must be a whole number of at least 50 coins" }, 400);
   }
   if (method !== "LTC") return jsonResponse({ error: "Only Litecoin (LTC) withdrawals are supported" }, 400);
-  if (!destination || destination.length > 200) return jsonResponse({ error: "Invalid withdrawal destination" }, 400);
+  if (!isLitecoinMainnetAddress(destination)) {
+    return jsonResponse({ error: "Enter a valid Litecoin mainnet wallet address (LTC1, L or M format)" }, 400);
+  }
 
   let encryptedDestination: string;
   try {
