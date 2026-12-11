@@ -38,6 +38,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       withdrawKey: null,
       securityEventRecorded: false,
       liveActivityLoaded: false,
+      offerwalls: [],
+      offerwallError: null,
       notificationsChannel: null,
     };
 
@@ -250,6 +252,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       updateFeePreview();
     }
 
+    async function loadOfferwalls(session) {
+      state.offerwalls = [];
+      state.offerwallError = null;
+      if (!session?.access_token) return;
+      try {
+        const response = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-public-offerwalls`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`,
+            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: "{}",
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Offerwalls are temporarily unavailable.");
+        state.offerwalls = Array.isArray(data.providers) ? data.providers : [];
+      } catch (error) {
+        console.error("Offerwalls could not be loaded", error);
+        state.offerwallError = "Offerwalls could not be loaded right now. Please refresh and try again.";
+      }
+    }
+
     async function loadBalance() {
       const { data, error } = await supabase.rpc("get_my_wallet_balance");
       if (error) throw error;
@@ -322,7 +347,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
       Object.assign(state, {
         balance: 0, ledger: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
-        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
+        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,\n        offerwalls: [], offerwallError: null,
       });
     }
 
@@ -422,7 +447,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         state.email = session.user.email || "";
         subscribeToNotifications();
         recordSecurityEvent(session);
-        await Promise.all([loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications()]);
+        await Promise.all([loadOfferwalls(session), loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications()]);
         renderAll();
       } catch (err) {
         console.error(err);
@@ -505,6 +530,51 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       `${w.admin_reference ? " | Ref: " + esc(w.admin_reference) : ""}` +
       `${w.rejection_reason ? " | Reason: " + esc(w.rejection_reason) : ""}</div>`
     );
+
+    function renderOfferwalls() {
+      const box = $("offerwallList");
+      if (!box) return;
+      box.replaceChildren();
+      if (!state.userId) {
+        const empty = document.createElement("div");
+        empty.className = "empty-box";
+        empty.textContent = "Sign in to see available offerwalls.";
+        box.appendChild(empty);
+        return;
+      }
+      if (state.offerwallError) {
+        const error = document.createElement("div");
+        error.className = "empty-box";
+        error.textContent = state.offerwallError;
+        box.appendChild(error);
+        return;
+      }
+      if (!state.offerwalls.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-box";
+        empty.textContent = "No verified offerwalls are available right now. Approved and tested providers will appear here.";
+        box.appendChild(empty);
+        return;
+      }
+      state.offerwalls.forEach((provider) => {
+        const card = document.createElement("div");
+        card.className = "list-item";
+        const title = document.createElement("strong");
+        title.textContent = provider.name || "Offerwall";
+        const note = document.createElement("div");
+        note.className = "list-meta";
+        note.textContent = provider.public_note || "Complete eligible offers. Rewards are credited after the provider verifies completion.";
+        const open = document.createElement("a");
+        open.className = "btn btn-blue btn-sm";
+        open.href = provider.offerwall_url;
+        open.target = "_blank";
+        open.rel = "noopener noreferrer";
+        open.referrerPolicy = "no-referrer";
+        open.textContent = "Open offerwall";
+        card.append(title, note, open);
+        box.appendChild(card);
+      });
+    }
 
     function renderBalance() {
       const usd = coinsToUsd(state.balance);
