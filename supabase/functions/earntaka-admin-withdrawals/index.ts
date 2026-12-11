@@ -240,7 +240,14 @@ Deno.serve(async (req) => {
     const ticketsWithNames = tickets.map((t) => ({ ...t, user_name: userLabel(t.user_id) }));
     const deletionsWithNames = deletions.map((d) => ({ ...d, user_name: userLabel(d.user_id) }));
 
+    const { data: finance, error: financeError } = await adminClient.rpc("get_finance_summary", { p_admin_user_id: user.id });
+    if (financeError) {
+      console.error("Finance summary could not be loaded", financeError.message);
+      return respond({ error: "Finance data could not be loaded" }, 503);
+    }
+
     return respond({
+      finance,
       users,
       stats: {
         total_users: countR.count ?? 0,
@@ -277,6 +284,9 @@ Deno.serve(async (req) => {
     const { data, error } = await adminClient.rpc(rpcName, args);
     if (error) {
       console.error("Withdrawal action failed", action, error.message);
+      if (action === "mark_paid" && /Insufficient cleared funds/i.test(error.message || "")) {
+        return respond({ error: "Insufficient cleared funds. Record a verified provider payment before paying this withdrawal." }, 409);
+      }
       return respond({ error: "Withdrawal could not be processed; verify its current status" }, 409);
     }
     return respond(data);
@@ -298,6 +308,35 @@ Deno.serve(async (req) => {
     }
     if (!data) return respond({ error: "Ticket not found" }, 404);
     return respond({ success: true });
+  }
+
+  if (action === "record_finance_transaction") {
+    const transactionType = typeof body.transaction_type === "string" ? body.transaction_type.trim() : "";
+    const provider = typeof body.provider === "string" ? body.provider.trim() : "";
+    const amountCents = body.amount_cents;
+    const providerReference = typeof body.provider_reference === "string" ? body.provider_reference.trim() : "";
+    const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+    if (!new Set(["provider_accrual", "provider_payment"]).has(transactionType) ||
+        !new Set(["CPX Research", "Revenue Universe"]).has(provider) ||
+        typeof amountCents !== "number" || !Number.isSafeInteger(amountCents) ||
+        amountCents < 1 || amountCents > 1000000000 ||
+        providerReference.length < 2 || providerReference.length > 200 || notes.length > 500) {
+      return respond({ error: "Invalid finance transaction details" }, 400);
+    }
+    const { data, error } = await adminClient.from("finance_transactions").insert({
+      transaction_type: transactionType, provider, amount_cents: amountCents,
+      provider_reference: providerReference, notes: notes || null, recorded_by: user.id,
+    }).select("id").single();
+    if (error) {
+      if (error.code === "23505") return respond({ error: "That provider reference has already been recorded for this transaction type." }, 409);
+      console.error("Finance transaction insert failed", error.message);
+      return respond({ error: "Finance transaction could not be recorded" }, 500);
+    }
+    await adminClient.from("audit_logs").insert({
+      admin_user_id: user.id, action: transactionType === "provider_payment" ? "provider_payment_recorded" : "provider_revenue_accrued",
+      details: { finance_transaction_id: data.id, provider, amount_cents: amountCents, provider_reference: providerReference },
+    });
+    return respond({ success: true, transaction_id: data.id });
   }
 
   if (action === "update_provider_setting") {
