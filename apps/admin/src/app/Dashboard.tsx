@@ -3,8 +3,8 @@ import {
   Activity, AlertTriangle, ArrowUpRight, Bell, CalendarDays,
   ChevronDown, ChevronRight, CircleDollarSign, ClipboardList,
   CreditCard, Download, FileSearch, Gauge, LayoutDashboard,
-  LogOut, Menu, Search, Settings, ShieldAlert, ShieldCheck, Users, Wallet,
-  X, Zap,
+  LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
+  X,
 } from "lucide-react";
 import { dashboardPreview } from "../mock/dashboard";
 
