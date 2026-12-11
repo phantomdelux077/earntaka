@@ -507,7 +507,9 @@ Deno.serve(async (req) => {
         if(currentError||!current) return respond({error:"Provider was not found."},404);
         if(current.integration_type !== "postback" || current.integration_config?.adapter_ready !== true ||
            current.integration_config?.signature_algorithm !== "hmac_sha256" ||
-           !current.integration_config?.signature_header || !current.credentials_encrypted) {
+           !current.integration_config?.signature_header ||
+           typeof current.integration_config?.offerwall_url_template !== "string" ||
+           !current.integration_config.offerwall_url_template.includes("{user_id}") || !current.credentials_encrypted) {
           return respond({error:"This provider needs a supported HMAC-SHA256 postback configuration and a signing secret before it can be enabled."},409);
         }
         try {
@@ -578,8 +580,11 @@ Deno.serve(async (req) => {
         (maximumReward > 0 && minimumReward > maximumReward)) {
       return respond({error:"Check the signature header, distinct status values and reward limits."},400);
     }
+    const offerwallUrlTemplate = typeof rawConfig.offerwall_url_template === "string" &&
+      /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "";
     const adapterReady = integrationType === "postback" && currency === "USD" && signatureAlgorithm === "hmac_sha256" &&
-      !!signatureHeader && typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
+      !!signatureHeader && offerwallUrlTemplate.includes("{user_id}") &&
+      typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
     const values: Record<string,unknown> = {
       provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
       currency,coins_per_unit:coinsPerUnit,user_id_param:body.user_id_param,
@@ -588,7 +593,7 @@ Deno.serve(async (req) => {
       integration_config: {
         publisher_id: typeof rawConfig.publisher_id === "string" ? rawConfig.publisher_id.slice(0,160) : "",
         api_base_url: typeof rawConfig.api_base_url === "string" && /^https:\/\//i.test(rawConfig.api_base_url) ? rawConfig.api_base_url.slice(0,300) : "",
-        offerwall_url_template: typeof rawConfig.offerwall_url_template === "string" && /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "",
+        offerwall_url_template: offerwallUrlTemplate,
         signature_algorithm: signatureAlgorithm,
         signature_header: signatureHeader,
         success_value: successValue,
