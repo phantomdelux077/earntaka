@@ -16,6 +16,11 @@ alter table public.user_notifications
     'support_reply'::text
   ]));
 
+-- A Litecoin transaction ID must not be reused to mark two different withdrawals as paid.
+create unique index if not exists finance_user_payout_txid_unique
+  on public.finance_transactions(provider_reference)
+  where transaction_type = 'user_payout' and provider_reference is not null;
+
 -- Notify members when an admin approves a withdrawal; approval reserves funds but does not mean LTC was sent.
 create or replace function private.notify_withdrawal_status()
 returns trigger
