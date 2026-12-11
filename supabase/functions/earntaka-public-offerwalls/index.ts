@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await admin.from("provider_settings")
-    .select("provider,display_name,website_url,public_note,currency,integration_type,enabled,integration_config")
+    .select("provider,display_name,website_url,currency,integration_type,enabled,integration_config")
     .eq("enabled", true)
     .eq("integration_type", "postback")
     .eq("currency", "USD")
@@ -85,7 +85,6 @@ Deno.serve(async (req) => {
         id: provider.provider,
         name: provider.display_name,
         website_url: provider.website_url,
-        public_note: provider.public_note,
         offerwall_url: url.toString(),
       }];
     } catch {
