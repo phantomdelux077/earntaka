@@ -628,7 +628,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       ).join("") : "No provider revenue has been recorded yet.";
       const history = finance.history || [];
       $("financeHistory").innerHTML = history.length ? history.map(t => {
-        const labels = {provider_accrual:"Pending provider revenue",provider_payment:"Provider payment received",user_payout:"User LTC payout"};
+        const labels = {provider_accrual:"Pending provider revenue",provider_reversal:"Provider revenue reversed",provider_payment:"Provider payment received",user_payout:"User LTC payout"};
         const label = labels[t.transaction_type] || t.transaction_type;
         return '<div class="meta" style="padding:8px 0;border-bottom:1px solid #e8edf4;"><strong>' +
           esc(label) + '</strong> · ' + usd(t.amount_cents) + ' · ' + esc(t.provider || "EarnTaka") +
