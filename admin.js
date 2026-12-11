@@ -269,8 +269,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       list.forEach((ev) => {
         const el = document.createElement("div");
         el.className = "item";
+        const payload = ev.payload || {};
+        const offerName = payload.offer_name || payload.offer || payload.name || payload.title || payload.campaign_name || "Offer / survey";
         el.innerHTML = `
-          <div><strong>${esc(ev.provider)}</strong> — +${num(ev.coins)} coins (${esc(ev.status)})</div>
+          <div><strong>${esc(offerName)}</strong> · ${esc(ev.provider)} — +${num(ev.coins)} coins (${esc(ev.status)})</div>
           <div class="meta">User: ${esc(ev.user_name)} | Tx: ${esc(ev.provider_transaction_id)} | ${fmt(ev.created_at)}</div>`;
         box.appendChild(el);
       });
