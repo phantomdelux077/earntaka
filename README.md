@@ -63,4 +63,4 @@ Never commit service-role keys, payment/offerwall API keys, webhook signing secr
 
 No payment, refund, payout-provider, KYC or offerwall callback integration is activated by this scaffold.
 
-Foundation review: dashboard implementation is gated on owner approval.
+The React dashboard preview is implemented. Its displayed metrics and withdrawal rows are clearly marked as sample data; live analytics and money-moving actions remain disabled until their secured backend APIs are connected.
