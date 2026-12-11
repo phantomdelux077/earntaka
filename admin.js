@@ -451,7 +451,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $("providerUserParamInput").value = "user_id";
       $("providerTransactionParamInput").value = "transaction_id";
       $("providerAmountParamInput").value = "amount";
-      $("providerSignatureParamInput").value = "signature";
+      $("providerSignatureParamInput").value = "signature"; $("providerStatusParamInput").value = "status"; $("providerCurrencyParamInput").value = "currency";
       ["providerPublisherInput","providerApiBaseInput","providerOfferwallUrlInput","providerSignatureHeaderInput","providerAllowedIpsInput","providerApiKeyInput","providerApiSecretInput","providerSecretInput"].forEach(id => $(id).value = "");
       $("providerSignatureAlgorithmInput").value = "hmac_sha256"; $("providerSuccessValueInput").value = "1"; $("providerReversalValueInput").value = "-1"; $("providerMinRewardInput").value = "0"; $("providerMaxRewardInput").value = "0";
     }
@@ -503,7 +503,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           $("providerUserParamInput").value = p.user_id_param || "user_id";
           $("providerTransactionParamInput").value = p.transaction_id_param || "transaction_id";
           $("providerAmountParamInput").value = p.amount_param || "amount";
-          $("providerSignatureParamInput").value = p.signature_param || "signature";
+          $("providerSignatureParamInput").value = p.signature_param || "signature"; $("providerStatusParamInput").value = p.status_param || "status"; $("providerCurrencyParamInput").value = p.currency_param || "currency";
           const cfg = p.integration_config || {};
           $("providerPublisherInput").value = cfg.publisher_id || "";
           $("providerApiBaseInput").value = cfg.api_base_url || "";
@@ -553,7 +553,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           user_id_param:$("providerUserParamInput").value.trim(),
           transaction_id_param:$("providerTransactionParamInput").value.trim(),
           amount_param:$("providerAmountParamInput").value.trim(),
-          signature_param:$("providerSignatureParamInput").value.trim(),
+          signature_param:$("providerSignatureParamInput").value.trim(), status_param:$("providerStatusParamInput").value.trim(), currency_param:$("providerCurrencyParamInput").value.trim(),
           public_note:$("providerNoteInput").value.trim(),
           integration_config:{publisher_id:$("providerPublisherInput").value.trim(),api_base_url:$("providerApiBaseInput").value.trim(),offerwall_url_template:$("providerOfferwallUrlInput").value.trim(),signature_algorithm:$("providerSignatureAlgorithmInput").value,signature_header:$("providerSignatureHeaderInput").value.trim(),success_value:$("providerSuccessValueInput").value.trim(),reversal_value:$("providerReversalValueInput").value.trim(),minimum_reward:Number($("providerMinRewardInput").value),maximum_reward:Number($("providerMaxRewardInput").value),allowed_ips:$("providerAllowedIpsInput").value.split(",").map(v=>v.trim()).filter(Boolean)},
           credentials:Object.fromEntries([["api_key",$("providerApiKeyInput").value],["api_secret",$("providerApiSecretInput").value],["postback_secret",$("providerSecretInput").value]].filter(([,v])=>v))
