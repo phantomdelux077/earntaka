@@ -155,6 +155,14 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         b.classList.add("active");
         b.setAttribute("aria-selected", "true");
         $(b.dataset.tab).classList.remove("hidden");
+        // Refresh notification read_at values whenever an administrator opens this tab.
+        if (b.dataset.tab === "t-notifications") {
+          const list = $("notificationsList");
+          if (list) list.textContent = "Refreshing notification status…";
+          loadWorkspaceData().catch((error) => {
+            if (list) list.textContent = "Could not refresh notifications: " + error.message;
+          });
+        }
       });
     });
 
@@ -775,6 +783,11 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       });
     });
     $("workspaceRefreshBtn")?.addEventListener("click", (e) => run(e.currentTarget, loadWorkspaceData));
+    $("notificationsRefreshBtn")?.addEventListener("click", (e) => run(e.currentTarget, async () => {
+      $("notificationsList").textContent = "Refreshing notification status…";
+      await loadWorkspaceData();
+      showStatus("Notification activity refreshed.");
+    }));
 
     async function loadDashboard() {
       try {
