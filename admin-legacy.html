@@ -353,6 +353,7 @@
             <label for="paymentProvider">Provider</label><select id="paymentProvider" required><option value="">Add a provider first</option></select>
             <label for="paymentAmount">Amount received (USD)</label><input id="paymentAmount" type="number" min="0.01" max="10000000" step="0.01" required />
             <label for="paymentReference">Payment transaction reference</label><input id="paymentReference" maxlength="200" required />
+            <label for="paymentMethod">How was the payment received?</label><input id="paymentMethod" maxlength="60" placeholder="Bank transfer, PayPal, Wise, crypto, etc." required />
             <label for="paymentNotes">Notes (optional)</label><input id="paymentNotes" maxlength="500" />
             <button class="btn-green btn-sm" type="submit">Record cleared payment</button>
           </form>
