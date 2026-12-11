@@ -2,6 +2,49 @@
 -- Pending requests do not reserve cash; approved requests do. The finance gate is
 -- serialized so concurrent approvals cannot promise the same cleared funds twice.
 
+-- Notify members when an admin approves a withdrawal; approval reserves funds but does not mean LTC was sent.
+create or replace function private.notify_withdrawal_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'pg_catalog'
+as $
+begin
+  if tg_op = 'INSERT' then
+    insert into public.user_notifications(user_id, notification_type, title, body, metadata)
+    values (
+      new.user_id, 'withdrawal_submitted', 'Withdrawal submitted',
+      format('Your %s withdrawal request for %s coins was submitted for review.', new.method, new.coins),
+      jsonb_build_object('withdrawal_id', new.id, 'method', new.method, 'coins', new.coins)
+    );
+  elsif new.status is distinct from old.status and new.status = 'approved' then
+    insert into public.user_notifications(user_id, notification_type, title, body, metadata)
+    values (
+      new.user_id, 'withdrawal_approved', 'Withdrawal approved — LTC payment pending',
+      format('Your %s withdrawal for %s coins has been approved. Cleared funds are reserved and LTC payment is being processed manually.', new.method, new.net_coins),
+      jsonb_build_object('withdrawal_id', new.id, 'method', new.method, 'net_coins', new.net_coins)
+    );
+  elsif new.status is distinct from old.status and new.status = 'paid' then
+    insert into public.user_notifications(user_id, notification_type, title, body, metadata)
+    values (
+      new.user_id, 'withdrawal_paid', 'Withdrawal sent',
+      format('Your %s withdrawal has been marked as paid. Net payout: %s coins.', new.method, new.net_coins),
+      jsonb_build_object('withdrawal_id', new.id, 'method', new.method, 'net_coins', new.net_coins)
+    );
+  elsif new.status is distinct from old.status and new.status = 'rejected' then
+    insert into public.user_notifications(user_id, notification_type, title, body, metadata)
+    values (
+      new.user_id, 'withdrawal_rejected', 'Withdrawal rejected — coins refunded',
+      format('Your %s withdrawal was rejected. %s coins have been refunded. Reason: %s',
+        new.method, new.coins, coalesce(new.rejection_reason, 'No reason provided')),
+      jsonb_build_object('withdrawal_id', new.id, 'method', new.method,
+        'coins_refunded', new.coins, 'reason', new.rejection_reason)
+    );
+  end if;
+  return new;
+end;
+$;
+
 create or replace function public.approve_withdrawal(
   p_withdrawal_id uuid,
   p_admin_user_id uuid
