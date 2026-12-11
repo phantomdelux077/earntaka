@@ -18,9 +18,6 @@ declare
   v_event public.provider_events%rowtype;
   v_postback public.offerwall_postbacks%rowtype;
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then
-    raise exception 'Not authorized';
-  end if;
   if p_provider is null or p_provider !~ '^[a-z0-9][a-z0-9_-]{1,39}$'
      or p_transaction_id is null or length(trim(p_transaction_id)) = 0
      or length(p_transaction_id) > 200
@@ -85,7 +82,7 @@ begin
           status = 'processed',
           signature_verified = true,
           processed_at = pg_catalog.now(),
-          metadata = public.offerwall_postbacks.metadata || excluded.metadata;
+          metadata = offerwall_postbacks.metadata || excluded.metadata;
 
     return pg_catalog.jsonb_build_object(
       'success', true, 'event', 'credited', 'coins_credited', p_coins
