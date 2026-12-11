@@ -567,6 +567,17 @@ Deno.serve(async (req) => {
     const signatureAlgorithm = new Set(["hmac_sha256","sha256","none","provider_custom"]).has(String(rawConfig.signature_algorithm))
       ? String(rawConfig.signature_algorithm) : "provider_custom";
     const signatureHeader = typeof rawConfig.signature_header === "string" ? rawConfig.signature_header.trim().slice(0,80) : "";
+    const successValue = typeof rawConfig.success_value === "string" ? rawConfig.success_value.slice(0,40) : "1";
+    const reversalValue = typeof rawConfig.reversal_value === "string" ? rawConfig.reversal_value.slice(0,40) : "-1";
+    const minimumReward = typeof rawConfig.minimum_reward === "number" ? rawConfig.minimum_reward : 0;
+    const maximumReward = typeof rawConfig.maximum_reward === "number" ? rawConfig.maximum_reward : 0;
+    if ((signatureHeader && !/^[A-Za-z0-9-]{1,80}$/.test(signatureHeader)) ||
+        !successValue || !reversalValue || successValue === reversalValue ||
+        !Number.isFinite(minimumReward) || minimumReward < 0 ||
+        !Number.isFinite(maximumReward) || maximumReward < 0 ||
+        (maximumReward > 0 && minimumReward > maximumReward)) {
+      return respond({error:"Check the signature header, distinct status values and reward limits."},400);
+    }
     const adapterReady = integrationType === "postback" && signatureAlgorithm === "hmac_sha256" &&
       !!signatureHeader && typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
     const values: Record<string,unknown> = {
@@ -580,10 +591,10 @@ Deno.serve(async (req) => {
         offerwall_url_template: typeof rawConfig.offerwall_url_template === "string" && /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "",
         signature_algorithm: signatureAlgorithm,
         signature_header: signatureHeader,
-        success_value: typeof rawConfig.success_value === "string" ? rawConfig.success_value.slice(0,40) : "1",
-        reversal_value: typeof rawConfig.reversal_value === "string" ? rawConfig.reversal_value.slice(0,40) : "-1",
-        minimum_reward: typeof rawConfig.minimum_reward === "number" && rawConfig.minimum_reward >= 0 ? rawConfig.minimum_reward : 0,
-        maximum_reward: typeof rawConfig.maximum_reward === "number" && rawConfig.maximum_reward >= 0 ? rawConfig.maximum_reward : 0,
+        success_value: successValue,
+        reversal_value: reversalValue,
+        minimum_reward: minimumReward,
+        maximum_reward: maximumReward,
         allowed_ips: Array.isArray(rawConfig.allowed_ips) ? rawConfig.allowed_ips.filter((v): v is string => typeof v === "string" && v.length <= 64).slice(0,50) : [],
         adapter_ready: adapterReady
       },
