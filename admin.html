@@ -314,6 +314,22 @@
         </div>
         <div class="item"><strong>Financial history</strong><p class="meta">Recent revenue accruals, provider receipts and user LTC payouts.</p><div id="financeHistory" class="meta">Loading…</div></div>
       </div>
+      <div id="t-security" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Security &amp; audit center</h2><p>Review recorded security signals and administrator actions. Signals are indicators, not proof of abuse.</p></div><button id="workspaceRefreshBtn" class="btn-dark btn-sm" type="button">Refresh records</button></div>
+        <div id="securityMetrics" class="workspace-grid"></div>
+        <div class="item"><strong>Recent security events</strong><div id="securityEventsList" class="meta">Loading…</div></div>
+        <div class="item"><strong>Administrator audit trail</strong><div id="auditLogsList" class="meta">Loading…</div></div>
+      </div>
+      <div id="t-notifications" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Notification activity</h2><p>Recent in-app notifications issued to EarnTaka members. This is a review feed, not an email delivery console.</p></div></div>
+        <div id="notificationMetrics" class="workspace-grid"></div>
+        <div id="notificationsList" class="meta">Loading…</div>
+      </div>
+      <div id="t-team" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Team &amp; administrator access</h2><p>Current administrator membership verified by the server.</p></div></div>
+        <div class="admin-banner">Access is currently membership-based: anyone listed below has administrator access. Granular roles, invitations and permission editing are not enabled in this database yet.</div>
+        <div id="administratorsList" class="meta">Loading…</div>
+      </div>
     </div>
   </div>
 
