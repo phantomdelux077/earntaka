@@ -65,7 +65,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
 
   return <div className="min-h-screen bg-[#070A12] text-slate-100">
     {mobileOpen && <button aria-label="Close navigation overlay" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/70 lg:hidden" />}
-    <aside className={`fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-[#1B2336] bg-[#0A1020] transition-transform lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+    <aside className={`fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-[#1B2336] bg-[#0A1020] transition-transform lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="flex h-[76px] items-center gap-3 border-b border-[#1B2336] px-5">
         <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 text-sm font-black text-slate-950 shadow-lg shadow-indigo-500/20">ET</div>
         <div><div className="text-sm font-extrabold tracking-[0.16em]">EARNTAKA</div><div className="text-[11px] text-slate-500">ADMIN WORKSPACE</div></div>
@@ -93,14 +93,14 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
       </div>
     </aside>
 
-    <div className="min-h-screen lg:pl-[248px]">
+    <div className="min-h-screen lg:pl-[232px]">
       <header className="sticky top-0 z-20 border-b border-[#1B2336] bg-[#070A12]/90 backdrop-blur-xl">
         <div className="flex min-h-[76px] flex-wrap items-center gap-3 px-4 py-3 sm:px-7">
           <button aria-label="Open navigation" onClick={() => setMobileOpen(true)} className="rounded-lg border border-slate-800 p-2 text-slate-300 lg:hidden"><Menu size={18}/></button>
           <div className="min-w-[130px] flex-1"><h1 className="text-lg font-bold tracking-tight">{title}</h1><p className="text-[11px] text-slate-500">EarnTaka operations overview</p></div>
           <div className="relative hidden w-full max-w-[290px] md:block">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"/>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search withdrawal IDs…" aria-label="Search dashboard preview rows" className="w-full rounded-lg border border-[#222D44] bg-[#0E1424] py-2.5 pl-9 pr-3 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400"/>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users, transactions, offers…" aria-label="Search workspace preview" className="w-full rounded-lg border border-[#222D44] bg-[#0E1424] py-2.5 pl-9 pr-3 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400"/>
           </div>
           <label className="flex items-center gap-2 rounded-lg border border-[#222D44] bg-[#0E1424] px-3 py-2 text-xs text-slate-300"><CalendarDays size={14} className="text-slate-500"/><select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Date range" className="bg-transparent outline-none"><option>Today</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></select><ChevronDown size={13} className="text-slate-500"/></label>
           <button onClick={() => setNotice("Create action will be connected when its secure backend endpoint is ready.")} className="rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-indigo-500/10 transition hover:brightness-110">+ New announcement</button>
