@@ -489,6 +489,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           '<div class="meta">Callback: ' + esc(p.postback_url || "Generated after deployment") + '</div>' +
           '<div class="meta">Credentials: ' + (p.has_credentials ? "Saved securely" : "Not configured") +
           ' · Signature mapping: ' + esc(p.signature_param || "Not set") + '</div>' +
+          '<div class="meta">Generic HMAC adapter: ' + ((p.integration_config || {}).adapter_ready === true ? "READY" : "NOT READY — configure HMAC-SHA256, signature header and a signing secret") + '</div>' +
           '<div class="meta">' + esc(p.public_note || "") + '</div>';
         const actions = document.createElement("div"); actions.className = "row-actions";
         const edit = document.createElement("button"); edit.className = "btn-dark btn-sm"; edit.type = "button"; edit.textContent = "Edit configuration";
@@ -523,7 +524,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         });
         const toggle = document.createElement("button"); toggle.className = "btn-blue btn-sm"; toggle.type = "button"; toggle.textContent = p.enabled ? "Pause provider" : "Enable provider";
         toggle.addEventListener("click", e => run(e.currentTarget, async () => {
-          const ok = await askAction({title:(p.enabled?"Pause ":"Enable ")+p.display_name+"?",text:"A provider can only credit rewards after its provider-specific postback integration and signature verification are implemented and tested. Enabling this setting alone does not make an integration live.",noInput:true,okText:p.enabled?"Pause":"Enable",danger:p.enabled});
+          const ok = await askAction({title:(p.enabled?"Pause ":"Enable ")+p.display_name+"?",text:"Enable only after the provider has been approved and tested with the documented raw-body HMAC-SHA256 callback contract. This generic adapter cannot support other signature schemes or provider-specific API protocols.",noInput:true,okText:p.enabled?"Pause":"Enable",danger:p.enabled});
           if (!ok) return;
           await api({action:"update_provider_setting",operation:"toggle",provider:p.provider,enabled:!p.enabled});
           showStatus("Provider status updated."); await loadDashboard();
