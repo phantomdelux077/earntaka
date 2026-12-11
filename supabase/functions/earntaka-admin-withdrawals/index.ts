@@ -108,11 +108,6 @@ Deno.serve(async (req) => {
   const user = authData?.user;
   if (authError || !user) return respond({ error: "Unauthorized" }, 401);
 
-  const { data: assurance, error: assuranceError } = await userClient.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
-  if (assuranceError || assurance?.currentLevel !== "aal2") {
-    return respond({ error: "MFA_REQUIRED", message: "Complete authenticator verification before accessing administrator features." }, 403);
-  }
-
   const adminClient = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
