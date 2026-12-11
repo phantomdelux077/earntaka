@@ -50,6 +50,18 @@ async function decryptDestination(value: string, base64Key: string): Promise<str
   return new TextDecoder().decode(plain);
 }
 
+async function encryptProviderSecret(secret: string, base64Key: string): Promise<string> {
+  const keyBytes = fromBase64(base64Key);
+  if (keyBytes.length !== 32) throw new Error("Invalid encryption key length");
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(secret));
+  const bytes = new Uint8Array(encrypted);
+  const combined = new Uint8Array(iv.length + bytes.length); combined.set(iv); combined.set(bytes, iv.length);
+  let binary = ""; combined.forEach(byte => binary += String.fromCharCode(byte));
+  return "v1:" + btoa(binary);
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TICKET_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
 const WITHDRAWAL_METHODS = new Set(["LTC"]);
@@ -286,7 +298,7 @@ Deno.serve(async (req) => {
       adminClient.from("profiles")
         .select("id, display_name, created_at").order("created_at", { ascending: false }).limit(200),
       adminClient.from("profiles").select("id", { count: "exact", head: true }),
-      adminClient.from("provider_settings").select("provider, display_name, enabled, public_note, updated_at").order("provider", { ascending: true }),
+      adminClient.from("provider_settings").select("provider, display_name, enabled, public_note, website_url, integration_type, currency, coins_per_unit, user_id_param, transaction_id_param, amount_param, signature_param, credentials_encrypted, updated_at").order("display_name", { ascending: true }),
     ]);
 
     const labels = ["withdrawals", "provider events", "support tickets", "deletion requests", "fee configuration", "profiles", "user count", "provider settings"];
@@ -388,7 +400,7 @@ Deno.serve(async (req) => {
       provider_events: (isModerator || isFinance) ? eventsWithNames : [],
       support_tickets: isSupport ? ticketsWithNames : [],
       deletion_requests: hasPermission("team") ? deletionsWithNames : [],
-      fee_config: isFinance ? fees : [], providers: isFinance ? providers : [],
+      fee_config: isFinance ? fees : [], providers: isFinance ? providers.map(p => ({ ...p, has_credentials: !!p.credentials_encrypted, credentials_encrypted: undefined, postback_url: `${supabaseUrl}/functions/v1/earntaka-provider-postback/${p.provider}` })) : [],
     });
   }
 
@@ -443,7 +455,7 @@ Deno.serve(async (req) => {
     const providerReference = typeof body.provider_reference === "string" ? body.provider_reference.trim() : "";
     const notes = typeof body.notes === "string" ? body.notes.trim() : "";
     if (!new Set(["provider_accrual", "provider_payment"]).has(transactionType) ||
-        !new Set(["CPX Research", "Revenue Universe"]).has(provider) ||
+        !provider || provider.length > 40 ||
         typeof amountCents !== "number" || !Number.isSafeInteger(amountCents) ||
         amountCents < 1 || amountCents > 1000000000 ||
         providerReference.length < 2 || providerReference.length > 200 || notes.length > 500) {
@@ -466,19 +478,65 @@ Deno.serve(async (req) => {
   }
 
   if (action === "update_provider_setting") {
-    const provider = typeof body.provider === "string" ? body.provider.trim() : "";
-    const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
-    const publicNote = typeof body.public_note === "string" ? body.public_note.trim() : "";
-    if (!new Set(["CPX Research", "Revenue Universe"]).has(provider) ||
-        displayName.length < 1 || displayName.length > 80 ||
-        publicNote.length > 300 || typeof body.enabled !== "boolean") {
-      return respond({ error: "Invalid provider settings" }, 400);
+    const operation = typeof body.operation === "string" ? body.operation : "update";
+    const provider = typeof body.provider === "string" ? body.provider.trim().toLowerCase() : "";
+    if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(provider)) return respond({ error: "Provider ID must be 2–40 lowercase letters, numbers, underscores or hyphens." }, 400);
+    if (operation === "delete") {
+      const { error } = await adminClient.from("provider_settings").delete().eq("provider", provider);
+      if (error) return respond({ error: "Provider could not be removed. Check whether it is referenced by a financial record." }, 409);
+      await adminClient.from("audit_logs").insert({ admin_user_id:user.id, action:"offerwall_provider_removed", details:{provider} });
+      return respond({ success:true });
     }
-    const { data, error } = await adminClient.from("provider_settings")
-      .update({ display_name: displayName, public_note: publicNote, enabled: body.enabled, updated_at: new Date().toISOString() })
-      .eq("provider", provider).select("provider, display_name, enabled, public_note").maybeSingle();
-    if (error || !data) return respond({ error: "Provider settings could not be saved" }, 500);
-    return respond({ success: true, provider: data });
+    if (operation === "toggle") {
+      if (typeof body.enabled !== "boolean") return respond({ error:"Invalid provider status." },400);
+      const { data,error } = await adminClient.from("provider_settings").update({enabled:body.enabled,updated_at:new Date().toISOString()}).eq("provider",provider).select("provider,enabled").maybeSingle();
+      if(error||!data) return respond({error:"Provider status could not be changed."},500);
+      await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:"offerwall_provider_status_changed",details:{provider,enabled:body.enabled}});
+      return respond({success:true,provider:data});
+    }
+    const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
+    const websiteUrl = typeof body.website_url === "string" ? body.website_url.trim() : "";
+    const integrationType = typeof body.integration_type === "string" ? body.integration_type : "postback";
+    const currency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "USD";
+    const coinsPerUnit = body.coins_per_unit;
+    const publicNote = typeof body.public_note === "string" ? body.public_note.trim() : "";
+    const validParam = (v: unknown) => typeof v === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(v);
+    if (displayName.length < 1 || displayName.length > 80 || publicNote.length > 1000 ||
+        (websiteUrl && (!/^https:\/\//i.test(websiteUrl) || websiteUrl.length > 300)) ||
+        !new Set(["postback","manual","api"]).has(integrationType) ||
+        !/^[A-Z0-9_-]{3,12}$/.test(currency) || typeof coinsPerUnit !== "number" ||
+        !Number.isFinite(coinsPerUnit) || coinsPerUnit <= 0 || coinsPerUnit > 100000000 ||
+        !validParam(body.user_id_param) || !validParam(body.transaction_id_param) ||
+        !validParam(body.amount_param) || !validParam(body.signature_param)) {
+      return respond({ error:"Check the provider name, website, currency, conversion rate and callback parameter fields." },400);
+    }
+    const credentials = body.credentials && typeof body.credentials === "object" ? body.credentials as Record<string,unknown> : null;
+    let credentialsEncrypted: string | undefined;
+    if (credentials && typeof credentials.secret === "string" && credentials.secret.length) {
+      if (credentials.secret.length > 2000) return respond({error:"Provider secret is too long."},400);
+      try { credentialsEncrypted = await encryptProviderSecret(credentials.secret, encryptionKey); }
+      catch { return respond({error:"Provider credentials could not be encrypted."},500); }
+    }
+    const values: Record<string,unknown> = {
+      provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
+      currency,coins_per_unit:coinsPerUnit,user_id_param:body.user_id_param,
+      transaction_id_param:body.transaction_id_param,amount_param:body.amount_param,
+      signature_param:body.signature_param,public_note:publicNote,
+      enabled:false,updated_at:new Date().toISOString()
+    };
+    if (credentialsEncrypted) values.credentials_encrypted = credentialsEncrypted;
+    if (operation === "create") {
+      const {data,error}=await adminClient.from("provider_settings").insert(values).select("provider,display_name,enabled").single();
+      if(error) return respond({error:error.code==="23505"?"That provider ID already exists.":"Provider could not be added."},409);
+      await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:"offerwall_provider_created",details:{provider,integration_type:integrationType}});
+      return respond({success:true,provider:data});
+    }
+    if (operation !== "update") return respond({error:"Invalid provider operation."},400);
+    delete values.enabled;
+    const {data,error}=await adminClient.from("provider_settings").update(values).eq("provider",provider).select("provider,display_name,enabled").maybeSingle();
+    if(error||!data) return respond({error:"Provider configuration could not be saved."},500);
+    await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:"offerwall_provider_updated",details:{provider,integration_type:integrationType,credentials_updated:!!credentialsEncrypted}});
+    return respond({success:true,provider:data});
   }
 
   if (action === "delete_account") {
