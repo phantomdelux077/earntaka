@@ -61,3 +61,5 @@ Never commit service-role keys, payment/offerwall API keys, webhook signing secr
 - Preview deployments must not use production secrets or permit real payout operations.
 
 No payment, refund, payout-provider, KYC or offerwall callback integration is activated by this scaffold.
+
+Foundation review: dashboard implementation is gated on owner approval.
