@@ -27,10 +27,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Report dependency audit findings
-        run: |
-          npm audit --json > /tmp/npm-audit.json || true
-          node -e 'const a=require("/tmp/npm-audit.json"); const v=a.metadata?.vulnerabilities||{}; console.log("npm audit severity totals:", JSON.stringify(v)); for (const [name, item] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({package:name,severity:item.severity,range:item.range,fixAvailable:item.fixAvailable,via:(item.via||[]).map(x=>typeof x==="string"?x:x.title)}));'
+      - name: Block high-severity dependency vulnerabilities
+        run: npm audit --audit-level=high
       - run: npm run admin:typecheck
       - run: npm run worker:typecheck
       - run: npm run build:pages
