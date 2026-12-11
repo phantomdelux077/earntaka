@@ -37,6 +37,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       lastLedgerKey: null,
       withdrawKey: null,
       securityEventRecorded: false,
+      liveActivityLoaded: false,
     };
 
     function setBusy(btn, busy, label = "Please wait…") {
@@ -335,6 +336,37 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       hide("ticketForm", !on);
     }
 
+    async function loadLiveActivity() {
+      if (state.liveActivityLoaded) return;
+      state.liveActivityLoaded = true;
+      const box = $("liveActivityList");
+      if (!box) return;
+      try {
+        const response = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-live-activity`, {
+          headers: { "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Activity unavailable");
+        const items = Array.isArray(data.items) ? data.items : [];
+        box.innerHTML = "";
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-box";
+          empty.textContent = "Verified offer completions, new member signups and paid withdrawals will appear here as they happen.";
+          box.appendChild(empty);
+          return;
+        }
+        items.forEach((entry) => {
+          const row = document.createElement("div");
+          row.className = "list-item";
+          row.innerHTML = `<strong>${esc(entry.icon || "•")} ${esc(entry.text || "EarnTaka activity")}</strong><div class="list-meta">${fmtDate(entry.created_at)}</div>`;
+          box.appendChild(row);
+        });
+      } catch (err) {
+        box.textContent = "Live activity is temporarily unavailable.";
+      }
+    }
+
     async function recordSecurityEvent(session) {
       if (state.securityEventRecorded || !session?.access_token) return;
       state.securityEventRecorded = true;
@@ -357,6 +389,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadAll() {
       try {
         await loadFees();
+        await loadLiveActivity();
         const { data: { session } } = await supabase.auth.getSession();
         setLoggedInUI(!!session);
         if (!session) {
