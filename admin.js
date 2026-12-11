@@ -1,5 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// Apply embedded layout from the URL using this external script (inline scripts are blocked by CSP).
+if (new URLSearchParams(window.location.search).get("embedded") === "1") {
+  document.documentElement.classList.add("embedded-admin");
+}
+
     const SUPABASE_URL = "https://mfzdowwfbrwbnrliprsx.supabase.co";
     const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/earntaka-admin-withdrawals`;
     const STORAGE_KEY = "earntaka_admin_anon_key";
@@ -282,9 +287,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           <div class="meta"><strong>User:</strong> ${esc(w.user_name)} (${esc(w.user_id)})</div>
           <div class="meta"><strong>Destination:</strong> ${esc(w.destination)}</div>
           <div class="meta"><strong>Requested:</strong> ${fmt(w.created_at)}</div>
+          <div class="meta"><strong>Status:</strong> ${esc(String(w.status || "pending").toUpperCase())}${w.status === "approved" ? " · Cleared funds reserved — send LTC to the user, then confirm payment." : " · Awaiting funds approval."}</div>
           <div class="row-actions">
             <button class="btn-dark btn-sm details-btn" type="button">Review user &amp; offer history</button>
-            <button class="btn-green btn-sm paid-btn" type="button">Confirm payment</button>
+            ${w.status === "pending" ? '<button class="btn-green btn-sm approve-btn" type="button">Approve &amp; reserve funds</button>' : '<button class="btn-green btn-sm paid-btn" type="button">Confirm LTC payment</button>'}
             <button class="btn-danger btn-sm reject-btn" type="button">Reject with cause</button>
           </div>
           <div class="review-details meta" hidden></div>`;
@@ -307,21 +313,35 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           details.innerHTML = `<hr><strong>Offer and survey history</strong>${eventRows}<strong>Wallet credits</strong>${ledgerRows}<strong>Security review (approximate IP data only)</strong>${sharedIpLine}${securityRows}`;
           details.hidden = false;
         }));
-        el.querySelector(".paid-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
-          if (financeAvailableCents < num(w.net_coins)) {
-            throw new Error("Insufficient cleared funds. This payout needs " + usd(num(w.net_coins)) +
-              ", but only " + usd(financeAvailableCents) + " is available. Record a verified provider payment first.");
-          }
+        if (w.status === "pending") {
+          el.querySelector(".approve-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+            if (financeAvailableCents < num(w.net_coins)) {
+              throw new Error("Insufficient available cleared funds. This approval needs " + usd(num(w.net_coins)) +
+                ", but only " + usd(financeAvailableCents) + " is currently unreserved. Record a verified provider payment first.");
+            }
+            const ok = await askAction({
+              title: "Approve withdrawal and reserve funds",
+              text: "This reserves " + num(w.net_coins) + " coins (" + usd(num(w.net_coins)) + ") from cleared provider payments. It does not send LTC. After approval, send LTC manually and then confirm payment.",
+              noInput: true,
+              okText: "Approve and reserve funds",
+            });
+            if (!ok) return;
+            await api({ action: "approve", withdrawal_id: w.id });
+            showStatus("Withdrawal approved. Cleared funds reserved. Send LTC, then confirm payment.");
+            await loadDashboard();
+          }));
+        }
+        el.querySelector(".paid-btn")?.addEventListener("click", (e) => run(e.currentTarget, async () => {
           const ref = await askAction({
             title: "Confirm payment",
-            text: `Only confirm after you have sent ${num(w.net_coins)} coins to this destination: ${w.destination}`,
+            text: `Only confirm after you have sent the Litecoin equivalent of ${usd(num(w.net_coins))} to this destination: ${w.destination}`,
             label: "Payment transaction reference (the user will see this)",
             validate: (v) => (v.length < 3 || v.length > 100 ? "Reference must be 3–100 characters." : null),
             okText: "Confirm payment",
           });
           if (ref === null) return;
           await api({ action: "mark_paid", withdrawal_id: w.id, payment_reference: ref });
-          showStatus("Payment confirmed. User notified.");
+          showStatus("LTC payment recorded. User notified.");
           await loadDashboard();
         }));
         el.querySelector(".reject-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
@@ -613,6 +633,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         ["Pending revenue (not cash)", usd(finance.pending_revenue_cents)],
         ["Provider payments received", usd(finance.provider_received_cents)],
         ["Available cleared funds", usd(finance.available_funds_cents)],
+        ["Reserved for approved withdrawals", usd(finance.reserved_withdrawal_funds_cents)],
         ["User payable balance", usd(finance.user_payable_cents)],
         ["EarnTaka business revenue", usd(finance.business_revenue_cents)],
         ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)]

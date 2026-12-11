@@ -527,6 +527,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     const withdrawalItem = (w) => item(
       `<strong>${esc(w.method)} — ${num(w.coins)} Coins (${esc(String(w.status).toUpperCase())})</strong>` +
+      `<div class="list-meta">${w.status === "approved" ? "Cleared funds reserved. LTC payment is being processed manually." : w.status === "pending" ? "Awaiting review and sufficient cleared funds." : ""}</div>` +
       `<div class="list-meta">Fee: ${num(w.fee_coins)} | Net: ${num(w.net_coins)} coins` +
       `${w.admin_reference ? " | Ref: " + esc(w.admin_reference) : ""}` +
       `${w.rejection_reason ? " | Reason: " + esc(w.rejection_reason) : ""}</div>`

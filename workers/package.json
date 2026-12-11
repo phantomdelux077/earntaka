@@ -3,6 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "scripts": { "typecheck": "tsc --noEmit" },
-  "devDependencies": { "@cloudflare/workers-types": "4.20250927.0", "typescript": "5.9.2", "wrangler": "4.40.3" }
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20250927.0",
+    "typescript": "5.9.2",
+    "wrangler": "4.173.1"
+  }
 }

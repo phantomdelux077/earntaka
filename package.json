@@ -11,5 +11,8 @@
     "admin:typecheck": "npm --workspace @earntaka/admin run typecheck",
     "worker:typecheck": "npm --workspace @earntaka/workers run typecheck",
     "build:pages": "node scripts/prepare-pages.mjs && npm run admin:build"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }

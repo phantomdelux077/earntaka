@@ -27,6 +27,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Block high-severity dependency vulnerabilities
+        run: npm audit --audit-level=high
       - run: npm run admin:typecheck
       - run: npm run worker:typecheck
       - run: npm run build:pages

@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
     admin_session_info: "dashboard",
     admin_workspace_data: "dashboard", admin_manage_team: "team",
     dashboard_overview: "dashboard", list_pending: "payouts", withdrawal_details: "payouts",
-    mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
+    approve: "payouts", mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
     record_finance_transaction: "finance", update_provider_setting: "providers",
     update_fee_config: "fees", delete_account: "team",
   };
@@ -358,7 +358,9 @@ Deno.serve(async (req) => {
 
 
     const pending = withdrawals.filter((w) => w.status === "pending");
-    const pendingWithdrawals = await Promise.all(pending.map(async (row) => {
+    const approved = withdrawals.filter((w) => w.status === "approved");
+    const actionableWithdrawals = [...pending, ...approved];
+    const pendingWithdrawals = await Promise.all(actionableWithdrawals.map(async (row) => {
       let destination = "[unable_to_decrypt]";
       try {
         destination = await decryptDestination(row.destination_encrypted, encryptionKey);
@@ -402,7 +404,7 @@ Deno.serve(async (req) => {
       users: hasPermission("users") ? users : [],
       stats: {
         total_users: countR.count ?? 0,
-        ...(isFinance ? { pending_withdrawals: pending.length, paid_withdrawals: history.filter((w) => w.status === "paid").length } : {}),
+        ...(isFinance ? { pending_withdrawals: pending.length, approved_withdrawals: approved.length, paid_withdrawals: history.filter((w) => w.status === "paid").length } : {}),
         total_completions: events.length,
         total_credited_coins: events.reduce((sum, ev) => sum + (ev.status === "credited" ? Number(ev.coins || 0) : 0), 0),
       },
@@ -415,28 +417,39 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (action === "reject" || action === "mark_paid") {
+  if (action === "approve" || action === "reject" || action === "mark_paid") {
     const withdrawalId = typeof body.withdrawal_id === "string" ? body.withdrawal_id.trim() : "";
     if (!UUID_RE.test(withdrawalId)) return respond({ error: "Invalid withdrawal_id" }, 400);
 
-    const rpcName = action === "reject" ? "reject_withdrawal" : "mark_withdrawal_paid";
-    const args = action === "reject"
-      ? { p_withdrawal_id: withdrawalId, p_admin_user_id: user.id,
-          p_reason: typeof body.reason === "string" ? body.reason.trim() : "" }
-      : { p_withdrawal_id: withdrawalId, p_admin_user_id: user.id,
-          p_payment_reference: typeof body.payment_reference === "string" ? body.payment_reference.trim() : "" };
+    const rpcName = action === "approve" ? "approve_withdrawal"
+      : action === "reject" ? "reject_withdrawal" : "mark_withdrawal_paid";
+    const args = action === "approve"
+      ? { p_withdrawal_id: withdrawalId, p_admin_user_id: user.id }
+      : action === "reject"
+        ? { p_withdrawal_id: withdrawalId, p_admin_user_id: user.id,
+            p_reason: typeof body.reason === "string" ? body.reason.trim() : "" }
+        : { p_withdrawal_id: withdrawalId, p_admin_user_id: user.id,
+            p_payment_reference: typeof body.payment_reference === "string" ? body.payment_reference.trim() : "" };
 
-    const value = action === "reject" ? String(args.p_reason) : String(args.p_payment_reference);
-    if (!value || value.length > (action === "reject" ? 500 : 200)) {
-      return respond({ error: action === "reject" ? "A valid rejection reason is required" : "A valid payment reference is required" }, 400);
+    if (action === "reject" && (String(args.p_reason).length < 3 || String(args.p_reason).length > 500)) {
+      return respond({ error: "A valid rejection reason is required" }, 400);
+    }
+    if (action === "mark_paid" && (String(args.p_payment_reference).length < 3 || String(args.p_payment_reference).length > 200)) {
+      return respond({ error: "A valid payment reference is required" }, 400);
     }
     const { data, error } = await adminClient.rpc(rpcName, args);
     if (error) {
       console.error("Withdrawal action failed", action, error.message);
-      if (action === "mark_paid" && /Insufficient cleared funds/i.test(error.message || "")) {
-        return respond({ error: "Insufficient cleared funds. Record a verified provider payment before paying this withdrawal." }, 409);
+      if (action === "approve" && /Insufficient available cleared funds/i.test(error.message || "")) {
+        return respond({ error: "Insufficient available cleared funds. Record a verified provider payment before approving this withdrawal." }, 409);
       }
-      return respond({ error: "Withdrawal could not be processed; verify its current status" }, 409);
+      if (action === "mark_paid" && /must be approved/i.test(error.message || "")) {
+        return respond({ error: "Approve the withdrawal and reserve cleared funds before recording its LTC payment." }, 409);
+      }
+      if (action === "mark_paid" && /finance_user_payout_txid_unique|duplicate key/i.test(error.message || "")) {
+        return respond({ error: "This Litecoin transaction ID is already recorded for another payout." }, 409);
+      }
+      return respond({ error: "Withdrawal could not be processed; verify its current status and cleared funds" }, 409);
     }
     return respond(data);
   }

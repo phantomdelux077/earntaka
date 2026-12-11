@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, Bell, CalendarDays, ChevronDown, ChevronRight,
+  Activity, Bell, ChevronRight,
   CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
   LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
   X,
@@ -37,14 +37,13 @@ type Overview = {
   error?: string;
   stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
   pending_withdrawals?: Array<{ id: string; user_id: string; user_name: string; coins: number; method: string; fee_coins: number; net_coins: number; status: string; created_at: string }>;
-  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; user_payable_cents?: number; business_revenue_cents?: number; funding_shortfall_cents?: number } | null;
+  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; available_funds_cents?: number; reserved_withdrawal_funds_cents?: number; user_payable_cents?: number; business_revenue_cents?: number; funding_shortfall_cents?: number } | null;
 };
 const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed(2);
 
 export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: () => void }) {
   const [active, setActive] = useState("Dashboard");
   const [search, setSearch] = useState("");
-  const [range, setRange] = useState("Last 7 days");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -65,6 +64,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   }, []);
   useEffect(() => { void loadOverview(); }, [loadOverview]);
   const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.allowed.includes(role)) })).filter((group) => group.items.length);
+  // The overview search is deliberately scoped to the withdrawal queue shown on this screen.
   const visibleWithdrawals = useMemo(() => (overview?.pending_withdrawals || []).filter((item) =>
     [item.id, item.user_name, item.method, item.status].join(" ").toLowerCase().includes(search.toLowerCase())
   ), [overview, search]);
@@ -125,11 +125,9 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
           <div className="min-w-[130px] flex-1"><h1 className="text-lg font-bold tracking-tight">{title}</h1><p className="text-[11px] text-slate-500">EarnTaka operations overview</p></div>
           <div className="relative hidden w-full max-w-[290px] md:block">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"/>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users, transactions, offers…" aria-label="Search workspace preview" className="w-full rounded-lg border border-[#222D44] bg-[#0E1424] py-2.5 pl-9 pr-3 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400"/>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search withdrawal requests…" aria-label="Search withdrawal requests" className="w-full rounded-lg border border-[#222D44] bg-[#0E1424] py-2.5 pl-9 pr-3 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400"/>
           </div>
-          <label className="flex items-center gap-2 rounded-lg border border-[#222D44] bg-[#0E1424] px-3 py-2 text-xs text-slate-300"><CalendarDays size={14} className="text-slate-500"/><select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Date range" className="bg-transparent outline-none"><option>Today</option><option>Last 7 days</option><option>Last 30 days</option><option>This month</option></select><ChevronDown size={13} className="text-slate-500"/></label>
-          <a href="/admin-legacy.html" className="rounded-lg border border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200">Legacy admin tools</a><button onClick={() => setNotice("Create action will be connected when its secure backend endpoint is ready.")} className="rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-400 px-3.5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-indigo-500/10 transition hover:brightness-110">+ New announcement</button>
-          <button aria-label="Notifications" onClick={() => setNotice("Notification center will be connected in the next build phase.")} className="relative rounded-lg border border-[#222D44] bg-[#0E1424] p-2.5 text-slate-400 hover:text-white"><Bell size={16}/><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-cyan-400"/></button>
+          <a href="/admin-legacy.html" className="rounded-lg border border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:text-cyan-200">Legacy admin tools</a>
         </div>
       </header>
 
@@ -151,6 +149,8 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
             {[
               ["Provider receivables", formatUsd(overview?.finance?.pending_revenue_cents)],
               ["Cleared funds", formatUsd(overview?.finance?.cleared_funds_cents)],
+              ["Available to approve", formatUsd(overview?.finance?.available_funds_cents)],
+              ["Reserved for approved withdrawals", formatUsd(overview?.finance?.reserved_withdrawal_funds_cents)],
               ["User payable", formatUsd(overview?.finance?.user_payable_cents)],
               ["Funding shortfall", formatUsd(overview?.finance?.funding_shortfall_cents)],
             ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-800 bg-[#0A1020] p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-xl font-bold text-slate-100">{overviewLoading ? "—" : value}</p></div>)}
@@ -159,9 +159,9 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
         </section>}
 
         {canSeeFinance && <section className="overflow-hidden rounded-2xl border border-[#1B2336] bg-[#0E1424]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2336] px-5 py-4 sm:px-6"><div><h3 className="text-sm font-semibold">Pending withdrawal queue</h3><p className="mt-1 text-xs text-slate-500">Live requests · Litecoin (LTC) only</p></div><button onClick={() => choose("Withdrawal review")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.04]">Open review queue <ChevronRight size={13} className="ml-1 inline"/></button></div>
-          <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-xs"><thead className="bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-500"><tr>{["Request","User","Method","Coins","Net coins","Requested"].map((head) => <th key={head} className="px-5 py-3 font-semibold">{head}</th>)}</tr></thead><tbody className="divide-y divide-slate-800/80">
-            {visibleWithdrawals.map((item) => <tr key={item.id} className="transition hover:bg-white/[0.02]"><td className="px-5 py-4 font-semibold text-slate-300">{item.id.slice(0,8)}</td><td className="px-5 py-4 text-slate-400">{item.user_name}</td><td className="px-5 py-4"><span className="rounded-md bg-slate-800 px-2 py-1 text-[10px] font-semibold">LTC</span></td><td className="px-5 py-4 text-slate-300">{Number(item.coins).toLocaleString()}</td><td className="px-5 py-4 text-slate-300">{Number(item.net_coins).toLocaleString()}</td><td className="px-5 py-4 text-slate-400">{new Date(item.created_at).toLocaleString()}</td></tr>)}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2336] px-5 py-4 sm:px-6"><div><h3 className="text-sm font-semibold">Withdrawal queue</h3><p className="mt-1 text-xs text-slate-500">Pending requests and approved requests with cleared funds reserved · Litecoin (LTC) only</p></div><button onClick={() => choose("Withdrawal review")} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.04]">Open review queue <ChevronRight size={13} className="ml-1 inline"/></button></div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-xs"><thead className="bg-white/[0.02] text-[10px] uppercase tracking-wider text-slate-500"><tr>{["Request","User","Status","Method","Coins","Net coins","Requested"].map((head) => <th key={head} className="px-5 py-3 font-semibold">{head}</th>)}</tr></thead><tbody className="divide-y divide-slate-800/80">
+            {visibleWithdrawals.map((item) => <tr key={item.id} className="transition hover:bg-white/[0.02]"><td className="px-5 py-4 font-semibold text-slate-300">{item.id.slice(0,8)}</td><td className="px-5 py-4 text-slate-400">{item.user_name}</td><td className="px-5 py-4 text-xs text-slate-300">{item.status === "approved" ? "Approved · funds reserved" : "Awaiting funds"}</td><td className="px-5 py-4"><span className="rounded-md bg-slate-800 px-2 py-1 text-[10px] font-semibold">LTC</span></td><td className="px-5 py-4 text-slate-300">{Number(item.coins).toLocaleString()}</td><td className="px-5 py-4 text-slate-300">{Number(item.net_coins).toLocaleString()}</td><td className="px-5 py-4 text-slate-400">{new Date(item.created_at).toLocaleString()}</td></tr>)}
           </tbody></table></div>
           {!overviewLoading && visibleWithdrawals.length === 0 && <div className="px-6 py-10 text-center text-xs text-slate-500">{search ? "No pending withdrawals match this search." : "No pending withdrawals."}</div>}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1B2336] px-5 py-3 text-[10px] text-slate-600"><span>{visibleWithdrawals.length} pending request(s)</span><span>Final payment is guarded by cleared-funds checks.</span></div>
