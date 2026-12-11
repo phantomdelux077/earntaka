@@ -280,6 +280,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           details.hidden = false;
         }));
         el.querySelector(".paid-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          if (financeAvailableCents < num(w.net_coins)) {
+            throw new Error("Insufficient cleared funds. This payout needs " + usd(num(w.net_coins)) +
+              ", but only " + usd(financeAvailableCents) + " is available. Record a verified provider payment first.");
+          }
           const ref = await askAction({
             title: "Confirm payment",
             text: `Only confirm after you have sent ${num(w.net_coins)} coins to this destination: ${w.destination}`,
@@ -486,6 +490,60 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       });
     }
 
+
+    let financeAvailableCents = 0;
+    const usd = (cents) => (Number(cents || 0) / 100).toLocaleString(undefined, { style: "currency", currency: "USD" });
+    function renderFinance(finance) {
+      financeAvailableCents = Number(finance.available_funds_cents || 0);
+      const metrics = [
+        ["Provider revenue accrued", usd(finance.provider_accrued_cents)],
+        ["Pending revenue (not cash)", usd(finance.pending_revenue_cents)],
+        ["Provider payments received", usd(finance.provider_received_cents)],
+        ["Available cleared funds", usd(finance.available_funds_cents)],
+        ["User payable balance", usd(finance.user_payable_cents)],
+        ["EarnTaka business revenue", usd(finance.business_revenue_cents)]
+      ];
+      $("financeSummary").innerHTML = metrics.map(([label, value]) =>
+        '<div class="stat-box"><strong>' + esc(value) + '</strong><span>' + esc(label) + '</span></div>'
+      ).join("");
+      const providers = finance.provider_balances || [];
+      $("providerBalances").innerHTML = providers.length ? providers.map(p =>
+        '<div class="meta" style="padding:8px 0;border-bottom:1px solid #e8edf4;"><strong>' + esc(p.provider) +
+        '</strong> · Accrued ' + usd(p.accrued_cents) + ' · Received ' + usd(p.received_cents) +
+        ' · Still owed ' + usd(p.pending_cents) + '</div>'
+      ).join("") : "No provider revenue has been recorded yet.";
+      const history = finance.history || [];
+      $("financeHistory").innerHTML = history.length ? history.map(t => {
+        const labels = {provider_accrual:"Pending provider revenue",provider_payment:"Provider payment received",user_payout:"User LTC payout"};
+        const label = labels[t.transaction_type] || t.transaction_type;
+        return '<div class="meta" style="padding:8px 0;border-bottom:1px solid #e8edf4;"><strong>' +
+          esc(label) + '</strong> · ' + usd(t.amount_cents) + ' · ' + esc(t.provider || "EarnTaka") +
+          ' · ' + esc(t.provider_reference || t.reference_id || "") + '<br>' + esc(t.notes || "") + ' · ' + fmt(t.created_at) + '</div>';
+      }).join("") : "No financial transactions recorded yet.";
+    }
+    async function recordFinance(form, type) {
+      const prefix = type === "provider_accrual" ? "accrual" : "payment";
+      const amount = Number($(prefix + "Amount").value);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) throw new Error("Enter a valid USD amount.");
+      const cents = Math.round(amount * 100);
+      if (!Number.isSafeInteger(cents) || cents < 1) throw new Error("Enter a valid amount to the nearest cent.");
+      const provider = $(prefix + "Provider").value;
+      const reference = $(prefix + "Reference").value.trim();
+      const notes = $(prefix + "Notes").value.trim();
+      await api({ action:"record_finance_transaction", transaction_type:type, provider, amount_cents:cents, provider_reference:reference, notes });
+      form.reset();
+      showStatus(type === "provider_accrual" ? "Pending provider revenue recorded. It is not available for payouts." : "Provider payment recorded as cleared funds.");
+      await loadDashboard();
+    }
+    $("financeAccrualForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      run(e.submitter || e.currentTarget.querySelector("button"), async () => recordFinance(e.currentTarget, "provider_accrual"));
+    });
+    $("financePaymentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      run(e.submitter || e.currentTarget.querySelector("button"), async () => recordFinance(e.currentTarget, "provider_payment"));
+    });
+
     async function loadDashboard() {
       try {
         const data = await api({ action: "dashboard_overview" });
@@ -498,6 +556,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         renderDeletions(data.deletion_requests || []);
         renderFees(data.fee_config || []);
         renderProviders(data.providers || []);
+        renderFinance(data.finance || {});
       } catch (e) {
         showStatus(e.message, true);
         setListError("Could not load data. Try Refresh.");
