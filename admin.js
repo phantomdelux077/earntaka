@@ -183,7 +183,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     /* ---------- Rendering ---------- */
     function setListError(msg) {
-      ["pendingList", "offersList", "historyList", "ticketsList", "deletionsList", "feesList"].forEach((id) => {
+      ["pendingList", "offersList", "historyList", "ticketsList", "deletionsList", "feesList", "providersList"].forEach((id) => {
         $(id).textContent = msg;
       });
     }
@@ -209,9 +209,28 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           <div class="meta"><strong>Destination:</strong> ${esc(w.destination)}</div>
           <div class="meta"><strong>Requested:</strong> ${fmt(w.created_at)}</div>
           <div class="row-actions">
+            <button class="btn-dark btn-sm details-btn" type="button">Review user &amp; offer history</button>
             <button class="btn-green btn-sm paid-btn" type="button">Confirm payment</button>
             <button class="btn-danger btn-sm reject-btn" type="button">Reject with cause</button>
-          </div>`;
+          </div>
+          <div class="review-details meta" hidden></div>`;
+        const details = el.querySelector(".review-details");
+        el.querySelector(".details-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
+          if (!details.hidden) { details.hidden = true; return; }
+          const data = await api({ action: "withdrawal_details", withdrawal_id: w.id });
+          const events = data.offer_events || [];
+          const ledger = data.ledger_entries || [];
+          const security = data.security_events || [];
+          const eventRows = events.length ? events.map((ev) => {
+            const p = ev.payload || {};
+            const label = p.offer_name || p.offer || p.name || p.title || p.campaign_name || "Offer / survey completion";
+            return `<div class="item"><strong>${esc(label)}</strong> — ${num(ev.coins)} coins<br><span class="meta">${esc(ev.provider)} · ${esc(ev.status)} · ${fmt(ev.created_at)} · Tx: ${esc(ev.provider_transaction_id)}</span></div>`;
+          }).join("") : '<p class="meta">No linked provider completion records found.</p>';
+          const ledgerRows = ledger.length ? ledger.map((l) => `<div class="meta">${esc(l.entry_type)} · ${num(l.coins)} coins · ${fmt(l.created_at)} · ${esc(l.description || "")}</div>`).join("") : '<p class="meta">No ledger entries found.</p>';
+          const securityRows = security.length ? security.map((v) => `<div class="item"><strong>Observed IP:</strong> ${esc(v.observed_ip || "Unavailable")} · <strong>Country:</strong> ${esc(v.country_code || "Unknown")}<br><span class="meta">${esc(v.event_type)} · ${fmt(v.created_at)} · VPN/proxy: ${esc(v.vpn_proxy_status || "not checked")} · source: ${esc(v.ip_source || "unknown")}</span><br><span class="meta">${esc(v.user_agent || "")}</span></div>`).join("") : '<p class="meta">No security IP history has been recorded. No GPS data is collected; VPN status is not checked unless a verified reputation service is configured.</p>';
+          details.innerHTML = `<hr><strong>Offer and survey history</strong>${eventRows}<strong>Wallet credits</strong>${ledgerRows}<strong>Security review (approximate IP data only)</strong>${securityRows}`;
+          details.hidden = false;
+        }));
         el.querySelector(".paid-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
           const ref = await askAction({
             title: "Confirm payment",
@@ -313,6 +332,68 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         el.className = "item";
         el.innerHTML = `<div><strong>${esc(d.user_name)}</strong> (${esc(d.status)})</div>` +
           `<div class="meta">Reason: ${esc(d.reason || "None")} • ${fmt(d.created_at)}</div>`;
+        if (d.status === "pending") {
+          const actions = document.createElement("div");
+          actions.className = "row-actions";
+          const del = document.createElement("button");
+          del.className = "btn-danger btn-sm";
+          del.type = "button";
+          del.textContent = "Approve & delete account";
+          del.addEventListener("click", (e) => run(e.currentTarget, async () => {
+            const ok = await askAction({
+              title: "Permanently delete this account?",
+              text: "This removes the user's authentication account and profile. Financial and provider audit rows are retained with the user link anonymized.",
+              noInput: true, okText: "Delete account", danger: true,
+            });
+            if (!ok) return;
+            await api({ action: "delete_account", request_id: d.id });
+            showStatus("Account deleted. Financial audit history retained in anonymized form.");
+            await loadDashboard();
+          }));
+          actions.appendChild(del);
+          el.appendChild(actions);
+        }
+        box.appendChild(el);
+      });
+    }
+
+    function renderProviders(list) {
+      const box = $("providersList");
+      box.innerHTML = "";
+      if (!list.length) return (box.textContent = "No provider entries configured.");
+      list.forEach((p) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `<div><strong>${esc(p.display_name)}</strong> · ${p.enabled ? "ENABLED" : "DISABLED"}</div>` +
+          `<div class="meta">Provider ID: ${esc(p.provider)} · ${esc(p.public_note || "")}</div>`;
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+        const edit = document.createElement("button");
+        edit.className = "btn-dark btn-sm";
+        edit.type = "button";
+        edit.textContent = "Edit display details";
+        edit.addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const name = await askAction({ title: "Provider display name", label: "Name", value: p.display_name, validate: v => (!v || v.length > 80 ? "Use 1–80 characters." : null), okText: "Continue" });
+          if (name === null) return;
+          const note = await askAction({ title: "Provider note", label: "Public/admin note", value: p.public_note || "", validate: v => (v.length > 300 ? "Maximum 300 characters." : null), okText: "Save" });
+          if (note === null) return;
+          await api({ action: "update_provider_setting", provider: p.provider, display_name: name, public_note: note, enabled: p.enabled });
+          showStatus("Provider details saved.");
+          await loadDashboard();
+        }));
+        const toggle = document.createElement("button");
+        toggle.className = "btn-blue btn-sm";
+        toggle.type = "button";
+        toggle.textContent = p.enabled ? "Disable" : "Enable";
+        toggle.addEventListener("click", (e) => run(e.currentTarget, async () => {
+          const ok = await askAction({ title: `${p.enabled ? "Disable" : "Enable"} ${p.display_name}?`, text: "Enabling the display setting does not configure credentials or activate an unconnected provider integration.", noInput: true, okText: p.enabled ? "Disable" : "Enable", danger: p.enabled });
+          if (!ok) return;
+          await api({ action: "update_provider_setting", provider: p.provider, display_name: p.display_name, public_note: p.public_note || "", enabled: !p.enabled });
+          showStatus("Provider setting updated.");
+          await loadDashboard();
+        }));
+        actions.append(edit, toggle);
+        el.appendChild(actions);
         box.appendChild(el);
       });
     }
@@ -378,6 +459,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         renderTickets(data.support_tickets || []);
         renderDeletions(data.deletion_requests || []);
         renderFees(data.fee_config || []);
+        renderProviders(data.providers || []);
       } catch (e) {
         showStatus(e.message, true);
         setListError("Could not load data. Try Refresh.");
