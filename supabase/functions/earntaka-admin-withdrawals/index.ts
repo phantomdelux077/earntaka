@@ -152,10 +152,43 @@ Deno.serve(async (req) => {
     approve: "payouts", mark_paid: "payouts", reject: "payouts", reply_ticket: "support",
     record_finance_transaction: "finance", update_provider_setting: "providers",
     update_fee_config: "fees", delete_account: "team",
+    get_site_settings: "site_settings", update_site_settings: "site_settings",
   };
   const requiredPermission = actionPermission[action];
   if (requiredPermission && !hasPermission(requiredPermission)) {
     return respond({ error: "Your administrator role does not have permission to perform this action." }, 403);
+  }
+
+
+  if (action === "get_site_settings") {
+    const { data, error } = await adminClient.from("site_presentation_settings")
+      .select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled, updated_at")
+      .eq("id", 1).maybeSingle();
+    if (error || !data) return respond({ error: "Site presentation settings could not be loaded." }, 503);
+    return respond({ settings: data });
+  }
+
+  if (action === "update_site_settings") {
+    const announcementText = typeof body.announcement_text === "string" ? body.announcement_text.trim() : "";
+    const announcementColor = typeof body.announcement_color === "string" ? body.announcement_color : "";
+    const announcementActive = body.announcement_active;
+    const tickerSpeed = body.ticker_speed_ms;
+    const liveActivityEnabled = body.live_activity_enabled;
+    if (announcementText.length > 240 || !/^#[0-9A-Fa-f]{6}$/.test(announcementColor) ||
+        typeof announcementActive !== "boolean" || typeof tickerSpeed !== "number" ||
+        !Number.isInteger(tickerSpeed) || tickerSpeed < 12000 || tickerSpeed > 90000 ||
+        typeof liveActivityEnabled !== "boolean") {
+      return respond({ error: "Check announcement text (max 240 characters), colour, ticker speed and activity setting." }, 400);
+    }
+    const values = { id: 1, announcement_text: announcementText, announcement_color: announcementColor,
+      announcement_active: announcementActive, ticker_speed_ms: tickerSpeed,
+      live_activity_enabled: liveActivityEnabled, updated_at: new Date().toISOString() };
+    const { data, error } = await adminClient.from("site_presentation_settings").upsert(values, { onConflict: "id" })
+      .select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled, updated_at").single();
+    if (error || !data) return respond({ error: "Site presentation settings could not be saved." }, 500);
+    await adminClient.from("audit_logs").insert({ admin_user_id: user.id, action: "site_presentation_settings_updated",
+      details: { announcement_active: announcementActive, ticker_speed_ms: tickerSpeed, live_activity_enabled: liveActivityEnabled } });
+    return respond({ success: true, settings: data });
   }
 
   if (action === "admin_session_info") {
