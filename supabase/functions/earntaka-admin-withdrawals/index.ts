@@ -519,7 +519,7 @@ Deno.serve(async (req) => {
       if (typeof body.enabled !== "boolean") return respond({ error:"Invalid provider status." },400);
       if (body.enabled === true) {
         const {data:current,error:currentError}=await adminClient.from("provider_settings")
-          .select("integration_type,integration_config,credentials_encrypted")
+          .select("integration_type,currency,integration_config,credentials_encrypted")
           .eq("provider",provider).maybeSingle();
         if(currentError||!current) return respond({error:"Provider was not found."},404);
         const config = current.integration_config || {};
@@ -533,7 +533,7 @@ Deno.serve(async (req) => {
               templateUrl.searchParams.get("externalIdentifier") === "{user_id}";
           } catch { /* Invalid or incomplete ayeT offerwall URL. */ }
         }
-        if (current.integration_type !== "postback" || config.adapter_ready !== true ||
+        if (current.integration_type !== "postback" || String(current.currency).toUpperCase() !== "USD" || config.adapter_ready !== true ||
             config.signature_algorithm !== "hmac_sha256" || !current.credentials_encrypted ||
             (isAyet
               ? config.signature_header !== "X-Ayetstudios-Security-Hash" || !validAyetTemplate
