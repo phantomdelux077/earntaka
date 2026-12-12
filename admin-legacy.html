@@ -286,8 +286,8 @@
         <div id="feesList" class="meta">Loading…</div>
       </div>
       <div id="t-providers" class="card tab-panel hidden">
-        <strong>Offerwall provider management</strong>
-        <p class="meta">Manage the existing partner entries and their display status. Provider credentials and postback integrations must be configured separately; this panel does not invent or activate provider credentials.</p>
+        <strong>Offerwall &amp; survey provider management</strong>
+        <p class="meta">Manage partner integrations and their public placement. A provider appears under Offerwall Providers when an offerwall URL is configured, and under Survey Providers only when a separate survey URL is configured.</p>
         <div class="item" style="margin:14px 0;">
   <strong id="providerFormTitle">Add an offerwall provider</strong>
   <p class="meta">Create a provider profile and configure its callback field mapping. New providers stay disabled until their provider-specific postback adapter and credentials have been tested.</p>
@@ -308,7 +308,9 @@
     <div class="workspace-grid"><div><label for="providerStatusParamInput">Completion / reversal status parameter</label><input id="providerStatusParamInput" maxlength="80" value="status" /></div><div><label for="providerCurrencyParamInput">Currency parameter (optional)</label><input id="providerCurrencyParamInput" maxlength="80" value="currency" /></div></div>
     <label for="providerPublisherInput">Publisher / app ID</label><input id="providerPublisherInput" maxlength="160" placeholder="Your publisher or app identifier" />
     <label for="providerApiBaseInput">Provider API base URL</label><input id="providerApiBaseInput" type="url" maxlength="300" placeholder="https://api.provider.example" />
-    <label for="providerOfferwallUrlInput">Offerwall / iframe URL template</label><input id="providerOfferwallUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
+    <label for="providerOfferwallUrlInput">Offerwall URL template (optional)</label><input id="providerOfferwallUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
+    <label for="providerSurveyUrlInput">Survey wall URL template (optional)</label><input id="providerSurveyUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/surveys?uid={user_id}" />
+    <p class="meta">Use the matching template for each product. A survey URL is never inferred from an offerwall URL. Both templates must use HTTPS and include {user_id}.</p>
     <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256 (supported)</option></select>
     <label for="providerSignatureHeaderInput">Signature HTTP header</label><input id="providerSignatureHeaderInput" maxlength="80" placeholder="X-Provider-Signature" />
     <p class="meta">Generic providers use the raw-body HMAC-SHA256 adapter. ayeT-Studios uses its dedicated signed-query adapter: set the header exactly to X-Ayetstudios-Security-Hash and include externalIdentifier={user_id} in the HTTPS offerwall URL. The API key / publisher token field below must contain your ayeT Publisher API Key; a generic postback secret is not used for ayeT.</p>
