@@ -78,7 +78,25 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     /* ---------- Navigation ---------- */
-    function switchView(viewId, anchor) {
+    const VIEW_ROUTES = Object.freeze({
+      "view-earn": "/",
+      "view-cashout": "/cashout",
+      "view-referrals": "/referrals",
+      "view-chat": "/chat",
+      "view-profile": "/profile",
+      "view-notifications": "/notifications",
+      "view-rewards": "/rewards",
+      "view-menu": "/menu",
+    });
+    const ROUTE_VIEWS = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([view, path]) => [path, view]));
+
+    function viewFromLocation() {
+      const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+      return ROUTE_VIEWS[path] || "view-earn";
+    }
+
+    function switchView(viewId, anchor, options = {}) {
+      if (!VIEW_ROUTES[viewId]) return;
       document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("hidden", v.id !== viewId));
       document.querySelectorAll(".bnav-btn, .rail-btn").forEach((b) => {
         const on = b.dataset.view === viewId;
@@ -86,10 +104,19 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (on) b.setAttribute("aria-current", "page");
         else b.removeAttribute("aria-current");
       });
+      if (options.updateUrl !== false) {
+        const nextUrl = VIEW_ROUTES[viewId];
+        if (window.location.pathname !== nextUrl) window.history.pushState({ viewId }, "", nextUrl);
+      }
       const target = anchor ? $(anchor) : null;
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-      else window.scrollTo({ top: 0, behavior: "smooth" });
+      else if (options.scroll !== false) window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    window.addEventListener("popstate", () => {
+      switchView(viewFromLocation(), null, { updateUrl: false });
+    });
+    switchView(viewFromLocation(), null, { updateUrl: false, scroll: false });
 
     document.addEventListener("click", (e) => {
       const nav = e.target.closest("[data-view]");
