@@ -1071,16 +1071,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         throw new Error('Choose a JPG, PNG, or WebP photo from your gallery.');
       }
       if (file.size > 15 * 1024 * 1024) throw new Error('Please choose a photo smaller than 15 MB.');
-      const bitmap = await createImageBitmap(file);
+      let bitmap;
+      if (typeof createImageBitmap === 'function') {
+        bitmap = await createImageBitmap(file);
+      } else {
+        bitmap = await new Promise((resolve, reject) => {
+          const objectUrl = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => { URL.revokeObjectURL(objectUrl); resolve(image); };
+          image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('This photo could not be opened.')); };
+          image.src = objectUrl;
+        });
+      }
+      const sourceWidth = bitmap.width || bitmap.naturalWidth;
+      const sourceHeight = bitmap.height || bitmap.naturalHeight;
       const maxDimension = 512;
-      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
       const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
       const context = canvas.getContext('2d');
       if (!context) throw new Error('This photo could not be prepared on this device.');
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close?.();
+      if (typeof bitmap.close === 'function') bitmap.close();
       const toBlob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.86));
       let blob = await toBlob('image/webp');
       if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg');
