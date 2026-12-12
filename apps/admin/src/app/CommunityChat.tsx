@@ -6,6 +6,12 @@ import type { Database } from "../types/supabase";
 
 type ChatMessage = Database["public"]["Tables"]["chat_messages"]["Row"];
 
+function countryFlag(code: string | null | undefined): string {
+  const value = String(code || "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(value) || value === "XX" || value === "T1") return "";
+  return String.fromCodePoint(...Array.from(value, (letter) => 127397 + letter.charCodeAt(0)));
+}
+
 export default function CommunityChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -17,7 +23,7 @@ export default function CommunityChat() {
   const loadMessages = useCallback(async () => {
     if (!supabase) return;
     const { data, error } = await supabase.from("chat_messages")
-      .select("id,user_id,sender_name,sender_is_admin,message,created_at")
+      .select("id,user_id,sender_name,sender_country_code,sender_is_admin,message,created_at")
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw error;
@@ -76,11 +82,12 @@ export default function CommunityChat() {
       <div className="mt-4 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.04] p-3 text-xs leading-5 text-emerald-100/80">
         <ShieldCheck size={14} className="mr-1 inline"/> This is the shared EarnTaka room. All signed-in members can read and send messages. Your administrator badge is assigned securely by the database.
       </div>
-      <div className="mt-4 flex max-h-[min(62vh,620px)] min-h-[280px] flex-col gap-3 overflow-y-auto rounded-xl border border-slate-800 bg-[#080D18] p-3 sm:p-4">
+      <div className="mt-3 flex max-h-[min(44vh,360px)] min-h-[160px] flex-col gap-2 overflow-y-auto rounded-xl border border-slate-800 bg-[#080D18] p-2 sm:p-3">
         {loading && <p className="py-8 text-center text-xs text-slate-500">Loading messages…</p>}
         {!loading && messages.length === 0 && <p className="py-10 text-center text-xs text-slate-500">No messages yet. Start the conversation with the community.</p>}
-        {messages.map((item) => <article key={item.id} className={`max-w-[90%] rounded-xl border px-3 py-2.5 ${item.sender_is_admin ? "self-end border-emerald-400/25 bg-emerald-500/[0.08]" : "self-start border-slate-800 bg-[#101827]"}`}>
+        {messages.map((item) => <article key={item.id} className={`max-w-[90%] rounded-xl border px-2.5 py-2 ${item.sender_is_admin ? "self-end border-emerald-400/25 bg-emerald-500/[0.08]" : "self-start border-slate-800 bg-[#101827]"}`}>
           <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-200">
+            {countryFlag(item.sender_country_code) && <span aria-label={item.sender_country_code || "Country"}>{countryFlag(item.sender_country_code)}</span>}
             <span>{item.sender_name || "EarnTaka member"}</span>
             {item.sender_is_admin && <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-emerald-300">ADMIN</span>}
           </div>

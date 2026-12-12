@@ -276,6 +276,7 @@ export type Database = {
           message: string
           sender_is_admin: boolean
           sender_name: string
+          sender_country_code: string | null
           user_id: string
         }
         Insert: {
@@ -284,6 +285,7 @@ export type Database = {
           message: string
           sender_is_admin?: boolean
           sender_name?: string
+          sender_country_code?: string | null
           user_id: string
         }
         Update: {
@@ -292,23 +294,27 @@ export type Database = {
           message?: string
           sender_is_admin?: boolean
           sender_name?: string
+          sender_country_code?: string | null
           user_id?: string
         }
         Relationships: []
       }
       profiles: {
         Row: {
+          country_code: string | null
           created_at: string
           display_name: string | null
           id: string
         }
         ComputedFields: never
         Insert: {
+          country_code?: string | null
           created_at?: string
           display_name?: string | null
           id: string
         }
         Update: {
+          country_code?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
