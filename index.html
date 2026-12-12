@@ -290,11 +290,13 @@
     .ticker-wrap { margin:8px 0 16px;overflow:hidden;border:1px solid rgba(74,222,128,.2);border-radius:14px;background:rgba(3,25,15,.8); }
     .ticker-head { display:flex;align-items:center;gap:8px;padding:8px 12px 0;color:#86efac;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase; }
     .ticker-viewport { overflow:hidden;padding:10px 0 12px; }
-    .ticker-track { display:flex;width:max-content;gap:34px;white-space:nowrap;animation:ticker-scroll 28s linear infinite; }
+    .ticker-track { display:flex;width:max-content;align-items:stretch;gap:10px;white-space:normal;animation:ticker-scroll 28s linear infinite; }
     .ticker-track:hover { animation-play-state:paused; }
-    .ticker-item { display:inline-flex;align-items:center;gap:8px;color:#d1fae5;font-size:.78rem;font-weight:650; }
-    .ticker-time { margin-left:2px;color:#86a99a;font-size:.68rem;font-weight:600; }
-    .ticker-dot { width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80; }
+    .ticker-item { box-sizing:border-box;display:flex;flex:0 0 104px;min-height:82px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:9px 10px;border:1px solid rgba(74,222,128,.16);border-radius:12px;background:rgba(8,44,27,.78);color:#d1fae5;overflow:hidden; }
+    .ticker-name { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78rem;font-weight:800;color:#f0fdf4; }
+    .ticker-label { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:650;color:#86efac; }
+    .ticker-amount { display:block;font-size:.92rem;font-weight:850;color:#bbf7d0;font-variant-numeric:tabular-nums; }
+    .ticker-time { display:block;color:#86a99a;font-size:.6rem;font-weight:600;white-space:nowrap; }
     @keyframes ticker-scroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
     .profile-uid { font-size:.72rem;color:#86efac;word-break:break-all;margin-top:3px; }
     .level-track { height:8px;border-radius:99px;background:#0a2a1c;overflow:hidden;margin-top:8px; }
@@ -350,7 +352,7 @@
 
   <main id="top" class="container">
     <div id="siteAnnouncement" class="announcement-banner" role="status" aria-live="polite"></div>
-    <section class="ticker-wrap" id="siteTicker" aria-label="Recent EarnTaka activity"><div class="ticker-head"><span class="ticker-dot"></span> Live community activity</div><div class="ticker-viewport"><div id="tickerTrack" class="ticker-track"><span class="ticker-item">Verified activity will appear here.</span></div></div></section>
+    <section class="ticker-wrap" id="siteTicker" aria-label="Recent EarnTaka activity"><div class="ticker-head"><span class="ticker-dot"></span> LIVE</div><div class="ticker-viewport"><div id="tickerTrack" class="ticker-track"><span class="ticker-item">Verified activity will appear here.</span></div></div></section>
     <div id="globalToast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <!-- VIEW: EARN -->
