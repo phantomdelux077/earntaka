@@ -23,9 +23,8 @@ Deno.serve(async (req) => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !service) return json({ error: "Service unavailable" }, 503);
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  // Public activity is limited to verified rewards and actually paid withdrawals from the last 24 hours.
   const activitySince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const [settings, events, payouts] = await Promise.all([
+  const [settings, events, payouts, signups, emailRewards] = await Promise.all([
     db.from("site_presentation_settings").select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled").eq("id", 1).maybeSingle(),
     db.from("provider_events").select("provider, user_id, coins, created_at")
       .eq("status", "credited").gt("coins", 0).not("user_id", "is", null)
@@ -33,8 +32,14 @@ Deno.serve(async (req) => {
     db.from("withdrawals").select("user_id, method, net_coins, paid_at")
       .eq("status", "paid").not("paid_at", "is", null).gt("net_coins", 0).not("user_id", "is", null)
       .gte("paid_at", activitySince).order("paid_at", { ascending: false }).limit(6),
+    db.from("profiles").select("id, display_name, created_at")
+      .gte("created_at", activitySince).order("created_at", { ascending: false }).limit(8),
+    db.from("ledger").select("user_id, coins, entry_type, description, created_at")
+      .gt("coins", 0).not("user_id", "is", null).gte("created_at", activitySince)
+      .or("entry_type.ilike.%email%,description.ilike.%email%")
+      .order("created_at", { ascending: false }).limit(8),
   ]);
-  if (settings.error || events.error || payouts.error) {
+  if (settings.error || events.error || payouts.error || signups.error || emailRewards.error) {
     console.error("Live activity query failed");
     return json({ error: "Activity temporarily unavailable" }, 503);
   }
@@ -42,66 +47,81 @@ Deno.serve(async (req) => {
   const userIds = [...new Set([
     ...(events.data || []).map((event) => event.user_id).filter(Boolean),
     ...(payouts.data || []).map((payout) => payout.user_id).filter(Boolean),
+    ...(emailRewards.data || []).map((reward) => reward.user_id).filter(Boolean),
+    ...(signups.data || []).map((profile) => profile.id).filter(Boolean),
   ])];
   const providerIds = [...new Set((events.data || []).map((event) => event.provider).filter(Boolean))];
-  let profileRows: Array<{ id: string; display_name: string | null }> = [];
-  let providerRows: Array<{ provider: string; display_name: string | null }> = [];
+  const names = new Map<string, string>();
+  for (const profile of signups.data || []) {
+    names.set(profile.id, (profile.display_name || "").trim().slice(0, 30) || "EarnTaka member");
+  }
   if (userIds.length) {
     const { data, error } = await db.from("profiles").select("id, display_name").in("id", userIds);
     if (error) {
       console.error("Live activity profile lookup failed");
       return json({ error: "Activity temporarily unavailable" }, 503);
     }
-    profileRows = data || [];
+    for (const profile of data || []) {
+      names.set(profile.id, (profile.display_name || "").trim().slice(0, 30) || "EarnTaka member");
+    }
   }
+  const providerNames = new Map<string, string>();
   if (providerIds.length) {
     const { data, error } = await db.from("provider_settings").select("provider, display_name").in("provider", providerIds);
     if (error) {
       console.error("Live activity provider lookup failed");
       return json({ error: "Activity temporarily unavailable" }, 503);
     }
-    providerRows = data || [];
-  }
-  const names = new Map<string, string>();
-  for (const profile of profileRows) {
-    names.set(profile.id, (profile.display_name || "").trim().slice(0, 30) || "EarnTaka member");
-  }
-  const providerNames = new Map<string, string>();
-  for (const provider of providerRows) {
-    providerNames.set(provider.provider, (provider.display_name || "").trim().slice(0, 80) || fallbackLabel(provider.provider));
+    for (const provider of data || []) {
+      providerNames.set(provider.provider, (provider.display_name || "").trim().slice(0, 80) || fallbackLabel(provider.provider));
+    }
   }
 
-  const items: Array<{ type: string; icon: string; text: string; created_at: string }> = [];
+  const items: Array<{ type: string; name: string; label: string; amount: string; created_at: string }> = [];
+  for (const profile of signups.data || []) {
+    items.push({
+      type: "signup",
+      name: names.get(profile.id) || "EarnTaka member",
+      label: "New Account",
+      amount: "—",
+      created_at: profile.created_at,
+    });
+  }
   for (const event of events.data || []) {
     const name = event.user_id ? names.get(event.user_id) || "EarnTaka member" : "EarnTaka member";
     const provider = providerNames.get(event.provider) || fallbackLabel(event.provider);
     items.push({
       type: "offer",
-      icon: "🪙",
-      text: `${name} completed a task on ${provider} and earned ${Number(event.coins) || 0} coins`,
+      name,
+      label: provider,
+      amount: String(Number(event.coins) || 0),
       created_at: event.created_at,
     });
   }
-  const methodNames: Record<string, string> = {
-    LTC: "Litecoin (LTC)",
-    BTC: "Bitcoin (BTC)",
-    bKash: "bKash",
-    Nagad: "Nagad",
-    "Mobile Recharge": "Mobile Recharge",
-  };
+  for (const reward of emailRewards.data || []) {
+    const description = String(reward.entry_type || "") + " " + String(reward.description || "");
+    if (!/email/i.test(description)) continue;
+    items.push({
+      type: "email_verification",
+      name: names.get(reward.user_id) || "EarnTaka member",
+      label: "Email Verify",
+      amount: String(Number(reward.coins) || 0),
+      created_at: reward.created_at,
+    });
+  }
   for (const payout of payouts.data || []) {
     const name = payout.user_id ? names.get(payout.user_id) || "EarnTaka member" : "EarnTaka member";
-    const method = methodNames[payout.method] || payout.method;
     items.push({
       type: "withdrawal",
-      icon: "💸",
-      text: `${name} cashed out ${Number(payout.net_coins) || 0} coins via ${method}`,
+      name,
+      label: "Cashout · LTC",
+      amount: (Number(payout.net_coins) / 100).toFixed(2),
       created_at: payout.paid_at,
     });
   }
   items.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   return json({
-    items: items.slice(0, 12),
+    items: items.slice(0, 16),
     settings: settings.data || {
       announcement_text: "", announcement_color: "#16a34a", announcement_active: false,
       ticker_speed_ms: 28000, live_activity_enabled: true,
