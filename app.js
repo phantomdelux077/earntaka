@@ -8,7 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       SUPPORT_EMAIL: "support.earntaka@gmail.com",
       MIN_WITHDRAW_COINS: 50,
       COINS_PER_USD: 100,
-      LEDGER_LIMIT: 30,
+      LEDGER_LIMIT: 1000,
     };
 
     const supabase = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_PUBLISHABLE_KEY);
@@ -41,6 +41,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       offerwalls: [],
       offerwallError: null,
       notificationsChannel: null,
+      presentationSettings: { announcement_text: '', announcement_color: '#16a34a', announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true },
     };
 
     function setBusy(btn, busy, label = "Please wait…") {
@@ -369,33 +370,31 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     async function loadLiveActivity() {
-      if (state.liveActivityLoaded) return;
-      state.liveActivityLoaded = true;
-      const box = $("liveActivityList");
-      if (!box) return;
+      const banner = $('siteAnnouncement');
+      const ticker = $('siteTicker');
+      const track = $('tickerTrack');
+      if (!track) return;
       try {
-        const response = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-live-activity`, {
-          headers: { "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY },
-        });
+        const response = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-live-activity`, { headers: { apikey: CONFIG.SUPABASE_PUBLISHABLE_KEY } });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Activity unavailable");
-        const items = Array.isArray(data.items) ? data.items : [];
-        box.innerHTML = "";
-        if (!items.length) {
-          const empty = document.createElement("div");
-          empty.className = "empty-box";
-          empty.textContent = "Verified offer completions, new member signups and paid withdrawals will appear here as they happen.";
-          box.appendChild(empty);
-          return;
-        }
-        items.forEach((entry) => {
-          const row = document.createElement("div");
-          row.className = "list-item";
-          row.innerHTML = `<strong>${esc(entry.icon || "•")} ${esc(entry.text || "EarnTaka activity")}</strong><div class="list-meta">${fmtDate(entry.created_at)}</div>`;
-          box.appendChild(row);
-        });
+        if (!response.ok) throw new Error(data.error || 'Activity unavailable');
+        const settings = Object.assign({}, state.presentationSettings, data.settings || {});
+        state.presentationSettings = settings;
+        if (settings.announcement_active && String(settings.announcement_text || '').trim()) {
+          banner.textContent = settings.announcement_text;
+          banner.style.backgroundColor = settings.announcement_color || '#16a34a';
+          banner.classList.add('active');
+        } else banner.classList.remove('active');
+        const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
+        ticker.classList.toggle('hidden', !settings.live_activity_enabled);
+        if (!items.length) { track.textContent = 'Verified community activity will appear here when available.'; return; }
+        const markup = items.map((entry) => `<span class="ticker-item"><span class="ticker-dot"></span>${esc(entry.icon || '•')} ${esc(entry.text || 'Verified EarnTaka activity')}</span>`).join('');
+        track.innerHTML = markup + markup;
+        track.style.animationDuration = Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000)) + 'ms';
       } catch (err) {
-        box.textContent = "Live activity is temporarily unavailable.";
+        console.warn('Presentation settings or live activity unavailable.');
+        banner.classList.remove('active');
+        track.textContent = 'Verified activity is temporarily unavailable.';
       }
     }
 
@@ -589,17 +588,38 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     function renderProfile() {
       const p = state.profile;
-      const name = (p && p.display_name) || state.email.split("@")[0] || "EarnTaka User";
+      const name = (p && p.display_name) || state.email.split('@')[0] || 'EarnTaka User';
       const initial = name.charAt(0).toUpperCase();
-      $("profileDisplayName").textContent = name;
-      $("profileEmail").textContent = state.email;
-      $("pName").value = (p && p.display_name) || "";
-      $("avatarBtn").textContent = initial;
-      $("profileAvatarLg").textContent = initial;
-      $("profileJoined").textContent = p && p.created_at ? "Joined " + new Date(p.created_at).toLocaleDateString() : "Member";
-      $("statOffersCount").textContent = String(state.ledger.filter((l) => num(l.coins) > 0).length);
+      const positive = state.ledger.filter((l) => num(l.coins) > 0);
+      const last30 = positive.filter((l) => Date.now() - new Date(l.created_at).getTime() <= 30 * 86400000);
+      const total = positive.reduce((sum,l) => sum + num(l.coins), 0);
+      const recentTotal = last30.reduce((sum,l) => sum + num(l.coins), 0);
+      const pending = state.withdrawals.filter((w) => ['pending','approved'].includes(w.status)).reduce((sum,w) => sum + num(w.coins), 0);
+      const surveys = positive.filter((l) => /survey/i.test(String(l.description || '') + ' ' + String(l.entry_type || ''))).length;
+      const level = Math.floor(Math.sqrt(total / 1000)) + 1;
+      const floor = Math.pow(level - 1, 2) * 1000, next = Math.pow(level, 2) * 1000;
+      const progress = Math.min(100, Math.max(0, ((total - floor) / Math.max(1, next - floor)) * 100));
+      $('profileDisplayName').textContent = name;
+      $('profileEmail').textContent = state.email;
+      $('profileUid').textContent = state.userId || '—';
+      $('pName').value = (p && p.display_name) || '';
+      $('avatarBtn').textContent = initial;
+      $('profileAvatarLg').textContent = initial;
+      $('profileJoined').textContent = p && p.created_at ? 'Joined ' + new Date(p.created_at).toLocaleDateString() : 'Member';
+      $('statOffersCount').textContent = String(positive.length);
+      $('statTotalEarnings').textContent = '$' + coinsToUsd(total);
+      $('stat30DayEarnings').textContent = '$' + coinsToUsd(recentTotal);
+      $('statSurveys').textContent = String(surveys);
+      $('statPending').textContent = '$' + coinsToUsd(pending);
+      $('profileLevel').textContent = `Level ${level} · ${level === 1 ? 'Starter' : 'Achiever'}`;
+      $('profileLevelProgress').textContent = `${Math.round(total - floor).toLocaleString()} / ${(next - floor).toLocaleString()} XP`;
+      $('profileLevelFill').style.width = progress + '%';
+      const recentBox = $('recentOffersList');
+      if (recentBox) {
+        const recent = positive.slice(0,5);
+        recentBox.innerHTML = recent.length ? recent.map((l) => `<div class="list-item"><strong>+${num(l.coins).toLocaleString()} coins</strong><div class="list-meta">${esc(l.description || l.entry_type || 'Verified reward')} · ${fmtDate(l.created_at)}</div></div>`).join('') : '<div class="empty-box">No completed offers yet.</div>';
+      }
     }
-
     function renderLedger() {
       renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
     }
