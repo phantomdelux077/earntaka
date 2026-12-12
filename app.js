@@ -386,15 +386,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           banner.classList.add('active');
         } else banner.classList.remove('active');
         const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
-        ticker.classList.toggle('hidden', !settings.live_activity_enabled);
-        if (!items.length) { track.textContent = 'Verified community activity will appear here when available.'; return; }
+        ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
+        if (!items.length) { track.replaceChildren(); return; }
         const markup = items.map((entry) => `<span class="ticker-item"><span class="ticker-dot"></span>${esc(entry.icon || '•')} ${esc(entry.text || 'Verified EarnTaka activity')}</span>`).join('');
         track.innerHTML = markup + markup;
         track.style.animationDuration = Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000)) + 'ms';
       } catch (err) {
         console.warn('Presentation settings or live activity unavailable.');
         banner.classList.remove('active');
-        track.textContent = 'Verified activity is temporarily unavailable.';
+        ticker.classList.add('hidden');
+        track.replaceChildren();
       }
     }
 
