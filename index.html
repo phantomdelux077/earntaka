@@ -309,6 +309,33 @@
     .bnav-btn.active { color:#86efac; }
     .bnav-btn[data-view="view-earn"] { transform:translateY(-12px); }
     .bnav-btn[data-view="view-earn"] .ico { display:grid;place-items:center;width:48px;height:48px;border-radius:50%;margin-bottom:-2px;color:#052e16;background:linear-gradient(145deg,#bbf7d0,#22c55e);box-shadow:0 0 0 5px rgba(34,197,94,.13),0 0 24px rgba(34,197,94,.42);font-size:1.35rem; }
+
+    .provider-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+    .provider-card { margin-bottom:0;min-width:0;padding:14px; }
+    .provider-card .sec-head { margin-bottom:6px; }
+    .provider-card .sec-sub { min-height:42px;margin-bottom:10px; }
+    .provider-card .list-item { padding:11px;margin-top:8px; }
+    .android-card { margin:12px 0 10px;padding:11px 13px; }
+    .android-card .sec-head { margin-bottom:4px; }
+    .android-card .sec-sub { font-size:.78rem;margin-bottom:8px !important; }
+    .android-card .btn { padding:6px 10px;font-size:.76rem; }
+    .site-footer { margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+    .foot-card { padding:10px;border-radius:11px; }
+    .foot-card h4 { font-size:.78rem;margin-bottom:4px; }
+    .foot-card a,.foot-card button.link-btn { font-size:.72rem;padding:2px 0;line-height:1.35;overflow-wrap:anywhere; }
+    .chat-shell { overflow:hidden; }
+    .chat-messages { display:flex;flex-direction:column;gap:10px;max-height:min(62vh,540px);min-height:220px;overflow-y:auto;padding:12px;border:1px solid rgba(74,222,128,.13);border-radius:13px;background:rgba(2,17,11,.72); }
+    .chat-message { max-width:min(88%,620px);align-self:flex-start;padding:9px 11px;border:1px solid rgba(148,163,184,.14);border-radius:13px 13px 13px 4px;background:rgba(15,36,27,.92);overflow-wrap:anywhere; }
+    .chat-message.mine { align-self:flex-end;border-color:rgba(74,222,128,.24);border-radius:13px 13px 4px 13px;background:rgba(6,78,43,.3); }
+    .chat-message-head { display:flex;align-items:center;gap:7px;margin-bottom:4px;font-size:.72rem;font-weight:800;color:#bbf7d0; }
+    .chat-message-body { white-space:pre-wrap;font-size:.86rem;line-height:1.45;color:#ecfdf5; }
+    .chat-message-time { margin-top:5px;font-size:.62rem;color:#86a99a;text-align:right; }
+    .chat-admin-tag { padding:1px 5px;border-radius:5px;background:rgba(34,197,94,.16);color:#86efac;font-size:.58rem;letter-spacing:.04em; }
+    .chat-form { display:flex;align-items:flex-end;gap:8px;margin-top:10px; }
+    .chat-form textarea { min-height:44px;max-height:120px;resize:vertical; }
+    .chat-form .btn { min-height:44px;white-space:nowrap; }
+    @media (max-width:680px) { .provider-grid { grid-template-columns:1fr; } .provider-card .sec-sub { min-height:0; } }
+    @media (max-width:370px) { .site-footer { grid-template-columns:1fr; } }
     @media (prefers-reduced-motion:reduce) { .ticker-track { animation:none; } }
 
     @media (prefers-reduced-motion: reduce) {
@@ -322,7 +349,7 @@
   <aside class="side-rail" aria-label="Main navigation">
     <button class="rail-btn active" data-view="view-earn" title="Earn" aria-label="Earn">🏠</button>
     <button class="rail-btn" data-view="view-cashout" title="Cashout" aria-label="Cashout">💳</button>
-    <button class="rail-btn" data-view="view-offers" title="Offers" aria-label="Offers">🎯</button>
+    <button class="rail-btn" data-view="view-chat" title="Chat" aria-label="Chat">💬</button>
     <button class="rail-btn" data-view="view-referrals" title="Referrals" aria-label="Referrals">👥</button>
     <button class="rail-btn" data-view="view-profile" title="Profile" aria-label="Profile">👤</button>
     <button class="rail-btn" data-view="view-menu" title="Policies &amp; Info" aria-label="Policies and info">☰</button>
@@ -357,34 +384,26 @@
 
     <!-- VIEW: EARN -->
     <div id="view-earn" class="tab-view">
-      <div class="sec-card">
-        <div class="sec-head"><div class="sec-title">🔥 Featured Offers</div></div>
-        <div class="empty-box">No offers are available right now. Check back soon.</div>
+      <div class="provider-grid">
+        <section class="sec-card provider-card">
+          <div class="sec-head"><div class="sec-title">🧱 Offerwall Providers</div></div>
+          <p class="sec-sub">Explore verified offer partners. Rewards are added only after a partner confirms a valid completion.</p>
+          <div id="offerwallList"><div class="empty-box">Sign in to view available offerwall providers.</div></div>
+        </section>
+        <section class="sec-card provider-card">
+          <div class="sec-head"><div class="sec-title">📊 Survey Providers</div></div>
+          <p class="sec-sub">Discover survey partners and complete eligible research surveys for verified rewards.</p>
+          <div id="surveyProviderList"><div class="empty-box">Sign in to view available survey providers.</div></div>
+        </section>
       </div>
 
-      <div class="sec-card">
-        <div class="sec-head"><div class="sec-title">📊 Featured Surveys</div></div>
-        <div class="empty-box">No surveys are available right now. Check back soon.</div>
-      </div>
-
-      <div class="sec-card">
+      <section class="sec-card android-card">
         <div class="sec-head"><div class="sec-title">📱 EarnTaka on Android</div></div>
-        <p class="sec-sub" style="margin-bottom:12px;">
-          Android app access is coming. Until then, you can use EarnTaka in your phone's browser.
-        </p>
-        <a class="btn btn-blue btn-sm" href="https://github.com/phantomdelux077/earntaka-android/releases" target="_blank" rel="noopener noreferrer">
-          Download Android App (APK)
-        </a>
-      </div>
+        <p class="sec-sub">Use EarnTaka in your mobile browser. Android app access is coming.</p>
+        <a class="btn btn-blue btn-sm" href="https://github.com/phantomdelux077/earntaka-android/releases" target="_blank" rel="noopener noreferrer">Download Android App (APK)</a>
+      </section>
 
       <div class="site-footer">
-        <div class="foot-card">
-          <h4>EarnTaka</h4>
-          <button class="link-btn" data-view="view-earn" type="button">Earn</button>
-          <button class="link-btn" data-view="view-cashout" type="button">Cashout</button>
-          <button class="link-btn" data-view="view-rewards" type="button">Rewards</button>
-          <button class="link-btn" data-view="view-profile" type="button">Profile</button>
-        </div>
         <div class="foot-card">
           <h4>Company &amp; Legal</h4>
           <a class="link-btn" href="/about.html">About EarnTaka</a>
@@ -404,19 +423,30 @@
       </div>
     </div>
 
-    <div id="view-offers" class="tab-view hidden">
-      <div class="sec-card">
-        <div class="sec-head"><div class="sec-title">🧱 Available Offerwalls</div></div>
-        <p class="sec-sub" style="margin-bottom:10px;">Open an approved partner wall below. Your EarnTaka account is securely linked so verified completions can be credited.</p>
-        <div id="offerwallList"><div class="empty-box">Sign in to see available offerwalls.</div></div>
-        <div class="notice">
-          <strong>Verified rewards:</strong> Coins are credited only after the partner confirms a completed task.
-          Opening an offerwall or clicking a button never credits coins, and earnings and survey availability are not guaranteed.
-        </div>
-      </div>
-
-    </div>
     <div id="view-referrals" class="tab-view hidden"><div class="sec-card"><div class="sec-title">👥 Referrals</div><p class="sec-sub" style="margin-top:10px;">Referral rewards are not active yet. We will announce this feature when referral tracking and rewards are ready.</p></div></div>
+
+    <!-- VIEW: COMMUNITY CHAT -->
+    <div id="view-chat" class="tab-view hidden">
+      <section class="sec-card chat-shell">
+        <div class="sec-head">
+          <div><div class="sec-title">💬 EarnTaka Community Chat</div><p class="sec-sub">Talk with members and the EarnTaka admin team.</p></div>
+        </div>
+        <div class="notice" style="margin:0 0 12px;">Community room: messages are visible to all signed-in EarnTaka members. Please keep conversations respectful and never share passwords, private account details or payment secrets.</div>
+        <div id="chatAuthGate" class="empty-box">
+          Sign in to read and send community messages.
+          <div style="margin-top:10px;"><button class="btn btn-blue btn-sm" data-auth="login" type="button">Sign in to Chat</button></div>
+        </div>
+        <div id="chatContent" class="hidden">
+          <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions text"><div class="empty-box">Loading messages…</div></div>
+          <form id="chatForm" class="chat-form">
+            <label class="sr-only" for="chatInput">Write a message</label>
+            <textarea id="chatInput" maxlength="1000" rows="2" placeholder="Write a message…" required></textarea>
+            <button id="chatSendBtn" class="btn btn-green" type="submit">Send</button>
+          </form>
+          <p id="chatHint" class="hint-text">Up to 1,000 characters · short pause between messages.</p>
+        </div>
+      </section>
+    </div>
 
     <!-- VIEW: NOTIFICATIONS -->
     <div id="view-notifications" class="tab-view hidden">
@@ -613,7 +643,7 @@
     <button class="bnav-btn" data-view="view-cashout" type="button"><span class="ico" aria-hidden="true">💳</span><span>Cashout</span></button>
     <button class="bnav-btn" data-view="view-referrals" type="button"><span class="ico" aria-hidden="true">👥</span><span>Referrals</span></button>
     <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">⚡</span><span>Earn</span></button>
-    <button class="bnav-btn" data-view="view-offers" type="button"><span class="ico" aria-hidden="true">🎯</span><span>Offers</span></button>
+    <button class="bnav-btn" data-view="view-chat" type="button"><span class="ico" aria-hidden="true">💬</span><span>Chat</span></button>
     <button class="bnav-btn" data-view="view-profile" type="button"><span class="ico" aria-hidden="true">👤</span><span>Profile</span></button>
   </nav>
 
