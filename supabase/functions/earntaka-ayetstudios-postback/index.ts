@@ -37,7 +37,7 @@ function parsePositiveAmount(value: string | null): number | null {
 }
 
 async function verifyAyetSignature(params: URLSearchParams, apiKey: string, supplied: string): Promise<boolean> {
-  const entries = [...params.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const entries = [...params.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   const canonical = new URLSearchParams();
   for (const [key, value] of entries) canonical.append(key, value);
   const key = await crypto.subtle.importKey(
@@ -113,10 +113,10 @@ Deno.serve(async (req) => {
   if (["installation", "optional", "iap", "iaa"].includes(callbackType)) {
     return reply({ success: true, ignored: true, callback_type: callbackType });
   }
-  if (callbackType !== "conversion") return reply({ error: "Unsupported callback type" }, 400);
+  if (callbackType !== "conversion" && callbackType !== "chargeback") return reply({ error: "Unsupported callback type" }, 400);
 
   const transactionRaw = params.get("transaction_id") || "";
-  const isChargeback = params.get("is_chargeback") === "1" || params.get("callback_type") === "chargeback";
+  const isChargeback = params.get("is_chargeback") === "1" || callbackType === "chargeback";
   const transactionId = (transactionRaw.startsWith("r-") ? transactionRaw.slice(2) : transactionRaw).trim();
   if (!transactionId || transactionId.length > 200) return reply({ error: "Invalid transaction ID" }, 400);
 
