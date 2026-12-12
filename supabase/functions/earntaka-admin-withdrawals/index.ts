@@ -519,24 +519,40 @@ Deno.serve(async (req) => {
       if (typeof body.enabled !== "boolean") return respond({ error:"Invalid provider status." },400);
       if (body.enabled === true) {
         const {data:current,error:currentError}=await adminClient.from("provider_settings")
-          .select("integration_type,integration_config,credentials_encrypted")
+          .select("integration_type,currency,integration_config,credentials_encrypted")
           .eq("provider",provider).maybeSingle();
         if(currentError||!current) return respond({error:"Provider was not found."},404);
-        if(current.integration_type !== "postback" || current.integration_config?.adapter_ready !== true ||
-           current.integration_config?.signature_algorithm !== "hmac_sha256" ||
-           !current.integration_config?.signature_header ||
-           typeof current.integration_config?.offerwall_url_template !== "string" ||
-           !current.integration_config.offerwall_url_template.includes("{user_id}") || !current.credentials_encrypted) {
-          return respond({error:"This provider needs a supported HMAC-SHA256 postback configuration and a signing secret before it can be enabled."},409);
+        const config = current.integration_config || {};
+        const isAyet = provider === "ayetstudios";
+        const offerwallTemplate = typeof config.offerwall_url_template === "string" ? config.offerwall_url_template : "";
+        let validAyetTemplate = false;
+        if (isAyet) {
+          try {
+            const templateUrl = new URL(offerwallTemplate);
+            validAyetTemplate = templateUrl.protocol === "https:" &&
+              templateUrl.searchParams.get("externalIdentifier") === "{user_id}";
+          } catch { /* Invalid or incomplete ayeT offerwall URL. */ }
+        }
+        if (current.integration_type !== "postback" || String(current.currency).toUpperCase() !== "USD" || config.adapter_ready !== true ||
+            config.signature_algorithm !== "hmac_sha256" || !current.credentials_encrypted ||
+            (isAyet
+              ? config.signature_header !== "X-Ayetstudios-Security-Hash" || !validAyetTemplate
+              : (!config.signature_header || !offerwallTemplate.includes("{user_id}")))) {
+          return respond({error: isAyet
+            ? "ayeT needs its exact security-hash header, externalIdentifier={user_id} offerwall URL and encrypted Publisher API Key before it can be enabled."
+            : "This provider needs a supported HMAC-SHA256 postback configuration and a signing secret before it can be enabled."},409);
         }
         try {
           const savedCredentials = await decryptProviderSecret(current.credentials_encrypted,encryptionKey);
           const parsed = JSON.parse(savedCredentials);
-          if (typeof parsed.postback_secret !== "string" || parsed.postback_secret.length < 16) {
-            return respond({error:"Add a postback signing secret of at least 16 characters before enabling this provider."},409);
+          const signingCredential = isAyet ? parsed.publisher_api_key : parsed.postback_secret;
+          if (typeof signingCredential !== "string" || signingCredential.length < 16) {
+            return respond({error: isAyet
+              ? "Add the ayeT Publisher API Key in the API key field before enabling this provider."
+              : "Add a postback signing secret of at least 16 characters before enabling this provider."},409);
           }
         } catch {
-          return respond({error:"Saved provider credentials could not be verified. Re-enter the signing secret."},409);
+          return respond({error:"Saved provider credentials could not be verified. Re-enter the provider credential."},409);
         }
       }
       const { data,error } = await adminClient.from("provider_settings").update({enabled:body.enabled,updated_at:new Date().toISOString()}).eq("provider",provider).select("provider,enabled").maybeSingle();
@@ -575,7 +591,11 @@ Deno.serve(async (req) => {
     if (credentials) {
       if (Object.values(credentials).some(v => typeof v === "string" && v.length > 2000)) return respond({error:"Provider credential is too long."},400);
       for (const [key,value] of Object.entries(credentials)) {
-        if (["api_key","api_secret","postback_secret"].includes(key) && typeof value === "string" && value.length) mergedCredentials[key] = value;
+        if (["api_key","api_secret","postback_secret","publisher_api_key"].includes(key) && typeof value === "string" && value.length) {
+          mergedCredentials[key] = value;
+          // The existing admin API-key field is the ayeT Publisher API Key for this provider.
+          if (provider === "ayetstudios" && key === "api_key") mergedCredentials.publisher_api_key = value;
+        }
       }
     }
     let credentialsEncrypted: string | undefined;
@@ -604,9 +624,23 @@ Deno.serve(async (req) => {
     }
     const offerwallUrlTemplate = typeof rawConfig.offerwall_url_template === "string" &&
       /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "";
+    const isAyetProvider = provider === "ayetstudios";
+    let validAyetOfferwallTemplate = false;
+    if (isAyetProvider) {
+      try {
+        const templateUrl = new URL(offerwallUrlTemplate);
+        validAyetOfferwallTemplate = templateUrl.protocol === "https:" &&
+          templateUrl.searchParams.get("externalIdentifier") === "{user_id}";
+      } catch { /* Keep the adapter unready until a valid HTTPS offerwall URL is supplied. */ }
+    }
+    const hasSigningCredential = isAyetProvider
+      ? typeof mergedCredentials.publisher_api_key === "string" && mergedCredentials.publisher_api_key.length >= 16
+      : typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
     const adapterReady = integrationType === "postback" && currency === "USD" && signatureAlgorithm === "hmac_sha256" &&
-      !!signatureHeader && offerwallUrlTemplate.includes("{user_id}") &&
-      typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
+      (isAyetProvider
+        ? signatureHeader === "X-Ayetstudios-Security-Hash" && validAyetOfferwallTemplate
+        : !!signatureHeader && offerwallUrlTemplate.includes("{user_id}")) &&
+      hasSigningCredential;
     const values: Record<string,unknown> = {
       provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
       currency,coins_per_unit:coinsPerUnit,user_id_param:body.user_id_param,
@@ -635,7 +669,9 @@ Deno.serve(async (req) => {
       return respond({success:true,provider:data});
     }
     if (operation !== "update") return respond({error:"Invalid provider operation."},400);
-    delete values.enabled;
+    // Any ayeT configuration edit requires a fresh signed callback test before re-enabling.
+    if (provider === "ayetstudios") values.enabled = false;
+    else delete values.enabled;
     const {data,error}=await adminClient.from("provider_settings").update(values).eq("provider",provider).select("provider,display_name,enabled").maybeSingle();
     if(error||!data) return respond({error:"Provider configuration could not be saved."},500);
     await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:"offerwall_provider_updated",details:{provider,integration_type:integrationType,credentials_updated:!!credentialsEncrypted}});

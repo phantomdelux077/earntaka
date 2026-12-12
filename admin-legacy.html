@@ -310,8 +310,8 @@
     <label for="providerApiBaseInput">Provider API base URL</label><input id="providerApiBaseInput" type="url" maxlength="300" placeholder="https://api.provider.example" />
     <label for="providerOfferwallUrlInput">Offerwall / iframe URL template</label><input id="providerOfferwallUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
     <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256 (supported)</option></select>
-    <label for="providerSignatureHeaderInput">Signature HTTP header (required for generic postbacks)</label><input id="providerSignatureHeaderInput" maxlength="80" placeholder="X-Provider-Signature" />
-    <p class="meta">Supported live adapter: HMAC-SHA256 over the exact raw callback body, sent in this HTTP header. The provider must send the signature header separately; callbacks with body-only signatures or unsupported signing schemes stay disabled.</p>
+    <label for="providerSignatureHeaderInput">Signature HTTP header</label><input id="providerSignatureHeaderInput" maxlength="80" placeholder="X-Provider-Signature" />
+    <p class="meta">Generic providers use the raw-body HMAC-SHA256 adapter. ayeT-Studios uses its dedicated signed-query adapter: set the header exactly to X-Ayetstudios-Security-Hash and include externalIdentifier={user_id} in the HTTPS offerwall URL. The API key / publisher token field below must contain your ayeT Publisher API Key; a generic postback secret is not used for ayeT.</p>
     <div class="workspace-grid">
       <div><label for="providerSuccessValueInput">Success status value</label><input id="providerSuccessValueInput" maxlength="40" value="1" /></div>
       <div><label for="providerReversalValueInput">Reversal / chargeback value</label><input id="providerReversalValueInput" maxlength="40" value="-1" /></div>
@@ -322,7 +322,7 @@
     </div>
     <p class="meta">Callback IP allowlists are currently disabled because this endpoint cannot verify client-supplied IP headers. Use the mandatory HMAC-SHA256 signature instead.</p>
     <div class="workspace-grid">
-      <div><label for="providerApiKeyInput">API key / publisher token</label><input id="providerApiKeyInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted" /></div>
+      <div><label for="providerApiKeyInput">API key / publisher token (ayeT Publisher API Key)</label><input id="providerApiKeyInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted; blank keeps saved key" /></div>
       <div><label for="providerApiSecretInput">API secret</label><input id="providerApiSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted" /></div>
     </div>
     <label for="providerSecretInput">Postback signing secret</label><input id="providerSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted; blank keeps saved secret" />
