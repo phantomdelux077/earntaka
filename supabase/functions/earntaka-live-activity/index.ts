@@ -62,18 +62,18 @@ Deno.serve(async (req) => {
     }
     providerRows = data || [];
   }
-  const names = new Map(profileRows.map((profile) => [
-    profile.id,
-    (profile.display_name || "").trim().slice(0, 30) || "EarnTaka member",
-  ]));
-  const providerNames = new Map(providerRows.map((provider) => [
-    provider.provider,
-    (provider.display_name || "").trim().slice(0, 80) || fallbackLabel(provider.provider),
-  ]));
+  const names = new Map<string, string>();
+  for (const profile of profileRows) {
+    names.set(profile.id, (profile.display_name || "").trim().slice(0, 30) || "EarnTaka member");
+  }
+  const providerNames = new Map<string, string>();
+  for (const provider of providerRows) {
+    providerNames.set(provider.provider, (provider.display_name || "").trim().slice(0, 80) || fallbackLabel(provider.provider));
+  }
 
   const items: Array<{ type: string; icon: string; text: string; created_at: string }> = [];
   for (const event of events.data || []) {
-    const name = names.get(event.user_id) || "EarnTaka member";
+    const name = event.user_id ? names.get(event.user_id) || "EarnTaka member" : "EarnTaka member";
     const provider = providerNames.get(event.provider) || fallbackLabel(event.provider);
     items.push({
       type: "offer",
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     "Mobile Recharge": "Mobile Recharge",
   };
   for (const payout of payouts.data || []) {
-    const name = names.get(payout.user_id) || "EarnTaka member";
+    const name = payout.user_id ? names.get(payout.user_id) || "EarnTaka member" : "EarnTaka member";
     const method = methodNames[payout.method] || payout.method;
     items.push({
       type: "withdrawal",
