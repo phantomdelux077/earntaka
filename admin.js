@@ -118,7 +118,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
     }
 
     const ROLE_TABS = {
-      owner: ["t-overview","t-users","t-pending","t-offers","t-history","t-support","t-fees","t-providers","t-finance","t-security","t-notifications","t-team"],
+      owner: ["t-overview","t-users","t-pending","t-offers","t-history","t-support","t-fees","t-providers","t-finance","t-rewards","t-security","t-notifications","t-team"],
       finance_manager: ["t-overview","t-pending","t-offers","t-history","t-fees","t-providers","t-finance","t-rewards"],
       support_agent: ["t-overview","t-users","t-support","t-notifications"],
       moderator: ["t-overview","t-users","t-offers","t-security"],
