@@ -416,7 +416,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) { track.replaceChildren(); return; }
         const markup = items.map((entry) =>
-          `<span class="ticker-item"><span class="ticker-dot"></span>${esc(entry.icon || '•')} ${esc(entry.text || 'Verified EarnTaka activity')} <span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`
+          `<span class="ticker-item"><strong class="ticker-name">${esc(entry.name || 'EarnTaka member')}</strong><span class="ticker-label">${esc(entry.label || 'Activity')}</span><strong class="ticker-amount">${esc(entry.amount || '—')}</strong><span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`
         ).join('');
         // A single genuine event should appear once, not loop as a duplicate.
         track.innerHTML = items.length > 1 ? markup + markup : markup;
