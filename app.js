@@ -177,10 +177,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (!$("ageCheck").checked) return modalMsg("You must confirm you are 18+ and accept the Terms.");
 
         setBusy(btn, true, "Creating account…");
+        let signupCountry = null;
+        try {
+          const countryResponse = await fetch("/api/country", { cache: "no-store" });
+          if (countryResponse.ok) {
+            const countryData = await countryResponse.json();
+            const candidate = String(countryData.country_code || "").toUpperCase();
+            if (/^[A-Z]{2}$/.test(candidate) && candidate !== "XX" && candidate !== "T1") signupCountry = candidate;
+          }
+        } catch {
+          // Country is optional; account creation must still work if geolocation is unavailable.
+        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { name }, emailRedirectTo: window.location.origin },
+          options: { data: { name, signup_country: signupCountry }, emailRedirectTo: window.location.origin },
         });
         setBusy(btn, false);
         if (error) return modalMsg(error.message);
@@ -289,7 +300,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadProfile() {
       const { data, error } = await supabase
         .from("profiles")
-        .select("display_name, created_at")
+        .select("display_name, created_at, country_code")
         .eq("id", state.userId)
         .maybeSingle();
       if (error) throw error;
@@ -426,7 +437,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) { track.replaceChildren(); return; }
         const markup = items.map((entry) =>
-          `<span class="ticker-item"><strong class="ticker-name">${esc(entry.name || 'EarnTaka member')}</strong><span class="ticker-label">${esc(entry.label || 'Activity')}</span><strong class="ticker-amount">${esc(entry.amount || '—')}</strong><span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`
+          `<span class="ticker-item"><strong class="ticker-name">${countryFlagEmoji(entry.country_code) ? `<span class="ticker-flag">${countryFlagEmoji(entry.country_code)}</span>` : ""}<span class="ticker-name-text">${esc(entry.name || 'EarnTaka member')}</span></strong><span class="ticker-label">${esc(entry.label || 'Activity')}</span><strong class="ticker-amount">${esc(entry.amount || '—')}</strong><span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`
         ).join('');
         // A single genuine event should appear once, not loop as a duplicate.
         track.innerHTML = items.length > 1 ? markup + markup : markup;
@@ -648,7 +659,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadChatMessages() {
       if (!state.userId) { state.chatMessages = []; return; }
       const { data, error } = await supabase.from("chat_messages")
-        .select("id,user_id,sender_name,sender_is_admin,message,created_at")
+        .select("id,user_id,sender_name,sender_country_code,sender_is_admin,message,created_at")
         .order("created_at", { ascending: false })
         .limit(80);
       if (error) throw error;
@@ -671,6 +682,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           item.className = "chat-message" + (message.user_id === state.userId ? " mine" : "");
           const head = document.createElement("div");
           head.className = "chat-message-head";
+          const flag = countryFlagEmoji(message.sender_country_code);
+          if (flag) {
+            const flagNode = document.createElement("span");
+            flagNode.className = "chat-flag";
+            flagNode.textContent = flag;
+            flagNode.setAttribute("aria-label", countryDisplayName(message.sender_country_code));
+            head.appendChild(flagNode);
+          }
           const name = document.createElement("span");
           name.textContent = message.sender_name || "EarnTaka member";
           head.appendChild(name);
@@ -712,6 +731,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $("statBalanceCoins").textContent = `${state.balance} Coins`;
       $("balanceHint").textContent = `Available: ${state.balance} coins ($${usd} USD)`;
       updateFeePreview();
+    }
+
+    function countryFlagEmoji(value) {
+      const code = String(value || "").trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(code) || code === "XX" || code === "T1") return "";
+      return String.fromCodePoint(...Array.from(code, (letter) => 127397 + letter.charCodeAt(0)));
+    }
+
+    function countryDisplayName(value) {
+      const code = String(value || "").trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(code)) return "Country unavailable";
+      try {
+        return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code;
+      } catch {
+        return code;
+      }
     }
 
     function renderProfile() {
