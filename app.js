@@ -308,11 +308,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (error) throw error;
       state.profile = data;
       state.avatarUrl = null;
-      if (data?.avatar_path) {
+      if (data && data.avatar_path) {
         const { data: signed, error: signedError } = await supabase.storage
           .from("avatars").createSignedUrl(data.avatar_path, 86400);
         if (signedError) console.warn("Profile avatar could not be loaded.");
-        else state.avatarUrl = signed?.signedUrl || null;
+        else state.avatarUrl = signed && signed.signedUrl ? signed.signedUrl : null;
       }
     }
 
@@ -787,9 +787,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     function getOfferStatus(row) {
-      if (row.metadata?.event_type === "reversal") return "Rejected";
+      if (row.metadata && row.metadata.event_type === "reversal") return "Rejected";
       if (row.status === "processed") return "Completed";
-      if (["received", "verified"].includes(row.status)) return "Pending";
+      if (row.status === "received" || row.status === "verified") return "Pending";
       return "Rejected";
     }
 
@@ -799,25 +799,49 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const initial = name.charAt(0).toUpperCase();
       const positive = state.ledger.filter((l) => num(l.coins) > 0);
       const last30 = positive.filter((l) => Date.now() - new Date(l.created_at).getTime() <= 30 * 86400000);
-      const total = positive.reduce((sum,l) => sum + num(l.coins), 0);
-      const recentTotal = last30.reduce((sum,l) => sum + num(l.coins), 0);
-      const pending = state.withdrawals.filter((w) => ['pending','approved'].includes(w.status)).reduce((sum,w) => sum + num(w.coins), 0);
+      const total = positive.reduce((sum, l) => sum + num(l.coins), 0);
+      const recentTotal = last30.reduce((sum, l) => sum + num(l.coins), 0);
+      const pending = state.withdrawals.filter((w) => ['pending', 'approved'].includes(w.status)).reduce((sum, w) => sum + num(w.coins), 0);
       const surveys = positive.filter((l) => /survey/i.test(String(l.description || '') + ' ' + String(l.entry_type || ''))).length;
       const level = Math.floor(Math.sqrt(total / 1000)) + 1;
       $('profileDisplayName').textContent = name;
       $('profileEmail').textContent = state.email;
       const profileCountryCode = p && p.country_code ? String(p.country_code).toUpperCase() : "";
       const profileFlag = countryFlagEmoji(profileCountryCode);
-      $('profileCountry').textContent = profileCountryCode
-        ? `${profileFlag} ${countryDisplayName(profileCountryCode)}`
-        : "Country unavailable";
+      $('profileCountry').textContent = profileCountryCode ? profileFlag + ' ' + countryDisplayName(profileCountryCode) : 'Country unavailable';
       $('profileUid').textContent = state.userId || '—';
       $('pName').value = (p && p.display_name) || '';
       renderAvatar($('avatarBtn'), state.avatarUrl, initial);
       renderAvatar($('profileAvatarLg'), state.avatarUrl, initial);
       $('profileJoined').textContent = p && p.created_at ? 'Joined ' + new Date(p.created_at).toLocaleDateString() : 'Member';
       $('statOffersCount').textContent = String(positive.length);
-      $('statTotalEarnings').textContent = '
+      $('statTotalEarnings').textContent = '$' + coinsToUsd(total);
+      $('stat30DayEarnings').textContent = '$' + coinsToUsd(recentTotal);
+      $('statSurveys').textContent = String(surveys);
+      $('statPending').textContent = '$' + coinsToUsd(pending);
+      $('profileLevel').textContent = 'Level ' + level + ' · ' + (level === 1 ? 'Starter' : 'Achiever');
+
+      const offersBox = $('recentOffersList');
+      const recentOffers = state.recentOffers || [];
+      if (offersBox) {
+        offersBox.innerHTML = recentOffers.length ? recentOffers.map((offer) => {
+          const status = getOfferStatus(offer);
+          const provider = String(offer.provider || 'Offerwall').replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+          const reward = num(offer.reward_coins) > 0 ? num(offer.reward_coins).toLocaleString() + ' coins' : 'Reward pending';
+          return '<div class="profile-activity-row"><div><strong>' + esc(provider) + ' offer</strong><div class="list-meta">' + esc(reward) + ' · ' + fmtDate(offer.received_at) + '</div></div><span class="activity-status ' + status.toLowerCase() + '">' + status + '</span></div>';
+        }).join('') : '<div class="empty-box">No offer activity yet.</div>';
+      }
+
+      const withdrawalsBox = $('recentWithdrawalsList');
+      const recentWithdrawals = state.withdrawals.slice(0, 5);
+      if (withdrawalsBox) {
+        withdrawalsBox.innerHTML = recentWithdrawals.length ? recentWithdrawals.map((withdrawal) => {
+          const status = withdrawal.status === 'paid' ? 'Sent' : withdrawal.status === 'rejected' ? 'Rejected' : 'Pending';
+          const amount = coinsToUsd(withdrawal.net_coins ?? withdrawal.coins);
+          return '<div class="profile-activity-row"><div><strong>$' + amount + ' · Litecoin (LTC)</strong><div class="list-meta">' + fmtDate(withdrawal.created_at) + '</div></div><span class="activity-status ' + status.toLowerCase() + '">' + status + '</span></div>';
+        }).join('') : '<div class="empty-box">No withdrawal requests yet.</div>';
+      }
+    }
     function renderLedger() {
       renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
     }
@@ -1065,7 +1089,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     $('profileAvatarInput').addEventListener('change', async (event) => {
-      const file = event.target.files?.[0];
+      const file = event.target.files && event.target.files[0];
       if (!file || !state.userId) return;
       const button = $('profileAvatarLg');
       button.disabled = true;
@@ -1073,19 +1097,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       let uploadedPath = null;
       try {
         const prepared = await resizeAvatarImage(file);
-        const oldPath = state.profile?.avatar_path || null;
-        uploadedPath = `${state.userId}/${crypto.randomUUID()}.${prepared.extension}`;
+        const oldPath = state.profile && state.profile.avatar_path ? state.profile.avatar_path : null;
+        uploadedPath = state.userId + '/' + crypto.randomUUID() + '.' + prepared.extension;
         const { error: uploadError } = await supabase.storage.from('avatars').upload(uploadedPath, prepared.blob, {
-          contentType: prepared.contentType,
-          cacheControl: '3600',
-          upsert: false,
+          contentType: prepared.contentType, cacheControl: '3600', upsert: false,
         });
         if (uploadError) throw uploadError;
-        const { data: signed, error: signedError } = await supabase.storage
-          .from('avatars').createSignedUrl(uploadedPath, 86400);
+        const { data: signed, error: signedError } = await supabase.storage.from('avatars').createSignedUrl(uploadedPath, 86400);
         if (signedError) throw signedError;
-        const { error: profileError } = await supabase.from('profiles')
-          .update({ avatar_path: uploadedPath }).eq('id', state.userId);
+        const { error: profileError } = await supabase.from('profiles').update({ avatar_path: uploadedPath }).eq('id', state.userId);
         if (profileError) throw profileError;
         state.profile = { ...state.profile, avatar_path: uploadedPath };
         state.avatarUrl = signed.signedUrl;
@@ -1105,819 +1125,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         event.target.value = '';
       }
     });
-
-    /* Profile */
-    $("profileForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("profileSaveBtn");
-      const name = $("pName").value.trim();
-      if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
-      setBusy(btn, true, "Saving…");
-      try {
-        const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", state.userId);
-        if (error) throw error;
-        showToast("Display name saved.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not save your name.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Account deletion */
-    $("deletionForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (state.deletion && state.deletion.status !== "rejected") return;
-      const ok = confirm("Submit a permanent account deletion request? Once it is processed, your account cannot be recovered.");
-      if (!ok) return;
-      const btn = $("deletionSubmitBtn");
-      setBusy(btn, true, "Submitting…");
-      try {
-        const reason = $("dReason").value.trim().slice(0, 300);
-        const { error } = await supabase.from("account_deletion_requests").insert({ user_id: state.userId, reason });
-        if (error) throw error;
-        showToast("Account deletion request submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit the request.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-   + coinsToUsd(total);
-      $('stat30DayEarnings').textContent = '
-    function renderLedger() {
-      renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
-    }
-
-    function renderWithdrawals() {
-      renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
-    }
-
-    function renderTickets() {
-      renderList($("ticketList"), state.tickets, "No support tickets yet.", (t) => item(
-        `<strong>${esc(t.subject)}</strong> <span class="meta-pill">${esc(t.status)}</span>` +
-        `<div class="list-meta">${esc(t.message)}</div>` +
-        `${t.admin_reply ? `<div class="list-meta" style="color:#6ee7b7;margin-top:6px;">Support reply: ${esc(t.admin_reply)}</div>` : ""}` +
-        `<div class="list-meta">${fmtDate(t.created_at)}</div>`
-      ));
-    }
-
-    function renderDeletion() {
-      const d = state.deletion;
-      $("deletionStatus").textContent = d ? `Latest request: ${String(d.status).toUpperCase()} (${fmtDate(d.created_at)})` : "";
-      const locked = !!d && d.status !== "rejected";
-      $("deletionSubmitBtn").disabled = locked;
-      $("dReason").disabled = locked;
-    }
-
-    async function loadNotifications() {
-      const { data, error } = await supabase.from("user_notifications")
-        .select("id, notification_type, title, body, metadata, read_at, created_at")
-        .order("created_at", { ascending: false }).limit(100);
-      if (error) throw error;
-      state.notifications = data || [];
-    }
-
-    function renderNotifications() {
-      const list = state.notifications;
-      renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
-        `<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><strong>${esc(n.title)}</strong><span class="meta-pill">${n.read_at ? "Read" : "Unread"}</span></div><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
-        `${n.read_at ? "" : `<button class="btn btn-dark btn-sm" type="button" data-notification-read="${esc(n.id)}" style="margin-top:8px;">Mark as read</button>`}`
-      ));
-      const unread = list.filter((n) => !n.read_at).length;
-      $("notifDot").classList.toggle("hidden", unread === 0);
-      const markAll = $("markAllNotificationsReadBtn");
-      if (markAll) {
-        markAll.disabled = unread === 0;
-        markAll.textContent = unread ? `Mark all as read (${unread})` : "All caught up";
-      }
-    }
-
-    function renderAll() {
-      renderOfferwalls();
-      renderSurveyProviders();
-      renderChatMessages(true);
-      renderBalance();
-      renderProfile();
-      renderLedger();
-      renderWithdrawals();
-      renderTickets();
-      renderDeletion();
-      renderNotifications();
-    }
-
-    /* ---------- Interactions ---------- */
-    $("notifBtn").addEventListener("click", () => {
-      renderNotifications();
-      switchView("view-notifications");
-    });
-
-    async function markNotificationRead(notificationId) {
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .eq("id", notificationId)
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark this notification as read.", true);
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-    }
-
-    $("notificationsList").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-notification-read]");
-      if (!button) return;
-      button.disabled = true;
-      await markNotificationRead(button.dataset.notificationRead);
-    });
-
-    $("markAllNotificationsReadBtn").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark notifications as read.", true);
-        button.disabled = false;
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-      showToast("All notifications marked as read.");
-    });
-
-    $("refreshLedgerBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Refreshing…");
-      await loadAll();
-      setBusy(e.currentTarget, false);
-    });
-
-    $("profileLogoutBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Logging out…");
-      await supabase.auth.signOut();
-      setBusy(e.currentTarget, false);
-      showToast("You are logged out.");
-      switchView("view-earn");
-    });
-
-    /* Cashout */
-    function updateFeePreview() {
-      const method = $("wMethod").value;
-      const coins = num($("wCoins").value);
-      const fee = state.fees.get(method) ?? 0;
-      const net = Math.max(0, coins - fee);
-      $("feePreview").textContent = `Fee: ${fee} coins • Net payout: ${net} coins ($${coinsToUsd(net)} USD)`;
-    }
-    $("wMethod").addEventListener("change", updateFeePreview);
-    $("wCoins").addEventListener("input", updateFeePreview);
-    // Changing the request invalidates its idempotency key, so a new request is never mistaken for a retry.
-    ["wMethod", "wCoins", "wDest"].forEach((id) => $(id).addEventListener("input", () => { state.withdrawKey = null; }));
-
-    $("cashoutForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("cashoutSubmitBtn");
-      const method = "LTC";
-      const coins = Number($("wCoins").value);
-      const dest = $("wDest").value.trim();
-
-      if (method !== "LTC" || !state.fees.has("LTC")) return showToast("LTC withdrawals are currently unavailable.", true);
-      if (!Number.isInteger(coins) || coins < CONFIG.MIN_WITHDRAW_COINS) return showToast(`The minimum withdrawal is ${CONFIG.MIN_WITHDRAW_COINS} coins.`, true);
-      if (coins > state.balance) return showToast(`You have ${state.balance} coins available.`, true);
-      if (dest.length < 4 || dest.length > 120) return showToast("Please enter a valid payout destination.", true);
-      const fee = state.fees.get(method) || 0;
-      if (coins - fee <= 0) return showToast("The amount must be higher than the fee.", true);
-
-      const ok = confirm(
-        `Request ${coins} coins to your Litecoin (LTC) wallet?\n` +
-        `Fee: ${fee} coins. Net payout: ${coins - fee} coins.\n` +
-        `Every withdrawal is reviewed manually.`
-      );
-      if (!ok) return;
-
-      state.withdrawKey = state.withdrawKey || crypto.randomUUID();
-      setBusy(btn, true, "Submitting…");
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error("Please sign in again.");
-        const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-create-withdrawal`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
-            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: JSON.stringify({ request_key: state.withdrawKey, coins, method, destination: dest }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || `Withdrawal failed (${res.status}).`);
-        state.withdrawKey = null;
-        $("wDest").value = "";
-        showToast("Withdrawal submitted for manual review.");
-        await loadAll();
-      } catch (err) {
-        // Keep the key on network failure so a retry of the same request cannot create a second withdrawal.
-        showToast(err.message || "Withdrawal failed. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Community chat */
-    $("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!state.userId) return showToast("Sign in to send a message.", true);
-      const message = $("chatInput").value.trim();
-      if (!message || message.length > 1000) return showToast("Messages must be between 1 and 1,000 characters.", true);
-      const btn = $("chatSendBtn");
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("chat_messages").insert({ user_id: state.userId, message });
-        if (error) throw error;
-        $("chatInput").value = "";
-        await loadChatMessages();
-        renderChatMessages(true);
-      } catch (error) {
-        showToast(error.message || "Message could not be sent. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Support */
-    $("ticketForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("ticketSubmitBtn");
-      const subject = $("tSubject").value.trim();
-      const message = $("tMessage").value.trim();
-      if (subject.length < 3 || message.length < 10) return showToast("Please add a subject (3+ characters) and a message (10+ characters).", true);
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("support_tickets").insert({ user_id: state.userId, subject, message });
-        if (error) throw error;
-        $("ticketForm").reset();
-        showToast("Support ticket submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit your ticket.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Profile */
-    $("profileForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("profileSaveBtn");
-      const name = $("pName").value.trim();
-      if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
-      setBusy(btn, true, "Saving…");
-      try {
-        const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", state.userId);
-        if (error) throw error;
-        showToast("Display name saved.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not save your name.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Account deletion */
-    $("deletionForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (state.deletion && state.deletion.status !== "rejected") return;
-      const ok = confirm("Submit a permanent account deletion request? Once it is processed, your account cannot be recovered.");
-      if (!ok) return;
-      const btn = $("deletionSubmitBtn");
-      setBusy(btn, true, "Submitting…");
-      try {
-        const reason = $("dReason").value.trim().slice(0, 300);
-        const { error } = await supabase.from("account_deletion_requests").insert({ user_id: state.userId, reason });
-        if (error) throw error;
-        showToast("Account deletion request submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit the request.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-   + coinsToUsd(recentTotal);
-      $('statSurveys').textContent = String(surveys);
-      $('statPending').textContent = '
-    function renderLedger() {
-      renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
-    }
-
-    function renderWithdrawals() {
-      renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
-    }
-
-    function renderTickets() {
-      renderList($("ticketList"), state.tickets, "No support tickets yet.", (t) => item(
-        `<strong>${esc(t.subject)}</strong> <span class="meta-pill">${esc(t.status)}</span>` +
-        `<div class="list-meta">${esc(t.message)}</div>` +
-        `${t.admin_reply ? `<div class="list-meta" style="color:#6ee7b7;margin-top:6px;">Support reply: ${esc(t.admin_reply)}</div>` : ""}` +
-        `<div class="list-meta">${fmtDate(t.created_at)}</div>`
-      ));
-    }
-
-    function renderDeletion() {
-      const d = state.deletion;
-      $("deletionStatus").textContent = d ? `Latest request: ${String(d.status).toUpperCase()} (${fmtDate(d.created_at)})` : "";
-      const locked = !!d && d.status !== "rejected";
-      $("deletionSubmitBtn").disabled = locked;
-      $("dReason").disabled = locked;
-    }
-
-    async function loadNotifications() {
-      const { data, error } = await supabase.from("user_notifications")
-        .select("id, notification_type, title, body, metadata, read_at, created_at")
-        .order("created_at", { ascending: false }).limit(100);
-      if (error) throw error;
-      state.notifications = data || [];
-    }
-
-    function renderNotifications() {
-      const list = state.notifications;
-      renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
-        `<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><strong>${esc(n.title)}</strong><span class="meta-pill">${n.read_at ? "Read" : "Unread"}</span></div><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
-        `${n.read_at ? "" : `<button class="btn btn-dark btn-sm" type="button" data-notification-read="${esc(n.id)}" style="margin-top:8px;">Mark as read</button>`}`
-      ));
-      const unread = list.filter((n) => !n.read_at).length;
-      $("notifDot").classList.toggle("hidden", unread === 0);
-      const markAll = $("markAllNotificationsReadBtn");
-      if (markAll) {
-        markAll.disabled = unread === 0;
-        markAll.textContent = unread ? `Mark all as read (${unread})` : "All caught up";
-      }
-    }
-
-    function renderAll() {
-      renderOfferwalls();
-      renderSurveyProviders();
-      renderChatMessages(true);
-      renderBalance();
-      renderProfile();
-      renderLedger();
-      renderWithdrawals();
-      renderTickets();
-      renderDeletion();
-      renderNotifications();
-    }
-
-    /* ---------- Interactions ---------- */
-    $("notifBtn").addEventListener("click", () => {
-      renderNotifications();
-      switchView("view-notifications");
-    });
-
-    async function markNotificationRead(notificationId) {
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .eq("id", notificationId)
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark this notification as read.", true);
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-    }
-
-    $("notificationsList").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-notification-read]");
-      if (!button) return;
-      button.disabled = true;
-      await markNotificationRead(button.dataset.notificationRead);
-    });
-
-    $("markAllNotificationsReadBtn").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark notifications as read.", true);
-        button.disabled = false;
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-      showToast("All notifications marked as read.");
-    });
-
-    $("refreshLedgerBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Refreshing…");
-      await loadAll();
-      setBusy(e.currentTarget, false);
-    });
-
-    $("profileLogoutBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Logging out…");
-      await supabase.auth.signOut();
-      setBusy(e.currentTarget, false);
-      showToast("You are logged out.");
-      switchView("view-earn");
-    });
-
-    /* Cashout */
-    function updateFeePreview() {
-      const method = $("wMethod").value;
-      const coins = num($("wCoins").value);
-      const fee = state.fees.get(method) ?? 0;
-      const net = Math.max(0, coins - fee);
-      $("feePreview").textContent = `Fee: ${fee} coins • Net payout: ${net} coins ($${coinsToUsd(net)} USD)`;
-    }
-    $("wMethod").addEventListener("change", updateFeePreview);
-    $("wCoins").addEventListener("input", updateFeePreview);
-    // Changing the request invalidates its idempotency key, so a new request is never mistaken for a retry.
-    ["wMethod", "wCoins", "wDest"].forEach((id) => $(id).addEventListener("input", () => { state.withdrawKey = null; }));
-
-    $("cashoutForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("cashoutSubmitBtn");
-      const method = "LTC";
-      const coins = Number($("wCoins").value);
-      const dest = $("wDest").value.trim();
-
-      if (method !== "LTC" || !state.fees.has("LTC")) return showToast("LTC withdrawals are currently unavailable.", true);
-      if (!Number.isInteger(coins) || coins < CONFIG.MIN_WITHDRAW_COINS) return showToast(`The minimum withdrawal is ${CONFIG.MIN_WITHDRAW_COINS} coins.`, true);
-      if (coins > state.balance) return showToast(`You have ${state.balance} coins available.`, true);
-      if (dest.length < 4 || dest.length > 120) return showToast("Please enter a valid payout destination.", true);
-      const fee = state.fees.get(method) || 0;
-      if (coins - fee <= 0) return showToast("The amount must be higher than the fee.", true);
-
-      const ok = confirm(
-        `Request ${coins} coins to your Litecoin (LTC) wallet?\n` +
-        `Fee: ${fee} coins. Net payout: ${coins - fee} coins.\n` +
-        `Every withdrawal is reviewed manually.`
-      );
-      if (!ok) return;
-
-      state.withdrawKey = state.withdrawKey || crypto.randomUUID();
-      setBusy(btn, true, "Submitting…");
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error("Please sign in again.");
-        const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-create-withdrawal`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
-            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: JSON.stringify({ request_key: state.withdrawKey, coins, method, destination: dest }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || `Withdrawal failed (${res.status}).`);
-        state.withdrawKey = null;
-        $("wDest").value = "";
-        showToast("Withdrawal submitted for manual review.");
-        await loadAll();
-      } catch (err) {
-        // Keep the key on network failure so a retry of the same request cannot create a second withdrawal.
-        showToast(err.message || "Withdrawal failed. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Community chat */
-    $("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!state.userId) return showToast("Sign in to send a message.", true);
-      const message = $("chatInput").value.trim();
-      if (!message || message.length > 1000) return showToast("Messages must be between 1 and 1,000 characters.", true);
-      const btn = $("chatSendBtn");
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("chat_messages").insert({ user_id: state.userId, message });
-        if (error) throw error;
-        $("chatInput").value = "";
-        await loadChatMessages();
-        renderChatMessages(true);
-      } catch (error) {
-        showToast(error.message || "Message could not be sent. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Support */
-    $("ticketForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("ticketSubmitBtn");
-      const subject = $("tSubject").value.trim();
-      const message = $("tMessage").value.trim();
-      if (subject.length < 3 || message.length < 10) return showToast("Please add a subject (3+ characters) and a message (10+ characters).", true);
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("support_tickets").insert({ user_id: state.userId, subject, message });
-        if (error) throw error;
-        $("ticketForm").reset();
-        showToast("Support ticket submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit your ticket.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Profile */
-    $("profileForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("profileSaveBtn");
-      const name = $("pName").value.trim();
-      if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
-      setBusy(btn, true, "Saving…");
-      try {
-        const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", state.userId);
-        if (error) throw error;
-        showToast("Display name saved.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not save your name.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Account deletion */
-    $("deletionForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (state.deletion && state.deletion.status !== "rejected") return;
-      const ok = confirm("Submit a permanent account deletion request? Once it is processed, your account cannot be recovered.");
-      if (!ok) return;
-      const btn = $("deletionSubmitBtn");
-      setBusy(btn, true, "Submitting…");
-      try {
-        const reason = $("dReason").value.trim().slice(0, 300);
-        const { error } = await supabase.from("account_deletion_requests").insert({ user_id: state.userId, reason });
-        if (error) throw error;
-        showToast("Account deletion request submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit the request.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-   + coinsToUsd(pending);
-      $('profileLevel').textContent = `Level ${level} · ${level === 1 ? 'Starter' : 'Achiever'}`;
-
-      const offersBox = $('recentOffersList');
-      const recentOffers = state.recentOffers || [];
-      if (offersBox) {
-        offersBox.innerHTML = recentOffers.length ? recentOffers.map((offer) => {
-          const status = getOfferStatus(offer);
-          const provider = String(offer.provider || 'Offerwall').replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-          const reward = num(offer.reward_coins) > 0 ? `${num(offer.reward_coins).toLocaleString()} coins` : 'Reward pending';
-          return `<div class="profile-activity-row"><div><strong>${esc(provider)} offer</strong><div class="list-meta">${esc(reward)} · ${fmtDate(offer.received_at)}</div></div><span class="activity-status ${status.toLowerCase()}">${status}</span></div>`;
-        }).join('') : '<div class="empty-box">No offer activity yet.</div>';
-      }
-
-      const withdrawalsBox = $('recentWithdrawalsList');
-      const recentWithdrawals = state.withdrawals.slice(0, 5);
-      if (withdrawalsBox) {
-        withdrawalsBox.innerHTML = recentWithdrawals.length ? recentWithdrawals.map((withdrawal) => {
-          const status = withdrawal.status === 'paid' ? 'Sent' : withdrawal.status === 'rejected' ? 'Rejected' : 'Pending';
-          const amount = coinsToUsd(withdrawal.net_coins ?? withdrawal.coins);
-          return `<div class="profile-activity-row"><div><strong>${amount} · Litecoin (LTC)</strong><div class="list-meta">${fmtDate(withdrawal.created_at)}</div></div><span class="activity-status ${status.toLowerCase()}">${status}</span></div>`;
-        }).join('') : '<div class="empty-box">No withdrawal requests yet.</div>';
-      }
-    }
-    function renderLedger() {
-      renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
-    }
-
-    function renderWithdrawals() {
-      renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
-    }
-
-    function renderTickets() {
-      renderList($("ticketList"), state.tickets, "No support tickets yet.", (t) => item(
-        `<strong>${esc(t.subject)}</strong> <span class="meta-pill">${esc(t.status)}</span>` +
-        `<div class="list-meta">${esc(t.message)}</div>` +
-        `${t.admin_reply ? `<div class="list-meta" style="color:#6ee7b7;margin-top:6px;">Support reply: ${esc(t.admin_reply)}</div>` : ""}` +
-        `<div class="list-meta">${fmtDate(t.created_at)}</div>`
-      ));
-    }
-
-    function renderDeletion() {
-      const d = state.deletion;
-      $("deletionStatus").textContent = d ? `Latest request: ${String(d.status).toUpperCase()} (${fmtDate(d.created_at)})` : "";
-      const locked = !!d && d.status !== "rejected";
-      $("deletionSubmitBtn").disabled = locked;
-      $("dReason").disabled = locked;
-    }
-
-    async function loadNotifications() {
-      const { data, error } = await supabase.from("user_notifications")
-        .select("id, notification_type, title, body, metadata, read_at, created_at")
-        .order("created_at", { ascending: false }).limit(100);
-      if (error) throw error;
-      state.notifications = data || [];
-    }
-
-    function renderNotifications() {
-      const list = state.notifications;
-      renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
-        `<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><strong>${esc(n.title)}</strong><span class="meta-pill">${n.read_at ? "Read" : "Unread"}</span></div><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
-        `${n.read_at ? "" : `<button class="btn btn-dark btn-sm" type="button" data-notification-read="${esc(n.id)}" style="margin-top:8px;">Mark as read</button>`}`
-      ));
-      const unread = list.filter((n) => !n.read_at).length;
-      $("notifDot").classList.toggle("hidden", unread === 0);
-      const markAll = $("markAllNotificationsReadBtn");
-      if (markAll) {
-        markAll.disabled = unread === 0;
-        markAll.textContent = unread ? `Mark all as read (${unread})` : "All caught up";
-      }
-    }
-
-    function renderAll() {
-      renderOfferwalls();
-      renderSurveyProviders();
-      renderChatMessages(true);
-      renderBalance();
-      renderProfile();
-      renderLedger();
-      renderWithdrawals();
-      renderTickets();
-      renderDeletion();
-      renderNotifications();
-    }
-
-    /* ---------- Interactions ---------- */
-    $("notifBtn").addEventListener("click", () => {
-      renderNotifications();
-      switchView("view-notifications");
-    });
-
-    async function markNotificationRead(notificationId) {
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .eq("id", notificationId)
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark this notification as read.", true);
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-    }
-
-    $("notificationsList").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-notification-read]");
-      if (!button) return;
-      button.disabled = true;
-      await markNotificationRead(button.dataset.notificationRead);
-    });
-
-    $("markAllNotificationsReadBtn").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark notifications as read.", true);
-        button.disabled = false;
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-      showToast("All notifications marked as read.");
-    });
-
-    $("refreshLedgerBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Refreshing…");
-      await loadAll();
-      setBusy(e.currentTarget, false);
-    });
-
-    $("profileLogoutBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Logging out…");
-      await supabase.auth.signOut();
-      setBusy(e.currentTarget, false);
-      showToast("You are logged out.");
-      switchView("view-earn");
-    });
-
-    /* Cashout */
-    function updateFeePreview() {
-      const method = $("wMethod").value;
-      const coins = num($("wCoins").value);
-      const fee = state.fees.get(method) ?? 0;
-      const net = Math.max(0, coins - fee);
-      $("feePreview").textContent = `Fee: ${fee} coins • Net payout: ${net} coins ($${coinsToUsd(net)} USD)`;
-    }
-    $("wMethod").addEventListener("change", updateFeePreview);
-    $("wCoins").addEventListener("input", updateFeePreview);
-    // Changing the request invalidates its idempotency key, so a new request is never mistaken for a retry.
-    ["wMethod", "wCoins", "wDest"].forEach((id) => $(id).addEventListener("input", () => { state.withdrawKey = null; }));
-
-    $("cashoutForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("cashoutSubmitBtn");
-      const method = "LTC";
-      const coins = Number($("wCoins").value);
-      const dest = $("wDest").value.trim();
-
-      if (method !== "LTC" || !state.fees.has("LTC")) return showToast("LTC withdrawals are currently unavailable.", true);
-      if (!Number.isInteger(coins) || coins < CONFIG.MIN_WITHDRAW_COINS) return showToast(`The minimum withdrawal is ${CONFIG.MIN_WITHDRAW_COINS} coins.`, true);
-      if (coins > state.balance) return showToast(`You have ${state.balance} coins available.`, true);
-      if (dest.length < 4 || dest.length > 120) return showToast("Please enter a valid payout destination.", true);
-      const fee = state.fees.get(method) || 0;
-      if (coins - fee <= 0) return showToast("The amount must be higher than the fee.", true);
-
-      const ok = confirm(
-        `Request ${coins} coins to your Litecoin (LTC) wallet?\n` +
-        `Fee: ${fee} coins. Net payout: ${coins - fee} coins.\n` +
-        `Every withdrawal is reviewed manually.`
-      );
-      if (!ok) return;
-
-      state.withdrawKey = state.withdrawKey || crypto.randomUUID();
-      setBusy(btn, true, "Submitting…");
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error("Please sign in again.");
-        const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-create-withdrawal`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
-            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: JSON.stringify({ request_key: state.withdrawKey, coins, method, destination: dest }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || `Withdrawal failed (${res.status}).`);
-        state.withdrawKey = null;
-        $("wDest").value = "";
-        showToast("Withdrawal submitted for manual review.");
-        await loadAll();
-      } catch (err) {
-        // Keep the key on network failure so a retry of the same request cannot create a second withdrawal.
-        showToast(err.message || "Withdrawal failed. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Community chat */
-    $("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!state.userId) return showToast("Sign in to send a message.", true);
-      const message = $("chatInput").value.trim();
-      if (!message || message.length > 1000) return showToast("Messages must be between 1 and 1,000 characters.", true);
-      const btn = $("chatSendBtn");
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("chat_messages").insert({ user_id: state.userId, message });
-        if (error) throw error;
-        $("chatInput").value = "";
-        await loadChatMessages();
-        renderChatMessages(true);
-      } catch (error) {
-        showToast(error.message || "Message could not be sent. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Support */
-    $("ticketForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("ticketSubmitBtn");
-      const subject = $("tSubject").value.trim();
-      const message = $("tMessage").value.trim();
-      if (subject.length < 3 || message.length < 10) return showToast("Please add a subject (3+ characters) and a message (10+ characters).", true);
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("support_tickets").insert({ user_id: state.userId, subject, message });
-        if (error) throw error;
-        $("ticketForm").reset();
-        showToast("Support ticket submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit your ticket.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
     /* Profile */
     $("profileForm").addEventListener("submit", async (e) => {
       e.preventDefault();
