@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
   const adminRole = adminRow.role || "moderator";
   const rolePermissions: Record<string, string[]> = {
     owner: ["*"],
-    finance_manager: ["dashboard", "finance", "payouts", "providers", "fees", "offers", "history"],
+    finance_manager: ["dashboard", "finance", "payouts", "providers", "fees", "offers", "history", "rewards"],
     support_agent: ["dashboard", "users", "support", "notifications"],
     moderator: ["dashboard", "users", "offers", "security", "audit"],
   };
@@ -153,12 +153,69 @@ Deno.serve(async (req) => {
     record_finance_transaction: "finance", update_provider_setting: "providers",
     update_fee_config: "fees", delete_account: "team",
     get_site_settings: "site_settings", update_site_settings: "site_settings",
+    get_reward_admin: "rewards", save_reward_campaign: "rewards", update_reward_budget: "rewards",
   };
   const requiredPermission = actionPermission[action];
   if (requiredPermission && !hasPermission(requiredPermission)) {
     return respond({ error: "Your administrator role does not have permission to perform this action." }, 403);
   }
 
+
+
+  if (action === "get_reward_admin") {
+    const [campaignsR, budgetR, claimsR] = await Promise.all([
+      adminClient.from("reward_campaigns").select("id,name,campaign_type,min_offer_value_cents,reward_coins,max_budget_cents,enabled,created_at,updated_at").order("min_offer_value_cents"),
+      adminClient.from("reward_budget_settings").select("budget_percent,monthly_cap_cents,updated_at").eq("id",1).maybeSingle(),
+      adminClient.from("reward_claims").select("id,user_id,campaign_id,provider,provider_transaction_id,offer_value_cents,reward_coins,status,created_at,claimed_at,reversed_at").order("created_at",{ascending:false}).limit(100),
+    ]);
+    if (campaignsR.error || budgetR.error || claimsR.error || !budgetR.data) {
+      console.error("Reward administration data failed", campaignsR.error?.message, budgetR.error?.message, claimsR.error?.message);
+      return respond({error:"Reward campaign data could not be loaded."},503);
+    }
+    return respond({success:true,campaigns:campaignsR.data || [],budget:budgetR.data,claims:claimsR.data || []});
+  }
+
+  if (action === "update_reward_budget") {
+    const percent = body.budget_percent;
+    const cap = body.monthly_cap_cents;
+    if (typeof percent !== "number" || !Number.isFinite(percent) || percent < 0 || percent > 50 ||
+        !(cap === null || (typeof cap === "number" && Number.isSafeInteger(cap) && cap >= 0 && cap <= 1000000000))) {
+      return respond({error:"Reward budget must be 0–50%; the optional monthly cap must be a non-negative USD-cent amount."},400);
+    }
+    const {data,error} = await adminClient.from("reward_budget_settings")
+      .update({budget_percent:percent,monthly_cap_cents:cap,updated_at:new Date().toISOString()})
+      .eq("id",1).select("budget_percent,monthly_cap_cents,updated_at").single();
+    if(error || !data) return respond({error:"Reward budget settings could not be saved."},500);
+    await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:"reward_budget_updated",details:{budget_percent:percent,monthly_cap_cents:cap}});
+    return respond({success:true,budget:data});
+  }
+
+  if (action === "save_reward_campaign") {
+    const campaignId = typeof body.campaign_id === "string" ? body.campaign_id.trim() : "";
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const threshold = body.min_offer_value_cents;
+    const rewardCoins = body.reward_coins;
+    const maxBudget = body.max_budget_cents;
+    const enabled = body.enabled;
+    if ((campaignId && !UUID_RE.test(campaignId)) || name.length < 3 || name.length > 100 ||
+        typeof threshold !== "number" || !Number.isSafeInteger(threshold) || threshold < 1 || threshold > 100000000 ||
+        typeof rewardCoins !== "number" || !Number.isSafeInteger(rewardCoins) || rewardCoins < 1 || rewardCoins > 1000000 ||
+        !(maxBudget === null || (typeof maxBudget === "number" && Number.isSafeInteger(maxBudget) && maxBudget >= 0 && maxBudget <= 1000000000)) ||
+        typeof enabled !== "boolean") {
+      return respond({error:"Check the campaign name, offer threshold, bonus coins, optional monthly budget and enabled status."},400);
+    }
+    const values = {name,campaign_type:"offer_threshold",min_offer_value_cents:threshold,reward_coins:rewardCoins,max_budget_cents:maxBudget,enabled,updated_at:new Date().toISOString()};
+    const query = campaignId
+      ? adminClient.from("reward_campaigns").update(values).eq("id",campaignId)
+      : adminClient.from("reward_campaigns").insert(values);
+    const {data,error} = await query.select("id,name,campaign_type,min_offer_value_cents,reward_coins,max_budget_cents,enabled,created_at,updated_at").single();
+    if(error || !data) {
+      console.error("Reward campaign save failed",error?.message);
+      return respond({error:error?.code === "23505" ? "A matching campaign already exists." : "Reward campaign could not be saved."},409);
+    }
+    await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:campaignId?"reward_campaign_updated":"reward_campaign_created",details:{campaign_id:data.id,name,threshold_cents:threshold,reward_coins:rewardCoins,enabled}});
+    return respond({success:true,campaign:data});
+  }
 
   if (action === "get_site_settings") {
     const { data, error } = await adminClient.from("site_presentation_settings")

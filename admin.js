@@ -118,8 +118,8 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
     }
 
     const ROLE_TABS = {
-      owner: ["t-overview","t-users","t-pending","t-offers","t-history","t-support","t-fees","t-providers","t-finance","t-security","t-notifications","t-team"],
-      finance_manager: ["t-overview","t-pending","t-offers","t-history","t-fees","t-providers","t-finance"],
+      owner: ["t-overview","t-users","t-pending","t-offers","t-history","t-support","t-fees","t-providers","t-finance","t-rewards","t-security","t-notifications","t-team"],
+      finance_manager: ["t-overview","t-pending","t-offers","t-history","t-fees","t-providers","t-finance","t-rewards"],
       support_agent: ["t-overview","t-users","t-support","t-notifications"],
       moderator: ["t-overview","t-users","t-offers","t-security"],
     };
@@ -853,6 +853,102 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       showStatus("Notification activity refreshed.");
     }));
 
+
+    let rewardCampaignCache = [];
+    function renderRewardAdmin(data) {
+      rewardCampaignCache = Array.isArray(data.campaigns) ? data.campaigns : [];
+      const budget = data.budget || {};
+      $("rewardBudgetPercent").value = Number(budget.budget_percent ?? 15);
+      $("rewardMonthlyCap").value = budget.monthly_cap_cents == null ? "" : (Number(budget.monthly_cap_cents) / 100).toFixed(2);
+      $("rewardCampaignsAdmin").innerHTML = rewardCampaignCache.length ? rewardCampaignCache.map(c => {
+        return '<div class="log-row"><div class="log-title">' + esc(c.name) + ' ' +
+          (c.enabled ? '<span class="status-pill pill-success">Enabled</span>' : '<span class="status-pill">Disabled</span>') + '</div>' +
+          '<div class="log-meta">Offer threshold: ' + usd(c.min_offer_value_cents) + ' · Bonus: ' + Number(c.reward_coins) + ' coins · Monthly campaign cap: ' +
+          (c.max_budget_cents == null ? 'No separate cap' : usd(c.max_budget_cents)) + '</div>' +
+          '<div class="row-actions"><button class="btn-dark btn-sm" type="button" data-reward-edit="' + esc(c.id) + '">Edit</button>' +
+          '<button class="' + (c.enabled ? 'btn-danger' : 'btn-green') + ' btn-sm" type="button" data-reward-toggle="' + esc(c.id) + '">' +
+          (c.enabled ? 'Disable campaign' : 'Enable campaign') + '</button></div></div>';
+      }).join("") : '<div class="empty-state">No reward campaigns configured yet.</div>';
+      const claims = Array.isArray(data.claims) ? data.claims : [];
+      $("rewardClaimsAdmin").innerHTML = claims.length ? claims.map(c =>
+        '<div class="log-row"><div class="log-title">' + esc(c.provider) + ' · User ' + esc(c.user_id) + '</div>' +
+        '<div class="log-meta">Offer value: ' + usd(c.offer_value_cents) + ' · Bonus: ' + Number(c.reward_coins) +
+        ' coins · Status: <strong>' + esc(c.status) + '</strong> · ' + esc(fmt(c.created_at)) + '</div></div>'
+      ).join("") : '<div class="empty-state">No reward claims have been created yet.</div>';
+    }
+    async function loadRewardAdmin() {
+      const data = await api({action:"get_reward_admin"});
+      renderRewardAdmin(data);
+    }
+    $("rewardBudgetForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      run(event.submitter || event.currentTarget.querySelector("button"), async () => {
+        const percent = Number($("rewardBudgetPercent").value);
+        const capValue = $("rewardMonthlyCap").value.trim();
+        const cap = capValue === "" ? null : Math.round(Number(capValue) * 100);
+        await api({action:"update_reward_budget",budget_percent:percent,monthly_cap_cents:cap});
+        showStatus("Reward budget settings saved.");
+        await loadRewardAdmin();
+      });
+    });
+    $("rewardCampaignForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      run(event.submitter || event.currentTarget.querySelector("button"), async () => {
+        const threshold = Math.round(Number($("rewardThresholdUsd").value) * 100);
+        const rewardCoins = Number($("rewardCoinsInput").value);
+        const capValue = $("rewardCampaignCapUsd").value.trim();
+        const cap = capValue === "" ? null : Math.round(Number(capValue) * 100);
+        await api({
+          action:"save_reward_campaign",
+          campaign_id:$("rewardCampaignId").value || null,
+          name:$("rewardCampaignName").value.trim(),
+          min_offer_value_cents:threshold,
+          reward_coins:rewardCoins,
+          max_budget_cents:cap,
+          enabled:$("rewardCampaignEnabled").checked
+        });
+        event.currentTarget.reset();
+        $("rewardCampaignId").value = "";
+        $("rewardCampaignFormTitle").textContent = "Create a reward campaign";
+        showStatus("Reward campaign saved.");
+        await loadRewardAdmin();
+      });
+    });
+    $("rewardCampaignsAdmin").addEventListener("click", (event) => {
+      const edit = event.target.closest("[data-reward-edit]");
+      const toggle = event.target.closest("[data-reward-toggle]");
+      if (!edit && !toggle) return;
+      const campaign = rewardCampaignCache.find(c => c.id === (edit || toggle).dataset.rewardEdit || c.id === (edit || toggle).dataset.rewardToggle);
+      if (!campaign) return;
+      if (edit) {
+        $("rewardCampaignId").value = campaign.id;
+        $("rewardCampaignName").value = campaign.name;
+        $("rewardThresholdUsd").value = (Number(campaign.min_offer_value_cents) / 100).toFixed(2);
+        $("rewardCoinsInput").value = campaign.reward_coins;
+        $("rewardCampaignCapUsd").value = campaign.max_budget_cents == null ? "" : (Number(campaign.max_budget_cents) / 100).toFixed(2);
+        $("rewardCampaignEnabled").checked = !!campaign.enabled;
+        $("rewardCampaignFormTitle").textContent = "Edit reward campaign";
+        $("rewardCampaignName").focus();
+        return;
+      }
+      run(toggle, async () => {
+        await api({
+          action:"save_reward_campaign",campaign_id:campaign.id,name:campaign.name,
+          min_offer_value_cents:Number(campaign.min_offer_value_cents),reward_coins:Number(campaign.reward_coins),
+          max_budget_cents:campaign.max_budget_cents == null ? null : Number(campaign.max_budget_cents),
+          enabled:!campaign.enabled
+        });
+        showStatus(campaign.enabled ? "Reward campaign disabled." : "Reward campaign enabled.");
+        await loadRewardAdmin();
+      });
+    });
+    $("rewardCampaignResetBtn").addEventListener("click", () => {
+      $("rewardCampaignForm").reset();
+      $("rewardCampaignId").value = "";
+      $("rewardCampaignFormTitle").textContent = "Create a reward campaign";
+    });
+    $("rewardAdminRefreshBtn").addEventListener("click", (event) => run(event.currentTarget, loadRewardAdmin));
+
     async function loadDashboard() {
       try {
         const data = await api({ action: "dashboard_overview" });
@@ -867,6 +963,9 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         renderFees(data.fee_config || []);
         renderProviders(data.providers || []);
         renderFinance(data.finance || {});
+        if (currentAdminRole === "owner" || currentAdminRole === "finance_manager") {
+          try { await loadRewardAdmin(); } catch (rewardError) { $("rewardCampaignsAdmin").textContent = rewardError.message; }
+        }
         try { await loadWorkspaceData(); } catch (workspaceError) {
           ["securityEventsList", "auditLogsList", "notificationsList", "administratorsList"].forEach(id => { $(id).textContent = workspaceError.message; });
         }
