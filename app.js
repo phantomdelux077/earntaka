@@ -39,8 +39,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       securityEventRecorded: false,
       liveActivityLoaded: false,
       offerwalls: [],
+      surveyProviders: [],
       offerwallError: null,
       notificationsChannel: null,
+      chatChannel: null,
+      chatMessages: [],
       presentationSettings: { announcement_text: '', announcement_color: '#16a34a', announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true },
     };
 
@@ -269,7 +272,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Offerwalls are temporarily unavailable.");
-        state.offerwalls = Array.isArray(data.providers) ? data.providers : [];
+        state.offerwalls = Array.isArray(data.offerwall_providers) ? data.offerwall_providers : (Array.isArray(data.providers) ? data.providers : []);
+        state.surveyProviders = Array.isArray(data.survey_providers) ? data.survey_providers : [];
       } catch (error) {
         console.error("Offerwalls could not be loaded", error);
         state.offerwallError = "Offerwalls could not be loaded right now. Please refresh and try again.";
@@ -346,10 +350,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         supabase.removeChannel(state.notificationsChannel);
         state.notificationsChannel = null;
       }
+      if (state.chatChannel) {
+        supabase.removeChannel(state.chatChannel);
+        state.chatChannel = null;
+      }
       Object.assign(state, {
         balance: 0, ledger: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
         profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
-        offerwalls: [], offerwallError: null,
+        offerwalls: [], surveyProviders: [], offerwallError: null, chatMessages: [],
       });
     }
 
@@ -367,6 +375,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       hide("refreshLedgerBtn", !on);
       hide("supportGate", on);
       hide("ticketForm", !on);
+      hide("chatAuthGate", on);
+      hide("chatContent", !on);
     }
 
     function relativeActivityTime(value) {
@@ -481,8 +491,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         state.userId = session.user.id;
         state.email = session.user.email || "";
         subscribeToNotifications();
+        subscribeToCommunityChat();
         recordSecurityEvent(session);
-        await Promise.all([loadOfferwalls(session), loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications()]);
+        await Promise.all([loadOfferwalls(session), loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications(), loadChatMessages()]);
         renderAll();
       } catch (err) {
         console.error(err);
@@ -567,49 +578,131 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       `${w.rejection_reason ? " | Reason: " + esc(w.rejection_reason) : ""}</div>`
     );
 
-    function renderOfferwalls() {
-      const box = $("offerwallList");
+    function renderProviderList(targetId, providers, options) {
+      const box = $(targetId);
       if (!box) return;
       box.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "empty-box";
       if (!state.userId) {
-        const empty = document.createElement("div");
-        empty.className = "empty-box";
-        empty.textContent = "Sign in to see available offerwalls.";
+        empty.textContent = "Sign in to view available providers.";
         box.appendChild(empty);
         return;
       }
       if (state.offerwallError) {
-        const error = document.createElement("div");
-        error.className = "empty-box";
-        error.textContent = state.offerwallError;
-        box.appendChild(error);
-        return;
-      }
-      if (!state.offerwalls.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty-box";
-        empty.textContent = "No verified offerwalls are available right now. Approved and tested providers will appear here.";
+        empty.textContent = state.offerwallError;
         box.appendChild(empty);
         return;
       }
-      state.offerwalls.forEach((provider) => {
+      if (!providers.length) {
+        empty.textContent = options.emptyText;
+        box.appendChild(empty);
+        return;
+      }
+      providers.forEach((provider) => {
+        const url = provider[options.urlField];
+        if (typeof url !== "string" || !url.startsWith("https://")) return;
         const card = document.createElement("div");
         card.className = "list-item";
         const title = document.createElement("strong");
-        title.textContent = provider.name || "Offerwall";
+        title.textContent = provider.name || options.defaultName;
         const note = document.createElement("div");
         note.className = "list-meta";
-        note.textContent = provider.public_note || "Complete eligible offers. Rewards are credited after the provider verifies completion.";
+        note.textContent = provider.public_note || options.defaultNote;
         const open = document.createElement("a");
         open.className = "btn btn-blue btn-sm";
-        open.href = provider.offerwall_url;
+        open.href = url;
         open.target = "_blank";
         open.rel = "noopener noreferrer";
         open.referrerPolicy = "no-referrer";
-        open.textContent = "Open offerwall";
+        open.textContent = options.buttonText;
         card.append(title, note, open);
         box.appendChild(card);
       });
+      if (!box.childElementCount) {
+        empty.textContent = options.emptyText;
+        box.appendChild(empty);
+      }
+    }
+
+    function renderOfferwalls() {
+      renderProviderList("offerwallList", state.offerwalls, {
+        urlField: "offerwall_url",
+        defaultName: "Offerwall provider",
+        defaultNote: "Complete eligible offers. Rewards are credited after the provider verifies completion.",
+        buttonText: "Open offerwall",
+        emptyText: "No verified offerwall providers are available right now. Approved and tested partners will appear here.",
+      });
+    }
+
+    function renderSurveyProviders() {
+      renderProviderList("surveyProviderList", state.surveyProviders, {
+        urlField: "survey_url",
+        defaultName: "Survey provider",
+        defaultNote: "Complete eligible research surveys. Rewards are credited after the provider verifies completion.",
+        buttonText: "Open surveys",
+        emptyText: "No verified survey providers are available right now. Approved and tested survey partners will appear here.",
+      });
+    }
+
+    async function loadChatMessages() {
+      if (!state.userId) { state.chatMessages = []; return; }
+      const { data, error } = await supabase.from("chat_messages")
+        .select("id,user_id,sender_name,sender_is_admin,message,created_at")
+        .order("created_at", { ascending: false })
+        .limit(80);
+      if (error) throw error;
+      state.chatMessages = (data || []).reverse();
+    }
+
+    function renderChatMessages(forceBottom = false) {
+      const box = $("chatMessages");
+      if (!box) return;
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+      const fragment = document.createDocumentFragment();
+      if (!state.chatMessages.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-box";
+        empty.textContent = "No messages yet. Start the conversation!";
+        fragment.appendChild(empty);
+      } else {
+        state.chatMessages.forEach((message) => {
+          const item = document.createElement("article");
+          item.className = "chat-message" + (message.user_id === state.userId ? " mine" : "");
+          const head = document.createElement("div");
+          head.className = "chat-message-head";
+          const name = document.createElement("span");
+          name.textContent = message.sender_name || "EarnTaka member";
+          head.appendChild(name);
+          if (message.sender_is_admin) {
+            const badge = document.createElement("span");
+            badge.className = "chat-admin-tag";
+            badge.textContent = "ADMIN";
+            head.appendChild(badge);
+          }
+          const body = document.createElement("div");
+          body.className = "chat-message-body";
+          body.textContent = message.message || "";
+          const time = document.createElement("div");
+          time.className = "chat-message-time";
+          time.textContent = relativeActivityTime(message.created_at);
+          item.append(head, body, time);
+          fragment.appendChild(item);
+        });
+      }
+      box.replaceChildren(fragment);
+      if (forceBottom || wasNearBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    function subscribeToCommunityChat() {
+      if (!state.userId || state.chatChannel) return;
+      state.chatChannel = supabase
+        .channel("earntaka-community-chat")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, async () => {
+          try { await loadChatMessages(); renderChatMessages(); }
+          catch (error) { console.warn("Community chat refresh failed.", error); }
+        })
+        .subscribe();
     }
 
     function renderBalance() {
@@ -705,6 +798,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     function renderAll() {
       renderOfferwalls();
+      renderSurveyProviders();
+      renderChatMessages(true);
       renderBalance();
       renderProfile();
       renderLedger();
@@ -827,6 +922,27 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       } catch (err) {
         // Keep the key on network failure so a retry of the same request cannot create a second withdrawal.
         showToast(err.message || "Withdrawal failed. Please try again.", true);
+      } finally {
+        setBusy(btn, false);
+      }
+    });
+
+    /* Community chat */
+    $("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.userId) return showToast("Sign in to send a message.", true);
+      const message = $("chatInput").value.trim();
+      if (!message || message.length > 1000) return showToast("Messages must be between 1 and 1,000 characters.", true);
+      const btn = $("chatSendBtn");
+      setBusy(btn, true, "Sending…");
+      try {
+        const { error } = await supabase.from("chat_messages").insert({ user_id: state.userId, message });
+        if (error) throw error;
+        $("chatInput").value = "";
+        await loadChatMessages();
+        renderChatMessages(true);
+      } catch (error) {
+        showToast(error.message || "Message could not be sent. Please try again.", true);
       } finally {
         setBusy(btn, false);
       }
