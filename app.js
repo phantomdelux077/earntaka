@@ -1068,7 +1068,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const file = event.target.files?.[0];
       if (!file || !state.userId) return;
       const button = $('profileAvatarLg');
-      setBusy(button, true, '…');
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
       let uploadedPath = null;
       try {
         const prepared = await resizeAvatarImage(file);
@@ -1080,13 +1081,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           upsert: false,
         });
         if (uploadError) throw uploadError;
+        const { data: signed, error: signedError } = await supabase.storage
+          .from('avatars').createSignedUrl(uploadedPath, 86400);
+        if (signedError) throw signedError;
         const { error: profileError } = await supabase.from('profiles')
           .update({ avatar_path: uploadedPath }).eq('id', state.userId);
         if (profileError) throw profileError;
         state.profile = { ...state.profile, avatar_path: uploadedPath };
-        const { data: signed, error: signedError } = await supabase.storage
-          .from('avatars').createSignedUrl(uploadedPath, 86400);
-        if (signedError) throw signedError;
         state.avatarUrl = signed.signedUrl;
         if (oldPath && oldPath !== uploadedPath) {
           const { error: removeError } = await supabase.storage.from('avatars').remove([oldPath]);
@@ -1099,7 +1100,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (uploadedPath) await supabase.storage.from('avatars').remove([uploadedPath]).catch(() => {});
         showToast(error.message || 'Could not update your profile photo.', true);
       } finally {
-        setBusy(button, false);
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
         event.target.value = '';
       }
     });
