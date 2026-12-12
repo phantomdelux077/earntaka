@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import {
   Activity, Bell, ChevronRight, Megaphone, MessageCircle,
   CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
-  LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
+  Gift, LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
   X,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
@@ -28,6 +28,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     { label: "Withdrawal history", icon: CreditCard, tab: "t-history", allowed: financeRoles },
     { label: "Fees & limits", icon: Settings, tab: "t-fees", allowed: financeRoles },
     { label: "Finance & funds", icon: CircleDollarSign, tab: "t-finance", allowed: financeRoles },
+    { label: "Rewards & bonuses", icon: Gift, tab: "t-rewards", allowed: financeRoles },
   ]},
   { title: "OFFERWALLS", items: [
     { label: "Provider settings", icon: ClipboardList, tab: "t-providers", allowed: financeRoles },
