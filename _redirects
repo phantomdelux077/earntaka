@@ -1,1 +1,10 @@
+/earn /earn.html 200
+/cashout /earn.html 200
+/referrals /earn.html 200
+/chat /earn.html 200
+/profile /earn.html 200
+/notifications /earn.html 200
+/rewards /earn.html 200
+/menu /earn.html 200
+/earn.html /earn 301
 /* /index.html 200

@@ -79,7 +79,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     /* ---------- Navigation ---------- */
     const VIEW_ROUTES = Object.freeze({
-      "view-earn": "/",
+      "view-earn": "/earn",
       "view-cashout": "/cashout",
       "view-referrals": "/referrals",
       "view-chat": "/chat",
@@ -167,6 +167,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     $("segSignupBtn").addEventListener("click", () => openAuth("signup"));
     $("closeAuthBtn").addEventListener("click", closeAuth);
     authModal.addEventListener("click", (e) => { if (e.target === authModal) closeAuth(); });
+    const authIntent = new URLSearchParams(window.location.search).get("auth");
+    if (authIntent === "signup" || authIntent === "login") openAuth(authIntent);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !authModal.classList.contains("hidden")) closeAuth();
     });
