@@ -369,6 +369,32 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       hide("ticketForm", !on);
     }
 
+    function relativeActivityTime(value) {
+      const timestamp = Date.parse(value || "");
+      if (!Number.isFinite(timestamp)) return "";
+      const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+      if (seconds < 60) return "just now";
+      const units = [
+        { size: 86400, label: "day" },
+        { size: 3600, label: "hour" },
+        { size: 60, label: "minute" },
+      ];
+      for (const unit of units) {
+        const amount = Math.floor(seconds / unit.size);
+        if (amount >= 1) return `${amount} ${unit.label}${amount === 1 ? "" : "s"} ago`;
+      }
+      return "just now";
+    }
+
+    function updateTickerTimes() {
+      document.querySelectorAll("#tickerTrack [data-created-at]").forEach((node) => {
+        node.textContent = relativeActivityTime(node.dataset.createdAt);
+      });
+    }
+
+    let tickerTimeInterval = null;
+    let tickerRefreshInterval = null;
+
     async function loadLiveActivity() {
       const banner = $('siteAnnouncement');
       const ticker = $('siteTicker');
@@ -380,6 +406,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (!response.ok) throw new Error(data.error || 'Activity unavailable');
         const settings = Object.assign({}, state.presentationSettings, data.settings || {});
         state.presentationSettings = settings;
+        if (!tickerRefreshInterval) tickerRefreshInterval = setInterval(loadLiveActivity, 60_000);
         if (settings.announcement_active && String(settings.announcement_text || '').trim()) {
           banner.textContent = settings.announcement_text;
           banner.style.backgroundColor = settings.announcement_color || '#16a34a';
@@ -388,12 +415,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) { track.replaceChildren(); return; }
-        const markup = items.map((entry) => `<span class="ticker-item"><span class="ticker-dot"></span>${esc(entry.icon || '•')} ${esc(entry.text || 'Verified EarnTaka activity')}</span>`).join('');
+        const markup = items.map((entry) =>
+          `<span class="ticker-item"><span class="ticker-dot"></span>${esc(entry.icon || '•')} ${esc(entry.text || 'Verified EarnTaka activity')} <span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`
+        ).join('');
         // A single genuine event should appear once, not loop as a duplicate.
         track.innerHTML = items.length > 1 ? markup + markup : markup;
         track.style.animation = items.length > 1
           ? `ticker-scroll ${Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000))}ms linear infinite`
           : 'none';
+        updateTickerTimes();
+        if (!tickerTimeInterval) tickerTimeInterval = setInterval(updateTickerTimes, 60_000);
       } catch (err) {
         console.warn('Presentation settings or live activity unavailable.');
         banner.classList.remove('active');
