@@ -474,7 +474,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       $("providerOriginalId").value = "";
       $("providerIdInput").disabled = false;
       $("providerFormTitle").textContent = "Add an offerwall provider";
-      $("providerRateInput").value = "100";
+      $("providerRateInput").value = "80";
       $("providerCurrencyInput").value = "USD";
       $("providerUserParamInput").value = "user_id";
       $("providerTransactionParamInput").value = "transaction_id";
@@ -552,7 +552,10 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         });
         const toggle = document.createElement("button"); toggle.className = "btn-blue btn-sm"; toggle.type = "button"; toggle.textContent = p.enabled ? "Pause provider" : "Enable provider";
         toggle.addEventListener("click", e => run(e.currentTarget, async () => {
-          const ok = await askAction({title:(p.enabled?"Pause ":"Enable ")+p.display_name+"?",text:"Enable only after the provider has been approved and tested with the documented raw-body HMAC-SHA256 callback contract. This generic adapter cannot support other signature schemes or provider-specific API protocols.",noInput:true,okText:p.enabled?"Pause":"Enable",danger:p.enabled});
+          const toggleGuidance = p.provider === "ayetstudios"
+            ? "Enable only after ayeT approval and a successful signed conversion test. The Publisher API Key signs callbacks; the offerwall URL must pass externalIdentifier={user_id}. Reversal handling must also be tested."
+            : "Enable only after the provider has been approved and tested with the documented raw-body HMAC-SHA256 callback contract. This generic adapter cannot support other signature schemes or provider-specific API protocols.";
+          const ok = await askAction({title:(p.enabled?"Pause ":"Enable ")+p.display_name+"?",text:toggleGuidance,noInput:true,okText:p.enabled?"Pause":"Enable",danger:p.enabled});
           if (!ok) return;
           await api({action:"update_provider_setting",operation:"toggle",provider:p.provider,enabled:!p.enabled});
           showStatus("Provider status updated."); await loadDashboard();
