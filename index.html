@@ -9,6 +9,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="EarnTaka — Verified Surveys, Offerwalls &amp; Rewards" />
   <meta property="og:description" content="Earn coins from verified surveys and offers. 18+ only." />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300e676'/%3E%3Ctext x='32' y='42' font-size='26' font-weight='900' text-anchor='middle' font-family='Arial' fill='%23041b15'%3EET%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -83,18 +84,7 @@
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; padding: 10px 14px;
     }
-    .brand {
-      display: flex; align-items: center; gap: 9px;
-      font-weight: 800; font-size: 1.15rem; color: var(--text);
-    }
-    .brand:hover { text-decoration: none; }
-    .brand-mark {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--green-bright), var(--blue));
-      color: #041b15; display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 0.95rem;
-      box-shadow: 0 0 16px rgba(0, 230, 118, 0.25);
-    }
+    .brand{display:inline-block;font-size:32px;font-weight:900;letter-spacing:-1px;line-height:1;font-family:"Outfit","Segoe UI",Roboto,Arial,sans-serif;color:#fff;text-decoration:none}.brand .earn{color:#fff}.brand .taka{color:transparent;-webkit-text-stroke:1.6px #22e58a}.brand .swoosh{display:block;width:110px;height:6px;border-radius:6px;margin-top:8px;background:linear-gradient(90deg,#22e58a,transparent)}.brand:hover{text-decoration:none;opacity:.96}
     .top-right { display: flex; align-items: center; gap: 8px; }
 
     .btn {
@@ -379,10 +369,7 @@
   <!-- Top app bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true">ET</span>
-        <span>EarnTaka</span>
-      </a>
+      <a class="brand" href="#top" aria-label="EarnTaka home"><span class="earn">Earn</span><span class="taka">Taka</span><span class="swoosh" aria-hidden="true"></span></a>
       <div class="top-right">
         <button id="notifBtn" class="btn btn-dark btn-sm bell-btn" type="button" title="Notifications" aria-label="Notifications">
           🔔<span id="notifDot" class="bell-dot hidden"></span>
