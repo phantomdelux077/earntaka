@@ -319,7 +319,8 @@
   <aside class="side-rail" aria-label="Main navigation">
     <button class="rail-btn active" data-view="view-earn" title="Earn" aria-label="Earn">🏠</button>
     <button class="rail-btn" data-view="view-cashout" title="Cashout" aria-label="Cashout">💳</button>
-    <button class="rail-btn" data-view="view-rewards" title="Rewards" aria-label="Rewards">🏅</button>
+    <button class="rail-btn" data-view="view-offers" title="Offers" aria-label="Offers">🎯</button>
+    <button class="rail-btn" data-view="view-referrals" title="Referrals" aria-label="Referrals">👥</button>
     <button class="rail-btn" data-view="view-profile" title="Profile" aria-label="Profile">👤</button>
     <button class="rail-btn" data-view="view-menu" title="Policies &amp; Info" aria-label="Policies and info">☰</button>
   </aside>
@@ -419,6 +420,9 @@
       </div>
     </div>
 
+    <div id="view-offers" class="tab-view hidden"><div class="sec-card"><div class="sec-head"><div class="sec-title">🎯 Available Offerwalls</div></div><p class="sec-sub" style="margin-bottom:10px;">Complete eligible tasks from approved providers. Only verified partner callbacks credit rewards.</p><div id="offerwallList"><div class="empty-box">Sign in to see available offerwalls.</div></div></div></div>
+    <div id="view-referrals" class="tab-view hidden"><div class="sec-card"><div class="sec-title">👥 Referrals</div><p class="sec-sub" style="margin-top:10px;">Referral rewards are not active yet. We will announce this feature when referral tracking and rewards are ready.</p></div></div>
+
     <!-- VIEW: NOTIFICATIONS -->
     <div id="view-notifications" class="tab-view hidden">
       <div class="sec-card">
@@ -448,12 +452,25 @@
             <div style="flex:1;min-width:0;">
               <h2 id="profileDisplayName" style="font-size:1.3rem;word-break:break-word;">EarnTaka User</h2>
               <div id="profileEmail" class="sec-sub" style="word-break:break-all;"></div>
+              <div class="profile-uid">UID: <span id="profileUid">—</span></div>
               <div class="meta-pills">
+                <span id="profileLevel" class="meta-pill">Level 1 · Starter</span>
                 <span id="profileJoined" class="meta-pill">Member</span>
                 <span class="meta-pill">18+ only</span>
               </div>
             </div>
           </div>
+
+          <div class="sec-sub" style="margin-top:14px;display:flex;justify-content:space-between;"><span>Level progress</span><strong id="profileLevelProgress">0 / 1,000 XP</strong></div>
+          <div class="level-track"><div id="profileLevelFill" class="level-fill" style="width:0%"></div></div>
+          <div class="profile-stat-grid">
+            <div class="profile-stat"><strong id="statTotalEarnings">$0.00</strong><span>Total earnings</span></div>
+            <div class="profile-stat"><strong id="stat30DayEarnings">$0.00</strong><span>Last 30 days</span></div>
+            <div class="profile-stat"><strong id="statSurveys">0</strong><span>Completed surveys</span></div>
+            <div class="profile-stat"><strong id="statPending">$0.00</strong><span>Pending amount</span></div>
+          </div>
+          <div class="sec-head" style="margin-top:16px;"><div class="sec-title">🧾 Recent Offers</div><span class="sec-sub">Last five verified credits</span></div>
+          <div id="recentOffersList" class="sec-sub">Sign in to view recent offers.</div>
 
           <div class="stats-grid">
             <div class="stat-tile">
@@ -467,7 +484,7 @@
               <div class="stat-ico" aria-hidden="true">✓</div>
               <div>
                 <strong id="statOffersCount" style="font-size:1.15rem;">0</strong>
-                <div class="sec-sub">Credits (latest 30)</div>
+                <div class="sec-sub">Completed offers</div>
               </div>
             </div>
           </div>
@@ -619,10 +636,10 @@
   </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="bnav-btn" data-view="view-menu" type="button"><span class="ico" aria-hidden="true">☰</span><span>Menu</span></button>
     <button class="bnav-btn" data-view="view-cashout" type="button"><span class="ico" aria-hidden="true">💳</span><span>Cashout</span></button>
-    <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">🏠</span><span>Earn</span></button>
-    <button class="bnav-btn" data-view="view-rewards" type="button"><span class="ico" aria-hidden="true">🏅</span><span>Rewards</span></button>
+    <button class="bnav-btn" data-view="view-referrals" type="button"><span class="ico" aria-hidden="true">👥</span><span>Referrals</span></button>
+    <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">⚡</span><span>Earn</span></button>
+    <button class="bnav-btn" data-view="view-offers" type="button"><span class="ico" aria-hidden="true">🎯</span><span>Offers</span></button>
     <button class="bnav-btn" data-view="view-profile" type="button"><span class="ico" aria-hidden="true">👤</span><span>Profile</span></button>
   </nav>
 
