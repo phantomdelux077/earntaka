@@ -91,7 +91,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const ROUTE_VIEWS = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([view, path]) => [path, view]));
 
     function viewFromLocation() {
-      const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+      const path = window.location.pathname.replace(/\/+$/, "") || "/";
       return ROUTE_VIEWS[path] || "view-earn";
     }
 
