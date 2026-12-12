@@ -389,8 +389,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) { track.replaceChildren(); return; }
         const markup = items.map((entry) => `<span class="ticker-item"><span class="ticker-dot"></span>${esc(entry.icon || '•')} ${esc(entry.text || 'Verified EarnTaka activity')}</span>`).join('');
-        track.innerHTML = markup + markup;
-        track.style.animationDuration = Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000)) + 'ms';
+        // A single genuine event should appear once, not loop as a duplicate.
+        track.innerHTML = items.length > 1 ? markup + markup : markup;
+        track.style.animation = items.length > 1
+          ? `ticker-scroll ${Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000))}ms linear infinite`
+          : 'none';
       } catch (err) {
         console.warn('Presentation settings or live activity unavailable.');
         banner.classList.remove('active');
