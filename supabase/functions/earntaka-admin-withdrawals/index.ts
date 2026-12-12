@@ -669,7 +669,9 @@ Deno.serve(async (req) => {
       return respond({success:true,provider:data});
     }
     if (operation !== "update") return respond({error:"Invalid provider operation."},400);
-    delete values.enabled;
+    // Any ayeT configuration edit requires a fresh signed callback test before re-enabling.
+    if (provider === "ayetstudios") values.enabled = false;
+    else delete values.enabled;
     const {data,error}=await adminClient.from("provider_settings").update(values).eq("provider",provider).select("provider,display_name,enabled").maybeSingle();
     if(error||!data) return respond({error:"Provider configuration could not be saved."},500);
     await adminClient.from("audit_logs").insert({admin_user_id:user.id,action:"offerwall_provider_updated",details:{provider,integration_type:integrationType,credentials_updated:!!credentialsEncrypted}});
