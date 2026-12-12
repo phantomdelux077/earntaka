@@ -436,9 +436,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) { track.replaceChildren(); return; }
-        const markup = items.map((entry) =>
-          `<span class="ticker-item"><strong class="ticker-name">${countryFlagEmoji(entry.country_code) ? `<span class="ticker-flag">${countryFlagEmoji(entry.country_code)}</span>` : ""}<span class="ticker-name-text">${esc(entry.name || 'EarnTaka member')}</span></strong><span class="ticker-label">${esc(entry.label || 'Activity')}</span><strong class="ticker-amount">${esc(entry.amount || '—')}</strong><span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`
-        ).join('');
+        const markup = items.map((entry) => {
+          const isSignup = String(entry.label || '').trim().toLowerCase() === 'new account' || entry.type === 'signup';
+          const activityLabel = isSignup ? 'Joined EarnTaka' : (entry.label || 'Activity');
+          const amountMarkup = isSignup ? '' : `<strong class="ticker-amount">${esc(entry.amount || '—')}</strong>`;
+          return `<span class="ticker-item"><strong class="ticker-name">${countryFlagEmoji(entry.country_code) ? `<span class="ticker-flag">${countryFlagEmoji(entry.country_code)}</span>` : ""}<span class="ticker-name-text">${esc(entry.name || 'EarnTaka member')}</span></strong><span class="ticker-label">${esc(activityLabel)}</span>${amountMarkup}<span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`;
+        }).join('');
         // A single genuine event should appear once, not loop as a duplicate.
         track.innerHTML = items.length > 1 ? markup + markup : markup;
         track.style.animation = items.length > 1
