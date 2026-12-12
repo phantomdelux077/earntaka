@@ -413,7 +413,7 @@ Deno.serve(async (req) => {
       provider_events: (isModerator || isFinance) ? eventsWithNames : [],
       support_tickets: isSupport ? ticketsWithNames : [],
       deletion_requests: hasPermission("team") ? deletionsWithNames : [],
-      fee_config: isFinance ? fees : [], providers: isFinance ? providers.map(p => ({ ...p, has_credentials: !!p.credentials_encrypted, credentials_encrypted: undefined, postback_url: `${supabaseUrl}/functions/v1/earntaka-provider-postback/${p.provider}` })) : [],
+      fee_config: isFinance ? fees : [], providers: isFinance ? providers.map(p => ({ ...p, has_credentials: !!p.credentials_encrypted, credentials_encrypted: undefined, postback_url: p.provider === "ayetstudios" ? `${supabaseUrl}/functions/v1/earntaka-ayetstudios-postback` : `${supabaseUrl}/functions/v1/earntaka-provider-postback/${p.provider}` })) : [],
     });
   }
 
