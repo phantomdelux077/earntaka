@@ -764,6 +764,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const progress = Math.min(100, Math.max(0, ((total - floor) / Math.max(1, next - floor)) * 100));
       $('profileDisplayName').textContent = name;
       $('profileEmail').textContent = state.email;
+      const profileCountryCode = p && p.country_code ? String(p.country_code).toUpperCase() : "";
+      const profileFlag = countryFlagEmoji(profileCountryCode);
+      $('profileCountry').textContent = profileCountryCode
+        ? `${profileFlag} ${countryDisplayName(profileCountryCode)}`
+        : "Country unavailable";
       $('profileUid').textContent = state.userId || '—';
       $('pName').value = (p && p.display_name) || '';
       $('avatarBtn').textContent = initial;
