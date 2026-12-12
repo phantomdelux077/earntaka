@@ -473,14 +473,14 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       $("providerForm").reset();
       $("providerOriginalId").value = "";
       $("providerIdInput").disabled = false;
-      $("providerFormTitle").textContent = "Add an offerwall provider";
+      $("providerFormTitle").textContent = "Add an offerwall or survey provider";
       $("providerRateInput").value = "80";
       $("providerCurrencyInput").value = "USD";
       $("providerUserParamInput").value = "user_id";
       $("providerTransactionParamInput").value = "transaction_id";
       $("providerAmountParamInput").value = "amount";
       $("providerSignatureParamInput").value = "signature"; $("providerStatusParamInput").value = "status"; $("providerCurrencyParamInput").value = "currency";
-      ["providerPublisherInput","providerApiBaseInput","providerOfferwallUrlInput","providerSignatureHeaderInput","providerAllowedIpsInput","providerApiKeyInput","providerApiSecretInput","providerSecretInput"].forEach(id => $(id).value = "");
+      ["providerPublisherInput","providerApiBaseInput","providerOfferwallUrlInput","providerSurveyUrlInput","providerSignatureHeaderInput","providerAllowedIpsInput","providerApiKeyInput","providerApiSecretInput","providerSecretInput"].forEach(id => $(id).value = "");
       $("providerSignatureAlgorithmInput").value = "hmac_sha256"; $("providerSuccessValueInput").value = "1"; $("providerReversalValueInput").value = "-1"; $("providerMinRewardInput").value = "0"; $("providerMaxRewardInput").value = "0";
     }
     function fillFinanceProviderOptions(list) {
@@ -537,6 +537,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
           $("providerPublisherInput").value = cfg.publisher_id || "";
           $("providerApiBaseInput").value = cfg.api_base_url || "";
           $("providerOfferwallUrlInput").value = cfg.offerwall_url_template || "";
+          $("providerSurveyUrlInput").value = cfg.survey_url_template || "";
           $("providerSignatureAlgorithmInput").value = cfg.signature_algorithm || "hmac_sha256";
           $("providerSignatureHeaderInput").value = cfg.signature_header || "";
           $("providerSuccessValueInput").value = cfg.success_value || "1";
@@ -587,7 +588,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
           amount_param:$("providerAmountParamInput").value.trim(),
           signature_param:$("providerSignatureParamInput").value.trim(), status_param:$("providerStatusParamInput").value.trim(), currency_param:$("providerCurrencyParamInput").value.trim(),
           public_note:$("providerNoteInput").value.trim(),
-          integration_config:{publisher_id:$("providerPublisherInput").value.trim(),api_base_url:$("providerApiBaseInput").value.trim(),offerwall_url_template:$("providerOfferwallUrlInput").value.trim(),signature_algorithm:$("providerSignatureAlgorithmInput").value,signature_header:$("providerSignatureHeaderInput").value.trim(),success_value:$("providerSuccessValueInput").value.trim(),reversal_value:$("providerReversalValueInput").value.trim(),minimum_reward:Number($("providerMinRewardInput").value),maximum_reward:Number($("providerMaxRewardInput").value),allowed_ips:$("providerAllowedIpsInput").value.split(",").map(v=>v.trim()).filter(Boolean)},
+          integration_config:{publisher_id:$("providerPublisherInput").value.trim(),api_base_url:$("providerApiBaseInput").value.trim(),offerwall_url_template:$("providerOfferwallUrlInput").value.trim(),survey_url_template:$("providerSurveyUrlInput").value.trim(),signature_algorithm:$("providerSignatureAlgorithmInput").value,signature_header:$("providerSignatureHeaderInput").value.trim(),success_value:$("providerSuccessValueInput").value.trim(),reversal_value:$("providerReversalValueInput").value.trim(),minimum_reward:Number($("providerMinRewardInput").value),maximum_reward:Number($("providerMaxRewardInput").value),allowed_ips:$("providerAllowedIpsInput").value.split(",").map(v=>v.trim()).filter(Boolean)},
           credentials:Object.fromEntries([["api_key",$("providerApiKeyInput").value],["api_secret",$("providerApiSecretInput").value],["postback_secret",$("providerSecretInput").value]].filter(([,v])=>v))
         };
         await api(payload); resetProviderForm();

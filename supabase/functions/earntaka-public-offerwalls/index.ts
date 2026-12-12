@@ -71,26 +71,45 @@ Deno.serve(async (req) => {
     return response({ error: "Offerwall providers could not be loaded" }, 503, allowed || PRODUCTION_ORIGIN);
   }
 
-  const providers = (data || []).flatMap((provider) => {
-    const config = provider.integration_config || {};
-    const template = config.offerwall_url_template;
-    if (config.adapter_ready !== true || typeof template !== "string" || !template.includes("{user_id}")) return [];
-    try {
-      const resolved = template
-        .replaceAll("{user_id}", encodeURIComponent(authData.user.id))
-        .replaceAll("{publisher_id}", encodeURIComponent(String(config.publisher_id || "")));
-      const url = new URL(resolved);
-      if (url.protocol !== "https:" || !url.hostname) return [];
-      return [{
-        id: provider.provider,
-        name: provider.display_name,
-        website_url: provider.website_url,
-        offerwall_url: url.toString(),
-      }];
-    } catch {
-      return [];
-    }
-  });
+  const offerwallProviders: Array<Record<string, string>> = [];
+  const surveyProviders: Array<Record<string, string>> = [];
 
-  return response({ providers }, 200, allowed || PRODUCTION_ORIGIN);
+  for (const provider of data || []) {
+    const config = provider.integration_config || {};
+    if (config.adapter_ready !== true) continue;
+
+    const resolveProviderUrl = (template: unknown): string | null => {
+      if (typeof template !== "string" || !template.includes("{user_id}")) return null;
+      try {
+        const resolved = template
+          .replaceAll("{user_id}", encodeURIComponent(authData.user.id))
+          .replaceAll("{publisher_id}", encodeURIComponent(String(config.publisher_id || "")));
+        const url = new URL(resolved);
+        if (url.protocol !== "https:" || !url.hostname) return null;
+        return url.toString();
+      } catch {
+        return null;
+      }
+    };
+
+    const base = {
+      id: provider.provider,
+      name: provider.display_name,
+      website_url: provider.website_url || "",
+    };
+    const offerwallUrl = resolveProviderUrl(config.offerwall_url_template);
+    if (offerwallUrl) offerwallProviders.push({ ...base, offerwall_url: offerwallUrl });
+
+    // Survey providers must be explicitly configured with their own URL template.
+    // An offerwall URL is never silently presented as a survey wall.
+    const surveyUrl = resolveProviderUrl(config.survey_url_template);
+    if (surveyUrl) surveyProviders.push({ ...base, survey_url: surveyUrl });
+  }
+
+  return response({
+    offerwall_providers: offerwallProviders,
+    survey_providers: surveyProviders,
+    // Keep the original field for older clients during rollout.
+    providers: offerwallProviders,
+  }, 200, allowed || PRODUCTION_ORIGIN);
 });
