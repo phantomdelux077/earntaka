@@ -426,7 +426,7 @@
 
     <!-- VIEW: EARN -->
     <div id="view-earn" class="tab-view">
-      <div class="provider-grid" id="offerwallSection">
+      <div class="provider-grid">
         <section class="sec-card provider-card">
           <div class="sec-head"><div class="sec-title">🧱 Offerwall Providers</div></div>
           <p class="sec-sub">Explore verified offer partners. Rewards are added only after a partner confirms a valid completion.</p>
@@ -469,8 +469,8 @@
         </div>
         <div class="notice" style="margin:0 0 12px;">Community room: messages are visible to all signed-in EarnTaka members. Please keep conversations respectful and never share passwords, private account details or payment secrets.</div>
         <div id="chatAuthGate" class="empty-box">
-          Create a free EarnTaka account to read and send messages in the community.
-          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-green btn-sm" data-auth="signup" type="button">Create Account</button><button class="btn btn-dark btn-sm" data-auth="login" type="button">Log In</button></div>
+          Sign in to read and send community messages.
+          <div style="margin-top:10px;"><button class="btn btn-blue btn-sm" data-auth="login" type="button">Sign in to Chat</button></div>
         </div>
         <div id="chatContent" class="hidden">
           <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions text"><div class="empty-box">Loading messages…</div></div>
@@ -502,8 +502,8 @@
     <div id="view-profile" class="tab-view hidden">
       <div id="profileAuthGate" class="sec-card">
         <div class="sec-title">👤 Your Profile</div>
-        <p class="sec-sub" style="margin:8px 0 12px;">Create an EarnTaka account to view your profile, balance, earnings activity and account settings.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-green btn-sm" data-auth="signup" type="button">Create Account</button><button class="btn btn-dark btn-sm" data-auth="login" type="button">Log In</button></div>
+        <p class="sec-sub" style="margin:8px 0 12px;">Sign in to view your profile, earnings activity, sign out, or delete your account.</p>
+        <button class="btn btn-blue btn-sm" data-auth="login" type="button">Sign In</button>
       </div>
 
       <div id="profileContent" class="hidden">
