@@ -393,6 +393,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     let tickerTimeInterval = null;
+    let tickerRefreshInterval = null;
 
     async function loadLiveActivity() {
       const banner = $('siteAnnouncement');
@@ -405,6 +406,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (!response.ok) throw new Error(data.error || 'Activity unavailable');
         const settings = Object.assign({}, state.presentationSettings, data.settings || {});
         state.presentationSettings = settings;
+        if (!tickerRefreshInterval) tickerRefreshInterval = setInterval(loadLiveActivity, 60_000);
         if (settings.announcement_active && String(settings.announcement_text || '').trim()) {
           banner.textContent = settings.announcement_text;
           banner.style.backgroundColor = settings.announcement_color || '#16a34a';
