@@ -12,16 +12,16 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300e676'/%3E%3Ctext x='32' y='42' font-size='26' font-weight='900' text-anchor='middle' font-family='Arial' fill='%23041b15'%3EET%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #060913;
-      --bg-2: #0b1120;
-      --surface: #101728;
-      --surface-2: #162036;
+      --bg: #04110d;
+      --bg-2: #071b14;
+      --surface: rgba(8, 35, 25, 0.82);
+      --surface-2: rgba(12, 54, 37, 0.88);
       --border: rgba(255, 255, 255, 0.08);
       --border-glow: rgba(56, 189, 248, 0.32);
       --text: #f4f7ff;
       --muted: #9aa8c2;
-      --blue: #38bdf8;
-      --blue-btn: #2bb5f8;
+      --blue: #4ade80;
+      --blue-btn: #22c55e;
       --green: #10b981;
       --green-bright: #00e676;
       --gold: #fbbf24;
@@ -282,6 +282,32 @@
     .modal-foot { text-align: center; font-size: 0.76rem; color: var(--muted); margin-top: 12px; }
     .hidden { display: none !important; }
 
+
+    body { background:radial-gradient(ellipse at 12% -8%,rgba(0,230,118,.17),transparent 42%),radial-gradient(ellipse at 100% 28%,rgba(22,163,74,.12),transparent 38%),linear-gradient(160deg,#03110b 0%,#061a12 48%,#04110d 100%); }
+    .sec-card,.foot-card,.stat-tile { backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:rgba(74,222,128,.13);box-shadow:0 14px 38px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.035); }
+    .announcement-banner { display:none;margin:12px 0 8px;padding:12px 15px;border-radius:14px;color:#f0fdf4;border:1px solid rgba(134,239,172,.25);box-shadow:0 0 24px rgba(34,197,94,.12);font-size:.86rem;font-weight:700; }
+    .announcement-banner.active { display:block; }
+    .ticker-wrap { margin:8px 0 16px;overflow:hidden;border:1px solid rgba(74,222,128,.2);border-radius:14px;background:rgba(3,25,15,.8); }
+    .ticker-head { display:flex;align-items:center;gap:8px;padding:8px 12px 0;color:#86efac;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase; }
+    .ticker-viewport { overflow:hidden;padding:10px 0 12px; }
+    .ticker-track { display:flex;width:max-content;gap:34px;white-space:nowrap;animation:ticker-scroll 28s linear infinite; }
+    .ticker-track:hover { animation-play-state:paused; }
+    .ticker-item { display:inline-flex;align-items:center;gap:8px;color:#d1fae5;font-size:.78rem;font-weight:650; }
+    .ticker-dot { width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80; }
+    @keyframes ticker-scroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+    .profile-uid { font-size:.72rem;color:#86efac;word-break:break-all;margin-top:3px; }
+    .level-track { height:8px;border-radius:99px;background:#0a2a1c;overflow:hidden;margin-top:8px; }
+    .level-fill { height:100%;border-radius:99px;background:linear-gradient(90deg,#16a34a,#86efac);box-shadow:0 0 14px rgba(74,222,128,.45); }
+    .profile-stat-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px; }
+    .profile-stat { border:1px solid rgba(74,222,128,.12);background:rgba(4,27,17,.72);border-radius:13px;padding:12px;min-width:0; }
+    .profile-stat strong { display:block;font-size:1.05rem;color:#dcfce7;overflow-wrap:anywhere; }
+    .profile-stat span { display:block;margin-top:3px;font-size:.7rem;color:#86a99a; }
+    .bottom-nav { border-top-color:rgba(74,222,128,.2);box-shadow:0 -12px 30px rgba(0,0,0,.25); }
+    .bnav-btn.active { color:#86efac; }
+    .bnav-btn[data-view="view-earn"] { transform:translateY(-12px); }
+    .bnav-btn[data-view="view-earn"] .ico { display:grid;place-items:center;width:48px;height:48px;border-radius:50%;margin-bottom:-2px;color:#052e16;background:linear-gradient(145deg,#bbf7d0,#22c55e);box-shadow:0 0 0 5px rgba(34,197,94,.13),0 0 24px rgba(34,197,94,.42);font-size:1.35rem; }
+    @media (prefers-reduced-motion:reduce) { .ticker-track { animation:none; } }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       * { transition: none !important; animation: none !important; }
@@ -293,7 +319,8 @@
   <aside class="side-rail" aria-label="Main navigation">
     <button class="rail-btn active" data-view="view-earn" title="Earn" aria-label="Earn">🏠</button>
     <button class="rail-btn" data-view="view-cashout" title="Cashout" aria-label="Cashout">💳</button>
-    <button class="rail-btn" data-view="view-rewards" title="Rewards" aria-label="Rewards">🏅</button>
+    <button class="rail-btn" data-view="view-offers" title="Offers" aria-label="Offers">🎯</button>
+    <button class="rail-btn" data-view="view-referrals" title="Referrals" aria-label="Referrals">👥</button>
     <button class="rail-btn" data-view="view-profile" title="Profile" aria-label="Profile">👤</button>
     <button class="rail-btn" data-view="view-menu" title="Policies &amp; Info" aria-label="Policies and info">☰</button>
   </aside>
@@ -321,14 +348,12 @@
   </header>
 
   <main id="top" class="container">
+    <div id="siteAnnouncement" class="announcement-banner" role="status" aria-live="polite"></div>
+    <section class="ticker-wrap" id="siteTicker" aria-label="Recent EarnTaka activity"><div class="ticker-head"><span class="ticker-dot"></span> Live community activity</div><div class="ticker-viewport"><div id="tickerTrack" class="ticker-track"><span class="ticker-item">Verified activity will appear here.</span></div></div></section>
     <div id="globalToast" class="toast hidden" role="status" aria-live="polite"></div>
 
     <!-- VIEW: EARN -->
     <div id="view-earn" class="tab-view">
-      <div class="sec-card" id="liveActivityPanel">
-        <div class="sec-head"><div class="sec-title">🌐 Live community activity</div><span class="sec-sub">Verified events</span></div>
-        <div id="liveActivityList"><div class="empty-box">Loading verified community activity…</div></div>
-      </div>
       <div class="sec-card">
         <div class="sec-title" style="margin-bottom:10px;">🧭 How EarnTaka works</div>
         <ol class="steps">
@@ -346,16 +371,6 @@
       <div class="sec-card">
         <div class="sec-head"><div class="sec-title">📊 Featured Surveys</div></div>
         <div class="empty-box">No surveys are available right now. Check back soon.</div>
-      </div>
-
-      <div class="sec-card">
-        <div class="sec-head"><div class="sec-title">🧱 Available Offerwalls</div></div>
-        <p class="sec-sub" style="margin-bottom:10px;">Open an approved partner wall below. Your EarnTaka account is securely linked so verified completions can be credited.</p>
-        <div id="offerwallList"><div class="empty-box">Sign in to see available offerwalls.</div></div>
-        <div class="notice">
-          <strong>Verified rewards:</strong> Coins are credited only after the partner confirms a completed task.
-          Opening an offerwall or clicking a button never credits coins, and earnings and survey availability are not guaranteed.
-        </div>
       </div>
 
       <div class="sec-card">
@@ -395,6 +410,20 @@
       </div>
     </div>
 
+    <div id="view-offers" class="tab-view hidden">
+      <div class="sec-card">
+        <div class="sec-head"><div class="sec-title">🧱 Available Offerwalls</div></div>
+        <p class="sec-sub" style="margin-bottom:10px;">Open an approved partner wall below. Your EarnTaka account is securely linked so verified completions can be credited.</p>
+        <div id="offerwallList"><div class="empty-box">Sign in to see available offerwalls.</div></div>
+        <div class="notice">
+          <strong>Verified rewards:</strong> Coins are credited only after the partner confirms a completed task.
+          Opening an offerwall or clicking a button never credits coins, and earnings and survey availability are not guaranteed.
+        </div>
+      </div>
+
+    </div>
+    <div id="view-referrals" class="tab-view hidden"><div class="sec-card"><div class="sec-title">👥 Referrals</div><p class="sec-sub" style="margin-top:10px;">Referral rewards are not active yet. We will announce this feature when referral tracking and rewards are ready.</p></div></div>
+
     <!-- VIEW: NOTIFICATIONS -->
     <div id="view-notifications" class="tab-view hidden">
       <div class="sec-card">
@@ -424,12 +453,25 @@
             <div style="flex:1;min-width:0;">
               <h2 id="profileDisplayName" style="font-size:1.3rem;word-break:break-word;">EarnTaka User</h2>
               <div id="profileEmail" class="sec-sub" style="word-break:break-all;"></div>
+              <div class="profile-uid">UID: <span id="profileUid">—</span></div>
               <div class="meta-pills">
+                <span id="profileLevel" class="meta-pill">Level 1 · Starter</span>
                 <span id="profileJoined" class="meta-pill">Member</span>
                 <span class="meta-pill">18+ only</span>
               </div>
             </div>
           </div>
+
+          <div class="sec-sub" style="margin-top:14px;display:flex;justify-content:space-between;"><span>Level progress</span><strong id="profileLevelProgress">0 / 1,000 XP</strong></div>
+          <div class="level-track"><div id="profileLevelFill" class="level-fill" style="width:0%"></div></div>
+          <div class="profile-stat-grid">
+            <div class="profile-stat"><strong id="statTotalEarnings">$0.00</strong><span>Total earnings</span></div>
+            <div class="profile-stat"><strong id="stat30DayEarnings">$0.00</strong><span>Last 30 days</span></div>
+            <div class="profile-stat"><strong id="statSurveys">0</strong><span>Completed surveys</span></div>
+            <div class="profile-stat"><strong id="statPending">$0.00</strong><span>Pending amount</span></div>
+          </div>
+          <div class="sec-head" style="margin-top:16px;"><div class="sec-title">🧾 Recent Offers</div><span class="sec-sub">Last five verified credits</span></div>
+          <div id="recentOffersList" class="sec-sub">Sign in to view recent offers.</div>
 
           <div class="stats-grid">
             <div class="stat-tile">
@@ -443,7 +485,7 @@
               <div class="stat-ico" aria-hidden="true">✓</div>
               <div>
                 <strong id="statOffersCount" style="font-size:1.15rem;">0</strong>
-                <div class="sec-sub">Credits (latest 30)</div>
+                <div class="sec-sub">Completed offers</div>
               </div>
             </div>
           </div>
@@ -595,10 +637,10 @@
   </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="bnav-btn" data-view="view-menu" type="button"><span class="ico" aria-hidden="true">☰</span><span>Menu</span></button>
     <button class="bnav-btn" data-view="view-cashout" type="button"><span class="ico" aria-hidden="true">💳</span><span>Cashout</span></button>
-    <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">🏠</span><span>Earn</span></button>
-    <button class="bnav-btn" data-view="view-rewards" type="button"><span class="ico" aria-hidden="true">🏅</span><span>Rewards</span></button>
+    <button class="bnav-btn" data-view="view-referrals" type="button"><span class="ico" aria-hidden="true">👥</span><span>Referrals</span></button>
+    <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">⚡</span><span>Earn</span></button>
+    <button class="bnav-btn" data-view="view-offers" type="button"><span class="ico" aria-hidden="true">🎯</span><span>Offers</span></button>
     <button class="bnav-btn" data-view="view-profile" type="button"><span class="ico" aria-hidden="true">👤</span><span>Profile</span></button>
   </nav>
 

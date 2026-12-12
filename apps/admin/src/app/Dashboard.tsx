@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import {
-  Activity, Bell, ChevronRight,
+  Activity, Bell, ChevronRight, Megaphone,
   CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
   LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
   X,
@@ -31,7 +32,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     { label: "Offers & conversions", icon: Gauge, tab: "t-offers", allowed: [...financeRoles, ...moderationRoles] },
   ]},
   { title: "SECURITY", items: [{ label: "Security & audit", icon: ShieldAlert, tab: "t-security", allowed: moderationRoles }] },
-  { title: "ADMINISTRATION", items: [{ label: "Team & access", icon: Users, tab: "t-team", allowed: ["owner"] }] },
+  { title: "ADMINISTRATION", items: [{ label: "Team & access", icon: Users, tab: "t-team", allowed: ["owner"] }, { label: "Site presentation", icon: Megaphone, allowed: ["owner"] }] },
 ];
 type Overview = {
   error?: string;
@@ -49,6 +50,9 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const [overview, setOverview] = useState<Overview | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState("");
+  const [siteSettings, setSiteSettings] = useState({ announcement_text: "", announcement_color: "#16a34a", announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true });
+  const [settingsBusy, setSettingsBusy] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState("");
   const canSeeFinance = role === "owner" || role === "finance_manager";
   const loadOverview = useCallback(async () => {
     if (!supabase) { setOverviewError("Supabase configuration is missing."); setOverviewLoading(false); return; }
@@ -63,6 +67,26 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
     } finally { setOverviewLoading(false); }
   }, []);
   useEffect(() => { void loadOverview(); }, [loadOverview]);
+  useEffect(() => {
+    if (role !== "owner" || active !== "Site presentation" || !supabase) return;
+    void supabase.functions.invoke("earntaka-admin-withdrawals", { body: { action: "get_site_settings" } }).then(({ data, error }) => {
+      if (error || !data?.settings) { setSettingsMessage("Could not load site presentation settings."); return; }
+      setSiteSettings(data.settings);
+    });
+  }, [role, active]);
+  async function saveSiteSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || role !== "owner") return;
+    setSettingsBusy(true); setSettingsMessage("");
+    try {
+      const { data, error } = await supabase.functions.invoke("earntaka-admin-withdrawals", { body: { action: "update_site_settings", ...siteSettings } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setSiteSettings(data.settings);
+      setSettingsMessage("Settings saved. The public banner and ticker update on the next page refresh.");
+    } catch (error) { setSettingsMessage(error instanceof Error ? error.message : "Settings could not be saved."); }
+    finally { setSettingsBusy(false); }
+  }
   const visibleGroups = groups.map((group) => ({ ...group, items: group.items.filter((item) => item.allowed.includes(role)) })).filter((group) => group.items.length);
   // The overview search is deliberately scoped to the withdrawal queue shown on this screen.
   const visibleWithdrawals = useMemo(() => (overview?.pending_withdrawals || []).filter((item) =>
@@ -131,7 +155,35 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
         </div>
       </header>
 
-      {active === "Dashboard" ? (
+      {active === "Site presentation" && role === "owner" ? (
+        <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-7 sm:py-8">
+          <section className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-5 sm:p-6">
+            <h2 className="text-base font-semibold">Public announcement & activity ticker</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-500">These controls change public presentation only. They cannot change wallet balances, provider settings, withdrawals or finance rules.</p>
+            <form onSubmit={saveSiteSettings} className="mt-5 space-y-4">
+              <label className="block text-xs text-slate-400">Announcement text (max 240 characters)
+                <textarea maxLength={240} value={siteSettings.announcement_text} onChange={e => setSiteSettings(v => ({ ...v, announcement_text: e.target.value }))} rows={3} className="mt-2 w-full rounded-xl border border-slate-700 bg-[#070A12] p-3 text-sm text-slate-100" />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-xs text-slate-400">Banner colour
+                  <input type="color" value={siteSettings.announcement_color} onChange={e => setSiteSettings(v => ({ ...v, announcement_color: e.target.value }))} className="mt-2 h-11 w-full rounded-lg border border-slate-700 bg-[#070A12] p-1" />
+                </label>
+                <label className="block text-xs text-slate-400">Ticker speed (milliseconds; higher = slower)
+                  <input type="number" min={12000} max={90000} step={1000} value={siteSettings.ticker_speed_ms} onChange={e => setSiteSettings(v => ({ ...v, ticker_speed_ms: Number(e.target.value) }))} className="mt-2 w-full rounded-lg border border-slate-700 bg-[#070A12] p-3 text-sm text-white" />
+                </label>
+              </div>
+              <label className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#0A1020] p-3 text-sm text-slate-300">
+                <input type="checkbox" checked={siteSettings.announcement_active} onChange={e => setSiteSettings(v => ({ ...v, announcement_active: e.target.checked }))} className="h-4 w-4 accent-green-500" /> Show announcement banner
+              </label>
+              <label className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#0A1020] p-3 text-sm text-slate-300">
+                <input type="checkbox" checked={siteSettings.live_activity_enabled} onChange={e => setSiteSettings(v => ({ ...v, live_activity_enabled: e.target.checked }))} className="h-4 w-4 accent-green-500" /> Show live activity ticker
+              </label>
+              {settingsMessage && <p role="status" className="rounded-lg border border-slate-700 p-3 text-xs text-slate-300">{settingsMessage}</p>}
+              <button disabled={settingsBusy} className="rounded-xl bg-gradient-to-r from-green-400 to-emerald-600 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-50">{settingsBusy ? "Saving…" : "Save presentation settings"}</button>
+            </form>
+          </section>
+        </main>
+      ) : active === "Dashboard" ? (
       <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-7 sm:py-8">
         {notice && <div role="status" className="rounded-xl border border-indigo-400/20 bg-indigo-400/[0.06] px-4 py-3 text-xs text-indigo-100">{notice}</div>}
         {overviewError && <div role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-xs text-rose-200">{overviewError}</div>}
