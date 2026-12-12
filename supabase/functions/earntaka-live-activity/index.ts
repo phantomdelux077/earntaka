@@ -19,13 +19,15 @@ Deno.serve(async (req) => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !service) return json({ error: "Service unavailable" }, 503);
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  // Only surface genuine activity from the last 24 hours; never replay old signups forever.
+  const activitySince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const [settings, profiles, events, payouts] = await Promise.all([
     db.from("site_presentation_settings").select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled").eq("id", 1).maybeSingle(),
-    db.from("profiles").select("created_at").order("created_at", { ascending: false }).limit(6),
+    db.from("profiles").select("created_at").gte("created_at", activitySince).order("created_at", { ascending: false }).limit(6),
     db.from("provider_events").select("provider, coins, status, payload, created_at")
-      .in("status", ["credited", "approved", "completed", "success"]).order("created_at", { ascending: false }).limit(10),
+      .in("status", ["credited", "approved", "completed", "success"]).gte("created_at", activitySince).order("created_at", { ascending: false }).limit(10),
     db.from("withdrawals").select("method, net_coins, paid_at, created_at")
-      .eq("status", "paid").order("paid_at", { ascending: false }).limit(6),
+      .eq("status", "paid").gte("paid_at", activitySince).order("paid_at", { ascending: false }).limit(6),
   ]);
   if (settings.error || profiles.error || events.error || payouts.error) {
     console.error("Live activity query failed");
