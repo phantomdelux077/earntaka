@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  Activity, Bell, ChevronRight, Megaphone,
+  Activity, Bell, ChevronRight, Megaphone, MessageCircle,
   CircleDollarSign, ClipboardList, CreditCard, Gauge, LayoutDashboard,
   LogOut, Menu, Search, Settings, ShieldAlert, Users, Wallet,
   X,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import CommunityChat from "./CommunityChat";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
 type NavItem = { label: string; icon: typeof LayoutDashboard; tab?: string; badge?: string; allowed: Role[] };
@@ -20,6 +21,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     { label: "User directory", icon: Users, tab: "t-users", allowed: [...supportRoles, ...moderationRoles] },
     { label: "Support tickets", icon: Bell, tab: "t-support", allowed: supportRoles },
     { label: "Notifications", icon: Activity, tab: "t-notifications", allowed: supportRoles },
+    { label: "Community chat", icon: MessageCircle, allowed: allRoles },
   ]},
   { title: "FINANCE", items: [
     { label: "Withdrawal review", icon: Wallet, tab: "t-pending", allowed: financeRoles },
@@ -183,6 +185,8 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
             </form>
           </section>
         </main>
+      ) : active === "Community chat" ? (
+        <main className="mx-auto max-w-5xl px-4 py-6 sm:px-7 sm:py-8"><CommunityChat/></main>
       ) : active === "Dashboard" ? (
       <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-7 sm:py-8">
         {notice && <div role="status" className="rounded-xl border border-indigo-400/20 bg-indigo-400/[0.06] px-4 py-3 text-xs text-indigo-100">{notice}</div>}
