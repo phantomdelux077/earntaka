@@ -776,12 +776,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       element.replaceChildren();
       if (imageUrl) {
         const image = document.createElement("img");
-        image.src = imageUrl;
         image.alt = "";
-        image.loading = "lazy";
+        image.decoding = "async";
+        // Avatars can sit inside the initially hidden Profile tab. Eager loading
+        // avoids mobile browsers deferring the image indefinitely after the tab opens.
+        image.loading = "eager";
+        image.referrerPolicy = "no-referrer";
+        image.addEventListener("error", () => {
+          if (!element.contains(image)) return;
+          element.replaceChildren();
+          element.textContent = initial;
+          element.setAttribute("data-avatar-error", "true");
+        }, { once: true });
+        image.src = imageUrl;
         element.appendChild(image);
+        element.removeAttribute("data-avatar-error");
       } else {
         element.textContent = initial;
+        element.removeAttribute("data-avatar-error");
       }
     }
 
