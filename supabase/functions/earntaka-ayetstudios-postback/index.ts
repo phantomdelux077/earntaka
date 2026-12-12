@@ -52,7 +52,7 @@ async function verifyAyetSignature(params: URLSearchParams, apiKey: string, supp
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405 });
+  if (req.method !== "GET") return reply({ error: "Method not allowed" }, 405);
 
   const url = new URL(req.url);
   const params = url.searchParams;
