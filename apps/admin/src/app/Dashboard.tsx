@@ -117,9 +117,12 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   return <div className="min-h-screen bg-[#070A12] text-slate-100">
     {mobileOpen && <button aria-label="Close navigation overlay" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-black/70 lg:hidden" />}
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-[#1B2336] bg-[#0A1020] transition-transform lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
-      <div className="flex h-[76px] items-center gap-3 border-b border-[#1B2336] px-5">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 text-sm font-black text-slate-950 shadow-lg shadow-indigo-500/20">ET</div>
-        <div><div className="text-sm font-extrabold tracking-[0.16em]">EARNTAKA</div><div className="text-[11px] text-slate-500">ADMIN WORKSPACE</div></div>
+      <div className="flex h-[76px] items-center gap-3 border-b border-[#1B2336] px-4">
+        <div className="inline-block shrink-0 font-['Outfit',_'Segoe_UI',_Roboto,_Arial,_sans-serif] text-[25px] font-black leading-none tracking-[-1px]">
+          <div><span className="text-white">Earn</span><span className="text-transparent [-webkit-text-stroke:1.3px_#22e58a]">Taka</span></div>
+          <span className="mt-1.5 block h-[5px] w-[88px] rounded-md bg-gradient-to-r from-[#22e58a] to-transparent" aria-hidden="true" />
+        </div>
+        <div className="text-[11px] text-slate-500">ADMIN WORKSPACE</div>
         <button aria-label="Close menu" onClick={() => setMobileOpen(false)} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-800 lg:hidden"><X size={18}/></button>
       </div>
       <nav aria-label="Admin navigation" className="flex-1 space-y-6 overflow-y-auto px-3 py-5">

@@ -91,9 +91,12 @@ export default function App() {
   return (
     <main className="min-h-screen grid place-items-center px-5 py-10">
       <section className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0E1424] p-7 shadow-2xl sm:p-9">
-        <header className="mb-8 flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 font-black text-slate-950">ET</div>
-          <div><p className="text-sm font-bold tracking-[0.18em] text-cyan-300">EARNTAKA</p><p className="text-xs text-slate-400">Secure administration</p></div>
+        <header className="mb-8 flex items-center justify-between gap-3">
+          <div className="inline-block font-['Outfit',_'Segoe_UI',_Roboto,_Arial,_sans-serif] text-[32px] font-black leading-none tracking-[-1px]">
+            <div><span className="text-white">Earn</span><span className="text-transparent [-webkit-text-stroke:1.6px_#22e58a]">Taka</span></div>
+            <span className="mt-2 block h-[6px] w-[110px] rounded-md bg-gradient-to-r from-[#22e58a] to-transparent" aria-hidden="true" />
+          </div>
+          <p className="text-xs text-slate-400">Secure administration</p>
         </header>
         {stage === "loading" && <p className="text-slate-300">Checking administrator session…</p>}
         {stage === "config" && <Notice title="Configuration required">Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the admin app environment.</Notice>}
