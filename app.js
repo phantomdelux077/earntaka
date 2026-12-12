@@ -1319,9 +1319,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (claimsBox) {
         const activeCampaignIds = new Set(state.rewardCampaigns.map(c => c.id));
         claimsBox.innerHTML = state.rewardClaims.length ? state.rewardClaims.map((claim) => {
-          const status = claim.status === "eligible" ? "Ready to claim" : claim.status === "claimed" ? "Claimed" : claim.status === "reversed" ? "Reversed" : claim.status === "rejected" ? "Rejected" : claim.status;
+          const status = claim.status === "eligible" ? "Verified · check cleared funds" : claim.status === "claimed" ? "Claimed" : claim.status === "reversed" ? "Reversed" : claim.status === "rejected" ? "Rejected" : claim.status;
           const canClaim = claim.status === "eligible" && activeCampaignIds.has(claim.campaign_id);
-          const action = canClaim ? '<button class="btn btn-green btn-sm" type="button" data-claim-reward="' + esc(claim.id) + '">Claim +' + num(claim.reward_coins) + ' coins</button>' : '';
+          const action = canClaim ? '<button class="btn btn-green btn-sm" type="button" data-claim-reward="' + esc(claim.id) + '">Check &amp; claim +' + num(claim.reward_coins) + ' coins</button>' : '';
           const statusColor = claim.status === "claimed" ? "#86efac" : claim.status === "eligible" ? "#fcd34d" : "#9aa8c2";
           return '<div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><strong>' + esc(claim.provider || "Offerwall") + ' · 
     function renderWithdrawals() {
