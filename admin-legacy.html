@@ -321,6 +321,7 @@
       <div><label for="providerMaxRewardInput">Maximum reward amount (0 = no cap)</label><input id="providerMaxRewardInput" type="number" min="0" step="0.0001" value="0" /></div>
     </div>
     <p class="meta">Callback IP allowlists are currently disabled because this endpoint cannot verify client-supplied IP headers. Use the mandatory HMAC-SHA256 signature instead.</p>
+    <input id="providerAllowedIpsInput" type="hidden" value="" />
     <div class="workspace-grid">
       <div><label for="providerApiKeyInput">API key / publisher token (ayeT Publisher API Key)</label><input id="providerApiKeyInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted; blank keeps saved key" /></div>
       <div><label for="providerApiSecretInput">API secret</label><input id="providerApiSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted" /></div>
