@@ -309,10 +309,35 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       state.profile = data;
       state.avatarUrl = null;
       if (data && data.avatar_path) {
-        const { data: signed, error: signedError } = await supabase.storage
-          .from("avatars").createSignedUrl(data.avatar_path, 86400);
-        if (signedError) console.warn("Profile avatar could not be loaded.");
-        else state.avatarUrl = signed && signed.signedUrl ? signed.signedUrl : null;
+        const cacheKey = "earntaka_avatar_url_" + state.userId;
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+          if (cached && cached.path === data.avatar_path &&
+              typeof cached.url === "string" && cached.expiresAt > Date.now() + 60000) {
+            state.avatarUrl = cached.url;
+          }
+        } catch {
+          // Ignore unavailable or invalid local avatar cache.
+        }
+        if (!state.avatarUrl) {
+          const { data: signed, error: signedError } = await supabase.storage
+            .from("avatars").createSignedUrl(data.avatar_path, 86400);
+          if (signedError) {
+            console.warn("Profile avatar could not be loaded.");
+          } else if (signed && signed.signedUrl) {
+            state.avatarUrl = signed.signedUrl;
+            try {
+              // Reuse the same private, 24-hour signed URL across refreshes.
+              localStorage.setItem(cacheKey, JSON.stringify({
+                path: data.avatar_path,
+                url: signed.signedUrl,
+                expiresAt: Date.now() + 23 * 60 * 60 * 1000,
+              }));
+            } catch {
+              // Avatar still works when browser storage is unavailable.
+            }
+          }
+        }
       }
     }
 
@@ -771,29 +796,37 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
     }
 
-    function renderAvatar(element, imageUrl, initial) {
+    function renderAvatar(element, imageUrl, initial, hasSavedPhoto = false) {
       if (!element) return;
       element.replaceChildren();
       if (imageUrl) {
         const image = document.createElement("img");
         image.alt = "";
         image.decoding = "async";
-        // Avatars can sit inside the initially hidden Profile tab. Eager loading
-        // avoids mobile browsers deferring the image indefinitely after the tab opens.
         image.loading = "eager";
         image.referrerPolicy = "no-referrer";
         image.addEventListener("error", () => {
           if (!element.contains(image)) return;
           element.replaceChildren();
           element.textContent = initial;
+          element.removeAttribute("data-avatar-loading");
           element.setAttribute("data-avatar-error", "true");
         }, { once: true });
-        image.src = imageUrl;
+        image.addEventListener("load", () => {
+          element.removeAttribute("data-avatar-loading");
+        }, { once: true });
+        element.src = imageUrl;
         element.appendChild(image);
+        element.removeAttribute("data-avatar-error");
+        element.setAttribute("data-avatar-loading", "true");
+      } else if (hasSavedPhoto) {
+        // Keep the avatar surface stable while its cached/private image URL resolves.
+        element.setAttribute("data-avatar-loading", "true");
         element.removeAttribute("data-avatar-error");
       } else {
         element.textContent = initial;
         element.removeAttribute("data-avatar-error");
+        element.removeAttribute("data-avatar-loading");
       }
     }
 
@@ -822,8 +855,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $('profileCountry').textContent = profileCountryCode ? profileFlag + ' ' + countryDisplayName(profileCountryCode) : 'Country unavailable';
       $('profileUid').textContent = state.userId || '—';
       $('pName').value = (p && p.display_name) || '';
-      renderAvatar($('avatarBtn'), state.avatarUrl, initial);
-      renderAvatar($('profileAvatarLg'), state.avatarUrl, initial);
+      const hasSavedPhoto = Boolean(p && p.avatar_path);
+      renderAvatar($('avatarBtn'), state.avatarUrl, initial, hasSavedPhoto);
+      renderAvatar($('profileAvatarLg'), state.avatarUrl, initial, hasSavedPhoto);
       $('profileJoined').textContent = p && p.created_at ? 'Joined ' + new Date(p.created_at).toLocaleDateString() : 'Member';
       $('statOffersCount').textContent = String(positive.length);
       $('statTotalEarnings').textContent = '$' + coinsToUsd(total);
