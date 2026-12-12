@@ -309,35 +309,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (error) throw error;
       state.profile = data;
       state.avatarUrl = null;
+      state.avatarRetryPath = null;
       if (data && data.avatar_path) {
-        const cacheKey = "earntaka_avatar_url_" + state.userId;
         try {
-          const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-          if (cached && cached.path === data.avatar_path &&
-              typeof cached.url === "string" && cached.expiresAt > Date.now() + 60000) {
-            state.avatarUrl = cached.url;
-          }
-        } catch {
-          // Ignore unavailable or invalid local avatar cache.
-        }
-        if (!state.avatarUrl) {
-          const { data: signed, error: signedError } = await supabase.storage
-            .from("avatars").createSignedUrl(data.avatar_path, 86400);
-          if (signedError) {
-            console.warn("Profile avatar could not be loaded.");
-          } else if (signed && signed.signedUrl) {
-            state.avatarUrl = signed.signedUrl;
-            try {
-              // Reuse the same private, 24-hour signed URL across refreshes.
-              localStorage.setItem(cacheKey, JSON.stringify({
-                path: data.avatar_path,
-                url: signed.signedUrl,
-                expiresAt: Date.now() + 23 * 60 * 60 * 1000,
-              }));
-            } catch {
-              // Avatar still works when browser storage is unavailable.
-            }
-          }
+          state.avatarUrl = await loadAvatarDataUrl(data.avatar_path);
+        } catch (avatarError) {
+          console.warn("Profile avatar could not be downloaded:", avatarError && avatarError.message);
         }
       }
     }
@@ -797,6 +774,53 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
     }
 
+    function avatarDataCacheKey(userId = state.userId) {
+      return "earntaka_avatar_data_" + userId;
+    }
+
+    async function loadAvatarDataUrl(path, forceDownload = false) {
+      if (!path || !state.userId) throw new Error("Avatar path is unavailable.");
+      const cacheKey = avatarDataCacheKey();
+      if (!forceDownload) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+          if (cached && cached.path === path &&
+              typeof cached.dataUrl === "string" &&
+              /^data:image\/(?:webp|jpeg|png);base64,/i.test(cached.dataUrl) &&
+              cached.dataUrl.length <= 3 * 1024 * 1024) {
+            return cached.dataUrl;
+          }
+        } catch {
+          // Ignore invalid or unavailable local avatar cache.
+        }
+      }
+
+      // Download through the authenticated Storage API. This keeps the bucket
+      // private and avoids browser img requests to signed Storage URLs.
+      const { data: blob, error } = await supabase.storage.from("avatars").download(path);
+      if (error) throw error;
+      if (!(blob instanceof Blob) || !["image/webp", "image/jpeg", "image/png"].includes(blob.type) ||
+          blob.size <= 0 || blob.size > 2 * 1024 * 1024) {
+        throw new Error("The saved profile photo has an unsupported image format or size.");
+      }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read profile photo."));
+        reader.onerror = () => reject(new Error("Could not read profile photo."));
+        reader.readAsDataURL(blob);
+      });
+      if (!/^data:image\/(?:webp|jpeg|png);base64,/i.test(dataUrl)) {
+        throw new Error("The downloaded profile photo is not a supported image.");
+      }
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ path, dataUrl }));
+        localStorage.removeItem("earntaka_avatar_url_" + state.userId);
+      } catch {
+        // The in-memory image still works if browser storage is full or disabled.
+      }
+      return dataUrl;
+    }
+
     function renderAvatar(element, imageUrl, initial, hasSavedPhoto = false) {
       if (!element) return;
       element.replaceChildren();
@@ -805,7 +829,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         image.alt = "";
         image.decoding = "async";
         image.loading = "eager";
-        image.referrerPolicy = "no-referrer";
         image.addEventListener("error", () => {
           if (!element.contains(image)) return;
           element.replaceChildren();
@@ -813,38 +836,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           element.removeAttribute("data-avatar-loading");
           element.setAttribute("data-avatar-error", "true");
 
-          // A cached signed URL may have expired or become invalid. Retry once
-          // with a fresh URL, then keep the initials visible if Storage rejects it.
           const path = state.profile && state.profile.avatar_path;
           if (!path || state.avatarRetryPath === path) return;
           state.avatarRetryPath = path;
-          const cacheKey = "earntaka_avatar_url_" + state.userId;
-          try { localStorage.removeItem(cacheKey); } catch {}
-          supabase.storage.from("avatars").createSignedUrl(path, 86400).then(({ data, error }) => {
-            if (error || !data || !data.signedUrl || !state.profile || state.profile.avatar_path !== path) {
-              console.warn("Profile avatar retry failed.");
-              return;
-            }
-            state.avatarUrl = data.signedUrl;
-            try {
-              localStorage.setItem(cacheKey, JSON.stringify({
-                path,
-                url: data.signedUrl,
-                expiresAt: Date.now() + 23 * 60 * 60 * 1000,
-              }));
-            } catch {}
+          try { localStorage.removeItem(avatarDataCacheKey()); } catch {}
+          loadAvatarDataUrl(path, true).then((freshDataUrl) => {
+            if (!state.profile || state.profile.avatar_path !== path) return;
+            state.avatarUrl = freshDataUrl;
             renderProfile();
-          }).catch(() => console.warn("Profile avatar retry failed."));
+          }).catch(() => console.warn("Profile photo could not be reloaded."));
         }, { once: true });
         image.addEventListener("load", () => {
           element.removeAttribute("data-avatar-loading");
         }, { once: true });
-        element.src = imageUrl;
+        image.src = imageUrl;
         element.appendChild(image);
         element.removeAttribute("data-avatar-error");
         element.setAttribute("data-avatar-loading", "true");
       } else if (hasSavedPhoto) {
-        // Keep the avatar surface stable while its cached/private image URL resolves.
         element.setAttribute("data-avatar-loading", "true");
         element.removeAttribute("data-avatar-error");
       } else {
@@ -1185,20 +1194,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           contentType: prepared.contentType, cacheControl: '3600', upsert: false,
         });
         if (uploadError) throw uploadError;
-        const { data: signed, error: signedError } = await supabase.storage.from('avatars').createSignedUrl(uploadedPath, 86400);
-        if (signedError) throw signedError;
+        const imageDataUrl = await loadAvatarDataUrl(uploadedPath, true);
         const { error: profileError } = await supabase.from('profiles').update({ avatar_path: uploadedPath }).eq('id', state.userId);
         if (profileError) throw profileError;
         state.profile = { ...state.profile, avatar_path: uploadedPath };
-        state.avatarUrl = signed.signedUrl;
+        state.avatarUrl = imageDataUrl;
         state.avatarRetryPath = null;
-        try {
-          localStorage.setItem("earntaka_avatar_url_" + state.userId, JSON.stringify({
-            path: uploadedPath,
-            url: signed.signedUrl,
-            expiresAt: Date.now() + 23 * 60 * 60 * 1000,
-          }));
-        } catch {}
+        try { localStorage.removeItem("earntaka_avatar_url_" + state.userId); } catch {}
         if (oldPath && oldPath !== uploadedPath) {
           const { error: removeError } = await supabase.storage.from('avatars').remove([oldPath]);
           if (removeError) console.warn('Previous profile photo could not be cleaned up.');
