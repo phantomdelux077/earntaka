@@ -397,7 +397,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       hide("loginOpenBtn", on);
       hide("signupOpenBtn", on);
       hide("walletChip", !on);
-      hide("topCashoutBtn", !on);
       hide("avatarBtn", !on);
       hide("profileAuthGate", on);
       hide("profileContent", !on);

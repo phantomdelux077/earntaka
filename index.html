@@ -82,10 +82,20 @@
     }
     .topbar-inner {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 10px 14px;
+      gap: 8px; padding: 8px 12px;
     }
-    .brand{display:inline-block;font-size:32px;font-weight:900;letter-spacing:-1px;line-height:1;font-family:"Outfit","Segoe UI",Roboto,Arial,sans-serif;color:#fff;text-decoration:none}.brand .earn{color:#fff}.brand .taka{color:transparent;-webkit-text-stroke:1.6px #22e58a}.brand .swoosh{display:block;width:110px;height:6px;border-radius:6px;margin-top:8px;background:linear-gradient(90deg,#22e58a,transparent)}.brand:hover{text-decoration:none;opacity:.96}
-    .top-right { display: flex; align-items: center; gap: 8px; }
+    .brand { display:inline-flex; align-items:center; gap:7px; min-width:0; color:#fff; text-decoration:none; font-family:"Outfit","Segoe UI",Roboto,Arial,sans-serif; }
+    .brand-mark { display:block; width:34px; height:34px; flex:none; }
+    .brand-wordmark { display:flex; flex-direction:column; align-items:flex-start; line-height:1; }
+    .brand-name { display:block; font-size:23px; font-weight:900; letter-spacing:-.8px; white-space:nowrap; }
+    .brand .earn { color:#fff; }
+    .brand .taka { color:transparent; -webkit-text-stroke:1.15px #22e58a; }
+    .brand .swoosh { display:block; width:78px; height:4px; border-radius:6px; margin-top:4px; background:linear-gradient(90deg,#22e58a,transparent); }
+    .brand:hover { text-decoration:none; opacity:.96; }
+    .top-right { display:flex; align-items:center; gap:5px; flex:none; }
+    .top-right .wallet-chip { padding:4px 7px; gap:3px; border-radius:8px; font-size:.68rem; line-height:1.1; }
+    .top-right .bell-btn { width:30px; height:30px; min-width:30px; padding:0; border-radius:8px; font-size:.82rem; }
+    .top-right .avatar-btn { width:32px; height:32px; font-size:.78rem; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -369,15 +379,39 @@
   <!-- Top app bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top" aria-label="EarnTaka home"><span class="earn">Earn</span><span class="taka">Taka</span><span class="swoosh" aria-hidden="true"></span></a>
+      <a class="brand" href="#top" aria-label="EarnTaka home">
+        <svg class="brand-mark" viewBox="0 0 512 512" role="img" aria-label="EarnTaka wallet logo" xmlns="http://www.w3.org/2000/svg">
+          <defs><filter id="brand-mark-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+          <rect width="512" height="512" rx="120" fill="#031A12"/>
+          <rect width="512" height="512" rx="120" fill="none" stroke="#3CF2A0" stroke-opacity=".12" stroke-width="3"/>
+          <g filter="url(#brand-mark-glow)" fill="none" stroke="#3CF2A0" stroke-linejoin="round" stroke-linecap="round">
+            <g transform="rotate(-6 256 137)">
+              <rect x="116" y="66" width="280" height="142" rx="10" fill="#04110C" stroke-width="8"/>
+              <rect x="128" y="78" width="256" height="118" rx="6" stroke-width="3" stroke-opacity=".85"/>
+              <rect x="134" y="84" width="244" height="106" rx="4" stroke-width="1.5" stroke-opacity=".5" stroke-dasharray="2 5"/>
+              <ellipse cx="256" cy="137" rx="40" ry="50" stroke-width="5"/>
+              <ellipse cx="256" cy="137" rx="33" ry="42" stroke-width="2" stroke-opacity=".6"/>
+              <circle cx="256" cy="125" r="14" fill="#3CF2A0" fill-opacity=".85" stroke="none"/>
+              <path d="M230 175 Q230 149 256 149 Q282 149 282 175 Z" fill="#3CF2A0" fill-opacity=".85" stroke="none"/>
+              <g stroke-width="3"><circle cx="158" cy="108" r="17"/><circle cx="354" cy="108" r="17"/><circle cx="158" cy="166" r="17"/><circle cx="354" cy="166" r="17"/></g>
+              <g fill="#3CF2A0" stroke="none" font-family="Georgia,serif" font-size="20" font-weight="bold" text-anchor="middle"><text x="158" y="115">1</text><text x="354" y="115">1</text><text x="158" y="173">1</text><text x="354" y="173">1</text></g>
+              <g stroke-width="2" stroke-opacity=".7"><circle cx="200" cy="137" r="16"/><circle cx="200" cy="137" r="7"/><circle cx="312" cy="137" r="16"/><circle cx="312" cy="137" r="7"/></g>
+            </g>
+            <rect x="92" y="226" width="328" height="194" rx="36" fill="#04110C" stroke-width="12"/>
+            <rect x="92" y="258" width="328" height="162" rx="36" fill="#04110C" stroke-width="12"/>
+            <rect x="330" y="302" width="90" height="56" rx="18" fill="#04110C" stroke-width="10"/>
+            <circle cx="370" cy="330" r="9" fill="#3CF2A0" stroke="none"/>
+          </g>
+        </svg>
+        <span class="brand-wordmark"><span class="brand-name"><span class="earn">Earn</span><span class="taka">Taka</span></span><span class="swoosh" aria-hidden="true"></span></span>
+      </a>
       <div class="top-right">
-        <button id="notifBtn" class="btn btn-dark btn-sm bell-btn" type="button" title="Notifications" aria-label="Notifications">
-          🔔<span id="notifDot" class="bell-dot hidden"></span>
-        </button>
         <div id="walletChip" class="wallet-chip hidden" aria-live="polite">
           <span id="walletText">0 coins</span>
         </div>
-        <button id="topCashoutBtn" class="btn btn-blue btn-sm hidden" type="button" data-view="view-cashout">💳 Cashout</button>
+        <button id="notifBtn" class="btn btn-dark btn-sm bell-btn" type="button" title="Notifications" aria-label="Notifications">
+          🔔<span id="notifDot" class="bell-dot hidden"></span>
+        </button>
         <button id="avatarBtn" class="avatar-btn hidden" type="button" title="Profile" aria-label="Open profile" data-view="view-profile">U</button>
         <button id="loginOpenBtn" class="btn btn-dark btn-sm" type="button">Login</button>
         <button id="signupOpenBtn" class="btn btn-blue btn-sm" type="button">Sign up</button>
