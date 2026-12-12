@@ -371,7 +371,7 @@
     <button class="rail-btn active" data-view="view-earn" title="Earn" aria-label="Earn">🏠</button>
     <button class="rail-btn" data-view="view-cashout" title="Cashout" aria-label="Cashout">💳</button>
     <button class="rail-btn" data-view="view-chat" title="Chat" aria-label="Chat">💬</button>
-    <button class="rail-btn" data-view="view-referrals" title="Referrals" aria-label="Referrals">👥</button>
+    <button class="rail-btn" data-view="view-rewards" title="Rewards" aria-label="Rewards">🪙</button>
     <button class="rail-btn" data-view="view-profile" title="Profile" aria-label="Profile">👤</button>
     <button class="rail-btn" data-view="view-menu" title="Policies &amp; Info" aria-label="Policies and info">☰</button>
   </aside>
@@ -458,8 +458,6 @@
         </div>
       </div>
     </div>
-
-    <div id="view-referrals" class="tab-view hidden"><div class="sec-card"><div class="sec-title">👥 Referrals</div><p class="sec-sub" style="margin-top:10px;">Referral rewards are not active yet. We will announce this feature when referral tracking and rewards are ready.</p></div></div>
 
     <!-- VIEW: COMMUNITY CHAT -->
     <div id="view-chat" class="tab-view hidden">
@@ -637,12 +635,15 @@
     <!-- VIEW: REWARDS -->
     <div id="view-rewards" class="tab-view hidden">
       <div class="sec-card">
-        <div class="sec-head">
-          <div class="sec-title">🏅 Coin Ledger &amp; Rewards</div>
-          <button id="refreshLedgerBtn" class="btn btn-dark btn-sm hidden" type="button">↻ Refresh</button>
+        <div class="sec-head"><div class="sec-title">🪙 EarnTaka Rewards</div><button id="refreshLedgerBtn" class="btn btn-dark btn-sm hidden" type="button">↻ Refresh</button></div>
+        <p class="sec-sub">Unlock extra bonus coins when you complete eligible higher-value offers. Bonuses are separate from your normal offer earnings.</p>
+        <div id="rewardsAuthGate" class="empty-box" style="margin-top:12px;">Sign in to view your bonus campaigns and reward claims.<div style="margin-top:10px;"><button class="btn btn-blue btn-sm" data-auth="login" type="button">Sign in to Rewards</button></div></div>
+        <div id="rewardsContent" class="hidden">
+          <div style="margin-top:14px;"><strong>Active bonus campaigns</strong><div id="rewardCampaigns" class="sec-sub" style="margin-top:8px;">Loading campaigns…</div></div>
+          <div style="margin-top:18px;"><strong>Your bonus rewards</strong><p class="hint-text">A bonus becomes claimable after the partner confirms the offer. Claims are paid only when sufficient provider payments have cleared and the reward budget allows it.</p><div id="rewardClaimsList" class="sec-sub" style="margin-top:8px;">Loading your rewards…</div></div>
         </div>
-        <div id="ledgerList" class="sec-sub">Sign in to view your verified coin credits and ledger history.</div>
       </div>
+      <div class="sec-card"><div class="sec-head"><div class="sec-title">📒 Coin Ledger</div></div><div id="ledgerList" class="sec-sub">Sign in to view your verified coin credits and ledger history.</div></div>
     </div>
 
     <!-- VIEW: MENU -->
@@ -688,7 +689,7 @@
 
     <nav class="bottom-nav" aria-label="Main navigation">
     <button class="bnav-btn" data-view="view-cashout" type="button"><span class="ico" aria-hidden="true">💳</span><span>Cashout</span></button>
-    <button class="bnav-btn" data-view="view-referrals" type="button"><span class="ico" aria-hidden="true">👥</span><span>Referrals</span></button>
+    <button class="bnav-btn" data-view="view-rewards" type="button"><span class="ico" aria-hidden="true">🪙</span><span>Rewards</span></button>
     <button class="bnav-btn active" data-view="view-earn" type="button"><span class="ico" aria-hidden="true">⚡</span><span>Earn</span></button>
     <button class="bnav-btn" data-view="view-chat" type="button"><span class="ico" aria-hidden="true">💬</span><span>Chat</span></button>
     <button class="bnav-btn" data-view="view-profile" type="button"><span class="ico" aria-hidden="true">👤</span><span>Profile</span></button>
