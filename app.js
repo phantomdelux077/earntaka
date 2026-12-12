@@ -31,6 +31,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       notifications: [],
       deletion: null,
       profile: null,
+      avatarUrl: null,
+      recentOffers: [],
       email: "",
       userId: null,
       authMode: "login",
@@ -300,11 +302,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadProfile() {
       const { data, error } = await supabase
         .from("profiles")
-        .select("display_name, created_at, country_code")
+        .select("display_name, created_at, country_code, avatar_path")
         .eq("id", state.userId)
         .maybeSingle();
       if (error) throw error;
       state.profile = data;
+      state.avatarUrl = null;
+      if (data && data.avatar_path) {
+        const { data: signed, error: signedError } = await supabase.storage
+          .from("avatars").createSignedUrl(data.avatar_path, 86400);
+        if (signedError) console.warn("Profile avatar could not be loaded.");
+        else state.avatarUrl = signed && signed.signedUrl ? signed.signedUrl : null;
+      }
+    }
+
+    async function loadRecentOffers() {
+      const { data, error } = await supabase
+        .from("offerwall_postbacks")
+        .select("id, provider, reward_coins, status, received_at, metadata")
+        .neq("status", "duplicate")
+        .order("received_at", { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      state.recentOffers = data || [];
     }
 
     async function loadLedger() {
@@ -367,7 +387,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
       Object.assign(state, {
         balance: 0, ledger: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
-        profile: null, email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
+        profile: null, avatarUrl: null, recentOffers: [], email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
         offerwalls: [], surveyProviders: [], offerwallError: null, chatMessages: [],
       });
     }
@@ -507,7 +527,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         subscribeToNotifications();
         subscribeToCommunityChat();
         recordSecurityEvent(session);
-        await Promise.all([loadOfferwalls(session), loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadTickets(), loadDeletion(), loadNotifications(), loadChatMessages()]);
+        await Promise.all([loadOfferwalls(session), loadBalance(), loadProfile(), loadLedger(), loadWithdrawals(), loadRecentOffers(), loadTickets(), loadDeletion(), loadNotifications(), loadChatMessages()]);
         renderAll();
       } catch (err) {
         console.error(err);
@@ -752,43 +772,74 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
     }
 
+    function renderAvatar(element, imageUrl, initial) {
+      if (!element) return;
+      element.replaceChildren();
+      if (imageUrl) {
+        const image = document.createElement("img");
+        image.src = imageUrl;
+        image.alt = "";
+        image.loading = "lazy";
+        element.appendChild(image);
+      } else {
+        element.textContent = initial;
+      }
+    }
+
+    function getOfferStatus(row) {
+      if (row.metadata && row.metadata.event_type === "reversal") return "Rejected";
+      if (row.status === "processed") return "Completed";
+      if (row.status === "received" || row.status === "verified") return "Pending";
+      return "Rejected";
+    }
+
     function renderProfile() {
       const p = state.profile;
       const name = (p && p.display_name) || state.email.split('@')[0] || 'EarnTaka User';
       const initial = name.charAt(0).toUpperCase();
       const positive = state.ledger.filter((l) => num(l.coins) > 0);
       const last30 = positive.filter((l) => Date.now() - new Date(l.created_at).getTime() <= 30 * 86400000);
-      const total = positive.reduce((sum,l) => sum + num(l.coins), 0);
-      const recentTotal = last30.reduce((sum,l) => sum + num(l.coins), 0);
-      const pending = state.withdrawals.filter((w) => ['pending','approved'].includes(w.status)).reduce((sum,w) => sum + num(w.coins), 0);
+      const total = positive.reduce((sum, l) => sum + num(l.coins), 0);
+      const recentTotal = last30.reduce((sum, l) => sum + num(l.coins), 0);
+      const pending = state.withdrawals.filter((w) => ['pending', 'approved'].includes(w.status)).reduce((sum, w) => sum + num(w.coins), 0);
       const surveys = positive.filter((l) => /survey/i.test(String(l.description || '') + ' ' + String(l.entry_type || ''))).length;
       const level = Math.floor(Math.sqrt(total / 1000)) + 1;
-      const floor = Math.pow(level - 1, 2) * 1000, next = Math.pow(level, 2) * 1000;
-      const progress = Math.min(100, Math.max(0, ((total - floor) / Math.max(1, next - floor)) * 100));
       $('profileDisplayName').textContent = name;
       $('profileEmail').textContent = state.email;
       const profileCountryCode = p && p.country_code ? String(p.country_code).toUpperCase() : "";
       const profileFlag = countryFlagEmoji(profileCountryCode);
-      $('profileCountry').textContent = profileCountryCode
-        ? `${profileFlag} ${countryDisplayName(profileCountryCode)}`
-        : "Country unavailable";
+      $('profileCountry').textContent = profileCountryCode ? profileFlag + ' ' + countryDisplayName(profileCountryCode) : 'Country unavailable';
       $('profileUid').textContent = state.userId || '—';
       $('pName').value = (p && p.display_name) || '';
-      $('avatarBtn').textContent = initial;
-      $('profileAvatarLg').textContent = initial;
+      renderAvatar($('avatarBtn'), state.avatarUrl, initial);
+      renderAvatar($('profileAvatarLg'), state.avatarUrl, initial);
       $('profileJoined').textContent = p && p.created_at ? 'Joined ' + new Date(p.created_at).toLocaleDateString() : 'Member';
       $('statOffersCount').textContent = String(positive.length);
       $('statTotalEarnings').textContent = '$' + coinsToUsd(total);
       $('stat30DayEarnings').textContent = '$' + coinsToUsd(recentTotal);
       $('statSurveys').textContent = String(surveys);
       $('statPending').textContent = '$' + coinsToUsd(pending);
-      $('profileLevel').textContent = `Level ${level} · ${level === 1 ? 'Starter' : 'Achiever'}`;
-      $('profileLevelProgress').textContent = `${Math.round(total - floor).toLocaleString()} / ${(next - floor).toLocaleString()} XP`;
-      $('profileLevelFill').style.width = progress + '%';
-      const recentBox = $('recentOffersList');
-      if (recentBox) {
-        const recent = positive.slice(0,5);
-        recentBox.innerHTML = recent.length ? recent.map((l) => `<div class="list-item"><strong>+${num(l.coins).toLocaleString()} coins</strong><div class="list-meta">${esc(l.description || l.entry_type || 'Verified reward')} · ${fmtDate(l.created_at)}</div></div>`).join('') : '<div class="empty-box">No completed offers yet.</div>';
+      $('profileLevel').textContent = 'Level ' + level + ' · ' + (level === 1 ? 'Starter' : 'Achiever');
+
+      const offersBox = $('recentOffersList');
+      const recentOffers = state.recentOffers || [];
+      if (offersBox) {
+        offersBox.innerHTML = recentOffers.length ? recentOffers.map((offer) => {
+          const status = getOfferStatus(offer);
+          const provider = String(offer.provider || 'Offerwall').replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+          const reward = num(offer.reward_coins) > 0 ? num(offer.reward_coins).toLocaleString() + ' coins' : 'Reward pending';
+          return '<div class="profile-activity-row"><div><strong>' + esc(provider) + ' offer</strong><div class="list-meta">' + esc(reward) + ' · ' + fmtDate(offer.received_at) + '</div></div><span class="activity-status ' + status.toLowerCase() + '">' + status + '</span></div>';
+        }).join('') : '<div class="empty-box">No offer activity yet.</div>';
+      }
+
+      const withdrawalsBox = $('recentWithdrawalsList');
+      const recentWithdrawals = state.withdrawals.slice(0, 5);
+      if (withdrawalsBox) {
+        withdrawalsBox.innerHTML = recentWithdrawals.length ? recentWithdrawals.map((withdrawal) => {
+          const status = withdrawal.status === 'paid' ? 'Sent' : withdrawal.status === 'rejected' ? 'Rejected' : 'Pending';
+          const amount = coinsToUsd(withdrawal.net_coins ?? withdrawal.coins);
+          return '<div class="profile-activity-row"><div><strong>$' + amount + ' · Litecoin (LTC)</strong><div class="list-meta">' + fmtDate(withdrawal.created_at) + '</div></div><span class="activity-status ' + status.toLowerCase() + '">' + status + '</span></div>';
+        }).join('') : '<div class="empty-box">No withdrawal requests yet.</div>';
       }
     }
     function renderLedger() {
@@ -1012,6 +1063,81 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
     });
 
+    /* Profile avatar upload */
+    $('profileAvatarLg').addEventListener('click', () => $('profileAvatarInput').click());
+
+    async function resizeAvatarImage(file) {
+      if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        throw new Error('Choose a JPG, PNG, or WebP photo from your gallery.');
+      }
+      if (file.size > 15 * 1024 * 1024) throw new Error('Please choose a photo smaller than 15 MB.');
+      let bitmap;
+      if (typeof createImageBitmap === 'function') {
+        bitmap = await createImageBitmap(file);
+      } else {
+        bitmap = await new Promise((resolve, reject) => {
+          const objectUrl = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => { URL.revokeObjectURL(objectUrl); resolve(image); };
+          image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('This photo could not be opened.')); };
+          image.src = objectUrl;
+        });
+      }
+      const sourceWidth = bitmap.width || bitmap.naturalWidth;
+      const sourceHeight = bitmap.height || bitmap.naturalHeight;
+      const maxDimension = 512;
+      const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('This photo could not be prepared on this device.');
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      if (typeof bitmap.close === 'function') bitmap.close();
+      const toBlob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.86));
+      let blob = await toBlob('image/webp');
+      if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg');
+      if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('This photo is still too large. Please choose another image.');
+      return { blob, contentType: blob.type, extension: blob.type === 'image/webp' ? 'webp' : 'jpg' };
+    }
+
+    $('profileAvatarInput').addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !state.userId) return;
+      const button = $('profileAvatarLg');
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      let uploadedPath = null;
+      try {
+        const prepared = await resizeAvatarImage(file);
+        const oldPath = state.profile && state.profile.avatar_path ? state.profile.avatar_path : null;
+        uploadedPath = state.userId + '/' + crypto.randomUUID() + '.' + prepared.extension;
+        const { error: uploadError } = await supabase.storage.from('avatars').upload(uploadedPath, prepared.blob, {
+          contentType: prepared.contentType, cacheControl: '3600', upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        const { data: signed, error: signedError } = await supabase.storage.from('avatars').createSignedUrl(uploadedPath, 86400);
+        if (signedError) throw signedError;
+        const { error: profileError } = await supabase.from('profiles').update({ avatar_path: uploadedPath }).eq('id', state.userId);
+        if (profileError) throw profileError;
+        state.profile = { ...state.profile, avatar_path: uploadedPath };
+        state.avatarUrl = signed.signedUrl;
+        if (oldPath && oldPath !== uploadedPath) {
+          const { error: removeError } = await supabase.storage.from('avatars').remove([oldPath]);
+          if (removeError) console.warn('Previous profile photo could not be cleaned up.');
+        }
+        renderProfile();
+        showToast('Profile photo updated.');
+        uploadedPath = null;
+      } catch (error) {
+        if (uploadedPath) await supabase.storage.from('avatars').remove([uploadedPath]).catch(() => {});
+        showToast(error.message || 'Could not update your profile photo.', true);
+      } finally {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        event.target.value = '';
+      }
+    });
     /* Profile */
     $("profileForm").addEventListener("submit", async (e) => {
       e.preventDefault();
