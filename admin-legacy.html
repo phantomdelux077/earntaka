@@ -255,6 +255,7 @@
         <button class="tab-btn" data-tab="t-fees" type="button" role="tab" aria-selected="false">Withdrawal fees</button>
         <button class="tab-btn" data-tab="t-providers" type="button" role="tab" aria-selected="false">Providers</button>
         <button class="tab-btn" data-tab="t-finance" type="button" role="tab" aria-selected="false">Finance &amp; Funds</button>
+        <button class="tab-btn" data-tab="t-rewards" type="button" role="tab" aria-selected="false">Rewards &amp; Bonuses</button>
         <button class="tab-btn" data-tab="t-security" type="button" role="tab" aria-selected="false">Security &amp; Audit</button>
         <button class="tab-btn" data-tab="t-notifications" type="button" role="tab" aria-selected="false">Notifications</button>
         <button class="tab-btn" data-tab="t-team" type="button" role="tab" aria-selected="false">Team &amp; Access</button>
@@ -362,6 +363,31 @@
           </form>
         </div>
         <div class="item"><strong>Financial history</strong><p class="meta">Provider receipts stay outside cleared balances until the Owner verifies them. Finance records are append-only; verification decisions are audited.</p><div class="workspace-grid"><div><label for="financeFromDate">From date</label><input id="financeFromDate" type="date" /></div><div><label for="financeToDate">To date</label><input id="financeToDate" type="date" /></div></div><div class="row-actions"><button id="financeExportCsv" class="btn-dark btn-sm" type="button">Export filtered CSV</button><button id="financeClearDates" class="btn-dark btn-sm" type="button">Clear dates</button></div><div id="financeHistory" class="meta">Loading…</div></div>
+      </div>
+      <div id="t-rewards" class="card tab-panel hidden">
+        <div class="section-heading"><div><h2>Rewards &amp; Bonus Campaigns</h2><p>Bonuses are funded only from cleared provider receipts and capped by actual retained commission. 100 coins = $1.00.</p></div><button id="rewardAdminRefreshBtn" class="btn-dark btn-sm" type="button">↻ Refresh</button></div>
+        <div class="item">
+          <strong>Global reward budget</strong>
+          <p class="meta">The monthly bonus budget is a percentage of EarnTaka's net retained commission after normal provider rewards. A separate monthly USD cap is optional. Claims also require cleared cash remaining after existing user liabilities.</p>
+          <form id="rewardBudgetForm">
+            <label for="rewardBudgetPercent">Maximum share of retained commission (%)</label><input id="rewardBudgetPercent" type="number" min="0" max="50" step="0.5" value="15" required />
+            <label for="rewardMonthlyCap">Optional monthly reward cap (USD)</label><input id="rewardMonthlyCap" type="number" min="0" max="10000000" step="0.01" placeholder="Leave blank for no additional cap" />
+            <button class="btn-green btn-sm" type="submit">Save reward budget</button>
+          </form>
+        </div>
+        <div class="item">
+          <strong id="rewardCampaignFormTitle">Create a reward campaign</strong>
+          <form id="rewardCampaignForm">
+            <input id="rewardCampaignId" type="hidden" />
+            <label for="rewardCampaignName">Campaign name</label><input id="rewardCampaignName" maxlength="100" required placeholder="e.g. $1+ offer bonus" />
+            <div class="workspace-grid"><div><label for="rewardThresholdUsd">Minimum offer value (USD)</label><input id="rewardThresholdUsd" type="number" min="0.01" max="1000000" step="0.01" required /></div><div><label for="rewardCoinsInput">Bonus coins</label><input id="rewardCoinsInput" type="number" min="1" max="1000000" step="1" required /></div></div>
+            <label for="rewardCampaignCapUsd">Optional monthly campaign cap (USD)</label><input id="rewardCampaignCapUsd" type="number" min="0" max="10000000" step="0.01" placeholder="Leave blank for no separate cap" />
+            <label style="display:flex;align-items:center;gap:8px;"><input id="rewardCampaignEnabled" type="checkbox" style="width:auto;" /> Campaign enabled</label>
+            <div class="row-actions"><button class="btn-green btn-sm" type="submit">Save campaign</button><button id="rewardCampaignResetBtn" class="btn-dark btn-sm" type="button">New campaign</button></div>
+          </form>
+        </div>
+        <div class="item"><strong>Configured campaigns</strong><div id="rewardCampaignsAdmin" class="meta">Loading reward campaigns…</div></div>
+        <div class="item"><strong>Recent reward claims</strong><p class="meta">Eligibility is created only from a verified, signed offerwall completion. Reversals automatically invalidate unclaimed bonuses and reverse already-claimed bonus ledger entries.</p><div id="rewardClaimsAdmin" class="meta">Loading reward claims…</div></div>
       </div>
       <div id="t-security" class="card tab-panel hidden">
         <div class="section-heading"><div><h2>Security &amp; audit center</h2><p>Review recorded security signals and administrator actions. Signals are indicators, not proof of abuse.</p></div><button id="workspaceRefreshBtn" class="btn-dark btn-sm" type="button">Refresh records</button></div>
