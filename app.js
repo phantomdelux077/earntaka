@@ -524,9 +524,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     let tickerTimeInterval = null;
     let tickerRefreshInterval = null;
-    let tickerRotationInterval = null;
-    let tickerRotationItems = [];
-    let tickerRotationIndex = 0;
 
     function renderTickerActivity(entry) {
       const isSignup = String(entry.label || '').trim().toLowerCase() === 'new account' || entry.type === 'signup';
@@ -535,43 +532,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       return `<span class="ticker-item"><strong class="ticker-name">${countryFlagEmoji(entry.country_code) ? `<span class="ticker-flag">${countryFlagEmoji(entry.country_code)}</span>` : ""}<span class="ticker-name-text">${esc(entry.name || 'EarnTaka member')}</span></strong><span class="ticker-label">${esc(activityLabel)}</span>${amountMarkup}<span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`;
     }
 
-    function showTickerActivity(index, travelDuration) {
+    function startTickerMarquee(items, cycleDuration) {
       const track = $('tickerTrack');
-      if (!track || !tickerRotationItems.length) return;
-      tickerRotationIndex = ((index % tickerRotationItems.length) + tickerRotationItems.length) % tickerRotationItems.length;
-      track.classList.remove('ticker-scroll');
-      track.innerHTML = renderTickerActivity(tickerRotationItems[tickerRotationIndex]);
-      track.style.setProperty('--ticker-travel-duration', `${travelDuration}ms`);
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        void track.offsetWidth;
-        track.classList.add('ticker-scroll');
+      if (!track) return;
+      const orderedItems = [...items].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+      if (!orderedItems.length) {
+        track.replaceChildren();
+        return;
       }
+      const sequence = orderedItems.map(renderTickerActivity).join('');
+      // Two identical inline sequences make the marquee loop seamlessly.
+      track.innerHTML = `<div class="ticker-sequence">${sequence}</div><div class="ticker-sequence" aria-hidden="true">${sequence}</div>`;
+      track.style.setProperty('--ticker-cycle-duration', `${cycleDuration}ms`);
+      track.classList.toggle('ticker-static', window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       updateTickerTimes();
-    }
-
-    function startTickerRotation(items, cycleDuration) {
-      if (tickerRotationInterval) clearTimeout(tickerRotationInterval);
-      tickerRotationInterval = null;
-      tickerRotationItems = [...items].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-      tickerRotationIndex = 0;
-      if (!tickerRotationItems.length) return;
-      const travelDuration = Math.max(4500, Math.min(10000, Math.floor(cycleDuration / tickerRotationItems.length)));
-      const gapDuration = 700;
-      const advance = () => {
-        showTickerActivity(tickerRotationIndex, travelDuration);
-        tickerRotationInterval = setTimeout(() => {
-          const track = $('tickerTrack');
-          if (track) {
-            track.classList.remove('ticker-scroll');
-            track.replaceChildren();
-          }
-          tickerRotationInterval = setTimeout(() => {
-            tickerRotationIndex = (tickerRotationIndex + 1) % tickerRotationItems.length;
-            advance();
-          }, gapDuration);
-        }, travelDuration);
-      };
-      advance();
     }
 
     async function loadLiveActivity() {
@@ -607,15 +581,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) {
-          if (tickerRotationInterval) clearTimeout(tickerRotationInterval);
-          tickerRotationInterval = null;
-          tickerRotationItems = [];
-          tickerRotationIndex = 0;
           track.replaceChildren();
           return;
         }
-        track.style.animation = 'none';
-        startTickerRotation(items, Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000)));
+        startTickerMarquee(items, Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000)));
         if (!tickerTimeInterval) tickerTimeInterval = setInterval(updateTickerTimes, 60_000);
       } catch (err) {
         console.warn('Presentation settings or live activity unavailable.');
