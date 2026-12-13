@@ -310,16 +310,16 @@
     .ticker-wrap { margin:2px 0 4px;overflow:hidden;border:1px solid rgba(74,222,128,.2);border-radius:8px;background:rgba(3,25,15,.8); }
     .ticker-head { display:flex;align-items:center;gap:3px;padding:2px 7px 0;color:#86efac;font-size:.58rem;line-height:1;font-weight:800;letter-spacing:.1em;text-transform:uppercase; }
     .ticker-viewport { overflow:hidden;padding:1px 0 2px; }
-    .ticker-track { display:flex;width:max-content;align-items:stretch;gap:4px;white-space:normal;animation:ticker-scroll 28s linear infinite; }
-    .ticker-track:hover { animation-play-state:paused; }
-    .ticker-item { box-sizing:border-box;display:flex;flex:0 0 88px;min-height:36px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:2px 5px;border:1px solid rgba(74,222,128,.16);border-radius:7px;background:rgba(8,44,27,.78);color:#d1fae5;overflow:hidden; }
+    .ticker-track { display:flex;width:100%;align-items:stretch;white-space:normal; }
+    .ticker-track.ticker-enter { animation:ticker-item-enter .45s ease-out both; }
+    .ticker-item { box-sizing:border-box;display:flex;flex:0 0 100%;width:100%;min-height:36px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 8px;border:1px solid rgba(74,222,128,.16);border-radius:7px;background:rgba(8,44,27,.78);color:#d1fae5;overflow:hidden;text-align:center; }
     .ticker-name { display:flex;align-items:center;gap:3px;max-width:100%;overflow:hidden;white-space:nowrap;font-size:.64rem;line-height:1;font-weight:800;color:#f0fdf4; }
     .ticker-flag { flex:none;font-size:inherit;line-height:1; }
     .ticker-name-text { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
     .ticker-label { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.54rem;line-height:1;font-weight:650;color:#86efac; }
     .ticker-amount { display:block;font-size:.66rem;line-height:1;font-weight:850;color:#bbf7d0;font-variant-numeric:tabular-nums; }
     .ticker-time { display:block;color:#86a99a;font-size:.46rem;line-height:1;font-weight:600;white-space:nowrap; }
-    @keyframes ticker-scroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+    @keyframes ticker-item-enter { from { opacity:.25;transform:translateX(22px); } to { opacity:1;transform:translateX(0); } }
     .profile-uid { font-size:.72rem;color:#86efac;word-break:break-all;margin-top:3px; }
     .level-track { height:8px;border-radius:99px;background:#0a2a1c;overflow:hidden;margin-top:8px; }
     .level-fill { height:100%;border-radius:99px;background:linear-gradient(90deg,#16a34a,#86efac);box-shadow:0 0 14px rgba(74,222,128,.45); }
@@ -363,7 +363,7 @@
     .profile-country { display:flex;align-items:center;gap:5px;margin-top:5px;font-size:.78rem;font-weight:700;color:#bbf7d0; }
     @media (max-width:680px) { .provider-grid { grid-template-columns:1fr; } .provider-card .sec-sub { min-height:0; } }
     @media (max-width:370px) { .site-footer { grid-template-columns:1fr; } }
-    @media (prefers-reduced-motion:reduce) { .ticker-track { animation:none; } }
+    @media (prefers-reduced-motion:reduce) { .ticker-track,.ticker-track.ticker-enter { animation:none; } }
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
