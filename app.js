@@ -584,7 +584,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           track.replaceChildren();
           return;
         }
-        startTickerMarquee(items, Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000)));
+        startTickerMarquee(items, Math.min(300000, Math.max(12000, Number(settings.ticker_speed_ms) || 60000)));
         if (!tickerTimeInterval) tickerTimeInterval = setInterval(updateTickerTimes, 60_000);
       } catch (err) {
         console.warn('Presentation settings or live activity unavailable.');
