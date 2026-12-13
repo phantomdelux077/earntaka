@@ -21,7 +21,7 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run admin:typecheck
-      - run: npm run admin:build
+      - run: npm run build:pages
 
   edge-functions:
     name: Edge Function typecheck
