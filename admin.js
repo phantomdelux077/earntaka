@@ -222,21 +222,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       $("signOutBtn").classList.toggle("hidden", !session);
       $("refreshBtn").classList.toggle("hidden", !session);
       if (session) {
-        try {
-          const { data: assurance, error } = await c.auth.mfa.getAuthenticatorAssuranceLevel();
-          if (error) throw error;
-          if (assurance.currentLevel !== "aal2" || assurance.nextLevel !== "aal2") {
-            if (new URLSearchParams(window.location.search).get("embedded") !== "1") {
-              window.location.replace("/admin/");
-            } else {
-              showStatus("Complete administrator authenticator verification in the main admin workspace.", true);
-            }
-            return;
-          }
-          loadDashboard();
-        } catch (error) {
-          showStatus(error instanceof Error ? error.message : "Administrator MFA could not be verified.", true);
-        }
+        loadDashboard();
       }
     }
 
