@@ -42,7 +42,7 @@ type SiteSettings = { announcement_text: string; announcement_color: string; ann
 type AdminResponse = { error?: string; settings?: SiteSettings };
 type Overview = {
   error?: string;
-  stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
+  stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; last_30_days_completions?: number; last_30_days_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
   pending_withdrawals?: Array<{ id: string; user_id: string; user_name: string; coins: number; method: string; fee_coins: number; net_coins: number; status: string; created_at: string }>;
   finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; available_funds_cents?: number; reserved_withdrawal_funds_cents?: number; user_payable_cents?: number; negative_user_balance_coins?: number; users_with_negative_balance?: number; business_revenue_cents?: number; funding_shortfall_cents?: number } | null;
 };
@@ -129,7 +129,9 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const stats = overview?.stats || {};
   const metrics = [
     { label: "Registered members", value: Number(stats.total_users || 0).toLocaleString(), Icon: Users, note: "Member accounts", tone: "green" },
-    { label: "Offer completions", value: Number(stats.total_completions || 0).toLocaleString(), Icon: Activity, note: "Verified activities", tone: "blue" },
+    { label: "Offer completions", value: Number(stats.total_completions || 0).toLocaleString(), Icon: Activity, note: "All recorded completions", tone: "blue" },
+    { label: "Last 30 days", value: Number(stats.last_30_days_completions || 0).toLocaleString(), Icon: Clock3, note: "Recent completions", tone: "amber" },
+    { label: "30-day coins", value: Number(stats.last_30_days_credited_coins || 0).toLocaleString(), Icon: CircleDollarSign, note: "Coins credited recently", tone: "violet" },
     { label: "Coins awarded", value: Number(stats.total_credited_coins || 0).toLocaleString(), Icon: CircleDollarSign, note: "Total credited", tone: "violet" },
     ...(canSeeFinance ? [
       { label: "Pending cashouts", value: Number(stats.pending_withdrawals || 0).toLocaleString(), Icon: Wallet, note: "Requests to review", tone: "amber" },
