@@ -116,6 +116,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
       const { data, error } = await invokeAdmin<AdminResponse>({ action: "update_site_settings", ...siteSettings });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
+      if (!data?.settings) throw new Error("The server returned no saved site settings.");
       setSiteSettings(data.settings);
       setSettingsMessage("Settings saved. The announcement and ticker update on the homepage within one minute.");
     } catch (error) { setSettingsMessage(error instanceof Error ? error.message : "Settings could not be saved."); }
