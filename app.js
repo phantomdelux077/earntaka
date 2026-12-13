@@ -961,17 +961,85 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         }).join('') : '<div class="empty-box">No withdrawal requests yet.</div>';
       }
     }
+
     function renderRewards() {
       const gate = $("rewardsAuthGate");
       const content = $("rewardsContent");
       if (gate) gate.classList.toggle("hidden", !!state.userId);
       if (content) content.classList.toggle("hidden", !state.userId);
+
       const campaignsBox = $("rewardCampaigns");
       if (campaignsBox) {
-        campaignsBox.innerHTML = state.rewardCampaigns.length ? state.rewardCampaigns.map((campaign) => {
-          const threshold = (num(campaign.min_offer_value_cents) / 100).toFixed(2);
-          const bonus = num(campaign.reward_coins);
-          return '<div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;"><strong>' + esc(campaign.name) + '</strong><strong style="color:#86efac;">+' + bonus + ' coins</strong></div><div class="list-meta">Complete an eligible offer worth 
+        campaignsBox.innerHTML = state.rewardCampaigns.length
+          ? state.rewardCampaigns.map((campaign) => {
+              const threshold = (num(campaign.min_offer_value_cents) / 100).toFixed(2);
+              const bonus = num(campaign.reward_coins);
+              return '<div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;"><strong>' +
+                esc(campaign.name) + '</strong><strong style="color:#86efac;">+' + bonus +
+                ' coins</strong></div><div class="list-meta">Complete an eligible offer worth $' +
+                threshold + ' or more. Bonus is separate from your normal offer earnings.</div></div>';
+            }).join("")
+          : '<div class="empty-box">No bonus campaigns are active yet. New rewards will appear here when EarnTaka partner campaigns are enabled.</div>';
+      }
+
+      const claimsBox = $("rewardClaimsList");
+      if (claimsBox) {
+        const activeCampaignIds = new Set(state.rewardCampaigns.map((campaign) => campaign.id));
+        claimsBox.innerHTML = state.rewardClaims.length
+          ? state.rewardClaims.map((claim) => {
+              const status = claim.status === "eligible" ? "Verified · check cleared funds"
+                : claim.status === "claimed" ? "Claimed"
+                : claim.status === "reversed" ? "Reversed"
+                : claim.status === "rejected" ? "Rejected" : claim.status;
+              const canClaim = claim.status === "eligible" && activeCampaignIds.has(claim.campaign_id);
+              const action = canClaim
+                ? '<button class="btn btn-green btn-sm" type="button" data-claim-reward="' + esc(claim.id) + '">Check &amp; claim +' + num(claim.reward_coins) + ' coins</button>'
+                : "";
+              const statusColor = claim.status === "claimed" ? "#86efac"
+                : claim.status === "eligible" ? "#fcd34d" : "#9aa8c2";
+              return '<div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><strong>' +
+                esc(claim.provider || "Offerwall") + ' · +' + num(claim.reward_coins) +
+                ' coins</strong><span style="color:' + statusColor + ';font-weight:700;">' + esc(status) +
+                '</span></div><div class="list-meta">$' + (num(claim.offer_value_cents) / 100).toFixed(2) +
+                ' offer · ' + fmtDate(claim.created_at) + '</div>' + action + '</div>';
+            }).join("")
+          : '<div class="empty-box">No bonus rewards yet. Complete eligible partner offers to unlock bonus claims.</div>';
+      }
+    }
+
+    async function claimReward(claimId, button) {
+      setBusy(button, true, "Checking funds…");
+      try {
+        const { data, error } = await supabase.rpc("claim_reward", { p_claim_id: claimId });
+        if (error) throw error;
+        if (!data?.success) {
+          const messages = {
+            insufficient_cleared_funds: "This bonus is waiting for sufficient provider payments to clear. Please check again later.",
+            reward_budget_exhausted: "The current reward budget has been used. More bonuses may become available next month.",
+            campaign_budget_exhausted: "This campaign has reached its reward limit.",
+            campaign_disabled: "This campaign is no longer active.",
+            offer_invalid_or_reversed: "This offer was reversed or could not be verified, so the bonus is unavailable.",
+            not_eligible: "This bonus is not eligible to claim.",
+          };
+          showToast(messages[data?.reason] || "This bonus cannot be claimed right now.", true);
+        } else {
+          showToast(data.already_claimed ? "This bonus was already claimed." : "Bonus claimed successfully: +" + num(data.coins_credited) + " coins!");
+          playCoinSound();
+        }
+        await Promise.all([loadBalance(), loadLedger(), loadRewardData()]);
+        renderAll();
+      } catch (error) {
+        console.error("Reward claim failed", error);
+        showToast("Could not claim this reward. Please try again.", true);
+      } finally {
+        setBusy(button, false);
+      }
+    }
+
+    function renderLedger() {
+      renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
+    }
+
     function renderWithdrawals() {
       renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
     }
@@ -1072,726 +1140,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       showToast("All notifications marked as read.");
     });
 
+
     $("rewardClaimsList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-claim-reward]");
       if (!button) return;
       claimReward(button.dataset.claimReward, button);
-    });
-
-    $("refreshLedgerBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Refreshing…");
-      await loadAll();
-      setBusy(e.currentTarget, false);
-    });
-
-    $("profileLogoutBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Logging out…");
-      await supabase.auth.signOut();
-      setBusy(e.currentTarget, false);
-      showToast("You are logged out.");
-      switchView("view-earn");
-    });
-
-    /* Cashout */
-    function updateFeePreview() {
-      const method = $("wMethod").value;
-      const coins = num($("wCoins").value);
-      const fee = state.fees.get(method) ?? 0;
-      const net = Math.max(0, coins - fee);
-      $("feePreview").textContent = `Fee: ${fee} coins • Net payout: ${net} coins ($${coinsToUsd(net)} USD)`;
-    }
-    $("wMethod").addEventListener("change", updateFeePreview);
-    $("wCoins").addEventListener("input", updateFeePreview);
-    // Changing the request invalidates its idempotency key, so a new request is never mistaken for a retry.
-    ["wMethod", "wCoins", "wDest"].forEach((id) => $(id).addEventListener("input", () => { state.withdrawKey = null; }));
-
-    $("cashoutForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("cashoutSubmitBtn");
-      const method = "LTC";
-      const coins = Number($("wCoins").value);
-      const dest = $("wDest").value.trim();
-
-      if (method !== "LTC" || !state.fees.has("LTC")) return showToast("LTC withdrawals are currently unavailable.", true);
-      if (!Number.isInteger(coins) || coins < CONFIG.MIN_WITHDRAW_COINS) return showToast(`The minimum withdrawal is ${CONFIG.MIN_WITHDRAW_COINS} coins.`, true);
-      if (coins > state.balance) return showToast(`You have ${state.balance} coins available.`, true);
-      if (dest.length < 4 || dest.length > 120) return showToast("Please enter a valid payout destination.", true);
-      const fee = state.fees.get(method) || 0;
-      if (coins - fee <= 0) return showToast("The amount must be higher than the fee.", true);
-
-      const ok = confirm(
-        `Request ${coins} coins to your Litecoin (LTC) wallet?\n` +
-        `Fee: ${fee} coins. Net payout: ${coins - fee} coins.\n` +
-        `Every withdrawal is reviewed manually.`
-      );
-      if (!ok) return;
-
-      state.withdrawKey = state.withdrawKey || crypto.randomUUID();
-      setBusy(btn, true, "Submitting…");
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error("Please sign in again.");
-        const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-create-withdrawal`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
-            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: JSON.stringify({ request_key: state.withdrawKey, coins, method, destination: dest }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || `Withdrawal failed (${res.status}).`);
-        state.withdrawKey = null;
-        $("wDest").value = "";
-        showToast("Withdrawal submitted for manual review.");
-        await loadAll();
-      } catch (err) {
-        // Keep the key on network failure so a retry of the same request cannot create a second withdrawal.
-        showToast(err.message || "Withdrawal failed. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Community chat */
-    $("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!state.userId) return showToast("Sign in to send a message.", true);
-      const message = $("chatInput").value.trim();
-      if (!message || message.length > 1000) return showToast("Messages must be between 1 and 1,000 characters.", true);
-      const btn = $("chatSendBtn");
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("chat_messages").insert({ user_id: state.userId, message });
-        if (error) throw error;
-        $("chatInput").value = "";
-        await loadChatMessages();
-        renderChatMessages(true);
-      } catch (error) {
-        showToast(error.message || "Message could not be sent. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Support */
-    $("ticketForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("ticketSubmitBtn");
-      const subject = $("tSubject").value.trim();
-      const message = $("tMessage").value.trim();
-      if (subject.length < 3 || message.length < 10) return showToast("Please add a subject (3+ characters) and a message (10+ characters).", true);
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("support_tickets").insert({ user_id: state.userId, subject, message });
-        if (error) throw error;
-        $("ticketForm").reset();
-        showToast("Support ticket submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit your ticket.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Profile avatar upload */
-    $('profileAvatarLg').addEventListener('click', () => $('profileAvatarInput').click());
-
-    async function resizeAvatarImage(file) {
-      if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        throw new Error('Choose a JPG, PNG, or WebP photo from your gallery.');
-      }
-      if (file.size > 15 * 1024 * 1024) throw new Error('Please choose a photo smaller than 15 MB.');
-      let bitmap;
-      if (typeof createImageBitmap === 'function') {
-        bitmap = await createImageBitmap(file);
-      } else {
-        bitmap = await new Promise((resolve, reject) => {
-          const objectUrl = URL.createObjectURL(file);
-          const image = new Image();
-          image.onload = () => { URL.revokeObjectURL(objectUrl); resolve(image); };
-          image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('This photo could not be opened.')); };
-          image.src = objectUrl;
-        });
-      }
-      const sourceWidth = bitmap.width || bitmap.naturalWidth;
-      const sourceHeight = bitmap.height || bitmap.naturalHeight;
-      const maxDimension = 512;
-      const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
-      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('This photo could not be prepared on this device.');
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      if (typeof bitmap.close === 'function') bitmap.close();
-      const toBlob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.86));
-      let blob = await toBlob('image/webp');
-      if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg');
-      if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('This photo is still too large. Please choose another image.');
-      return { blob, contentType: blob.type, extension: blob.type === 'image/webp' ? 'webp' : 'jpg' };
-    }
-
-    $('profileAvatarInput').addEventListener('change', async (event) => {
-      const file = event.target.files && event.target.files[0];
-      if (!file || !state.userId) return;
-      const button = $('profileAvatarLg');
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      let uploadedPath = null;
-      try {
-        const prepared = await resizeAvatarImage(file);
-        const oldPath = state.profile && state.profile.avatar_path ? state.profile.avatar_path : null;
-        uploadedPath = state.userId + '/' + crypto.randomUUID() + '.' + prepared.extension;
-        const { error: uploadError } = await supabase.storage.from('avatars').upload(uploadedPath, prepared.blob, {
-          contentType: prepared.contentType, cacheControl: '3600', upsert: false,
-        });
-        if (uploadError) throw uploadError;
-        const imageDataUrl = await loadAvatarDataUrl(uploadedPath, true);
-        const { error: profileError } = await supabase.from('profiles').update({ avatar_path: uploadedPath }).eq('id', state.userId);
-        if (profileError) throw profileError;
-        state.profile = { ...state.profile, avatar_path: uploadedPath };
-        state.avatarUrl = imageDataUrl;
-        state.avatarRetryPath = null;
-        try { localStorage.removeItem("earntaka_avatar_url_" + state.userId); } catch {}
-        if (oldPath && oldPath !== uploadedPath) {
-          const { error: removeError } = await supabase.storage.from('avatars').remove([oldPath]);
-          if (removeError) console.warn('Previous profile photo could not be cleaned up.');
-        }
-        renderProfile();
-        showToast('Profile photo updated.');
-        uploadedPath = null;
-      } catch (error) {
-        if (uploadedPath) await supabase.storage.from('avatars').remove([uploadedPath]).catch(() => {});
-        showToast(error.message || 'Could not update your profile photo.', true);
-      } finally {
-        button.disabled = false;
-        button.removeAttribute('aria-busy');
-        event.target.value = '';
-      }
-    });
-    /* Profile */
-    $("profileForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("profileSaveBtn");
-      const name = $("pName").value.trim();
-      if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
-      setBusy(btn, true, "Saving…");
-      try {
-        const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", state.userId);
-        if (error) throw error;
-        showToast("Display name saved.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not save your name.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Account deletion */
-    $("deletionForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (state.deletion && state.deletion.status !== "rejected") return;
-      const ok = confirm("Submit a permanent account deletion request? Once it is processed, your account cannot be recovered.");
-      if (!ok) return;
-      const btn = $("deletionSubmitBtn");
-      setBusy(btn, true, "Submitting…");
-      try {
-        const reason = $("dReason").value.trim().slice(0, 300);
-        const { error } = await supabase.from("account_deletion_requests").insert({ user_id: state.userId, reason });
-        if (error) throw error;
-        showToast("Account deletion request submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit the request.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-   + threshold + ' or more. Bonus is separate from your normal offer earnings.</div></div>';
-        }).join('') : '<div class="empty-box">No bonus campaigns are active yet. New rewards will appear here when EarnTaka partner campaigns are enabled.</div>';
-      }
-      const claimsBox = $("rewardClaimsList");
-      if (claimsBox) {
-        const activeCampaignIds = new Set(state.rewardCampaigns.map(c => c.id));
-        claimsBox.innerHTML = state.rewardClaims.length ? state.rewardClaims.map((claim) => {
-          const status = claim.status === "eligible" ? "Verified · check cleared funds" : claim.status === "claimed" ? "Claimed" : claim.status === "reversed" ? "Reversed" : claim.status === "rejected" ? "Rejected" : claim.status;
-          const canClaim = claim.status === "eligible" && activeCampaignIds.has(claim.campaign_id);
-          const action = canClaim ? '<button class="btn btn-green btn-sm" type="button" data-claim-reward="' + esc(claim.id) + '">Check &amp; claim +' + num(claim.reward_coins) + ' coins</button>' : '';
-          const statusColor = claim.status === "claimed" ? "#86efac" : claim.status === "eligible" ? "#fcd34d" : "#9aa8c2";
-          return '<div class="list-item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><strong>' + esc(claim.provider || "Offerwall") + ' · 
-    function renderWithdrawals() {
-      renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
-    }
-
-    function renderTickets() {
-      renderList($("ticketList"), state.tickets, "No support tickets yet.", (t) => item(
-        `<strong>${esc(t.subject)}</strong> <span class="meta-pill">${esc(t.status)}</span>` +
-        `<div class="list-meta">${esc(t.message)}</div>` +
-        `${t.admin_reply ? `<div class="list-meta" style="color:#6ee7b7;margin-top:6px;">Support reply: ${esc(t.admin_reply)}</div>` : ""}` +
-        `<div class="list-meta">${fmtDate(t.created_at)}</div>`
-      ));
-    }
-
-    function renderDeletion() {
-      const d = state.deletion;
-      $("deletionStatus").textContent = d ? `Latest request: ${String(d.status).toUpperCase()} (${fmtDate(d.created_at)})` : "";
-      const locked = !!d && d.status !== "rejected";
-      $("deletionSubmitBtn").disabled = locked;
-      $("dReason").disabled = locked;
-    }
-
-    async function loadNotifications() {
-      const { data, error } = await supabase.from("user_notifications")
-        .select("id, notification_type, title, body, metadata, read_at, created_at")
-        .order("created_at", { ascending: false }).limit(100);
-      if (error) throw error;
-      state.notifications = data || [];
-    }
-
-    function renderNotifications() {
-      const list = state.notifications;
-      renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
-        `<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><strong>${esc(n.title)}</strong><span class="meta-pill">${n.read_at ? "Read" : "Unread"}</span></div><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
-        `${n.read_at ? "" : `<button class="btn btn-dark btn-sm" type="button" data-notification-read="${esc(n.id)}" style="margin-top:8px;">Mark as read</button>`}`
-      ));
-      const unread = list.filter((n) => !n.read_at).length;
-      $("notifDot").classList.toggle("hidden", unread === 0);
-      const markAll = $("markAllNotificationsReadBtn");
-      if (markAll) {
-        markAll.disabled = unread === 0;
-        markAll.textContent = unread ? `Mark all as read (${unread})` : "All caught up";
-      }
-    }
-
-    function renderAll() {
-      renderOfferwalls();
-      renderSurveyProviders();
-      renderChatMessages(true);
-      renderBalance();
-      renderProfile();
-      renderLedger();
-      renderWithdrawals();
-      renderTickets();
-      renderDeletion();
-      renderNotifications();
-    }
-
-    /* ---------- Interactions ---------- */
-    $("notifBtn").addEventListener("click", () => {
-      renderNotifications();
-      switchView("view-notifications");
-    });
-
-    async function markNotificationRead(notificationId) {
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .eq("id", notificationId)
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark this notification as read.", true);
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-    }
-
-    $("notificationsList").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-notification-read]");
-      if (!button) return;
-      button.disabled = true;
-      await markNotificationRead(button.dataset.notificationRead);
-    });
-
-    $("markAllNotificationsReadBtn").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark notifications as read.", true);
-        button.disabled = false;
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-      showToast("All notifications marked as read.");
-    });
-
-    $("refreshLedgerBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Refreshing…");
-      await loadAll();
-      setBusy(e.currentTarget, false);
-    });
-
-    $("profileLogoutBtn").addEventListener("click", async (e) => {
-      setBusy(e.currentTarget, true, "Logging out…");
-      await supabase.auth.signOut();
-      setBusy(e.currentTarget, false);
-      showToast("You are logged out.");
-      switchView("view-earn");
-    });
-
-    /* Cashout */
-    function updateFeePreview() {
-      const method = $("wMethod").value;
-      const coins = num($("wCoins").value);
-      const fee = state.fees.get(method) ?? 0;
-      const net = Math.max(0, coins - fee);
-      $("feePreview").textContent = `Fee: ${fee} coins • Net payout: ${net} coins ($${coinsToUsd(net)} USD)`;
-    }
-    $("wMethod").addEventListener("change", updateFeePreview);
-    $("wCoins").addEventListener("input", updateFeePreview);
-    // Changing the request invalidates its idempotency key, so a new request is never mistaken for a retry.
-    ["wMethod", "wCoins", "wDest"].forEach((id) => $(id).addEventListener("input", () => { state.withdrawKey = null; }));
-
-    $("cashoutForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("cashoutSubmitBtn");
-      const method = "LTC";
-      const coins = Number($("wCoins").value);
-      const dest = $("wDest").value.trim();
-
-      if (method !== "LTC" || !state.fees.has("LTC")) return showToast("LTC withdrawals are currently unavailable.", true);
-      if (!Number.isInteger(coins) || coins < CONFIG.MIN_WITHDRAW_COINS) return showToast(`The minimum withdrawal is ${CONFIG.MIN_WITHDRAW_COINS} coins.`, true);
-      if (coins > state.balance) return showToast(`You have ${state.balance} coins available.`, true);
-      if (dest.length < 4 || dest.length > 120) return showToast("Please enter a valid payout destination.", true);
-      const fee = state.fees.get(method) || 0;
-      if (coins - fee <= 0) return showToast("The amount must be higher than the fee.", true);
-
-      const ok = confirm(
-        `Request ${coins} coins to your Litecoin (LTC) wallet?\n` +
-        `Fee: ${fee} coins. Net payout: ${coins - fee} coins.\n` +
-        `Every withdrawal is reviewed manually.`
-      );
-      if (!ok) return;
-
-      state.withdrawKey = state.withdrawKey || crypto.randomUUID();
-      setBusy(btn, true, "Submitting…");
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error("Please sign in again.");
-        const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-create-withdrawal`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
-            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: JSON.stringify({ request_key: state.withdrawKey, coins, method, destination: dest }),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json.error || `Withdrawal failed (${res.status}).`);
-        state.withdrawKey = null;
-        $("wDest").value = "";
-        showToast("Withdrawal submitted for manual review.");
-        await loadAll();
-      } catch (err) {
-        // Keep the key on network failure so a retry of the same request cannot create a second withdrawal.
-        showToast(err.message || "Withdrawal failed. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Community chat */
-    $("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!state.userId) return showToast("Sign in to send a message.", true);
-      const message = $("chatInput").value.trim();
-      if (!message || message.length > 1000) return showToast("Messages must be between 1 and 1,000 characters.", true);
-      const btn = $("chatSendBtn");
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("chat_messages").insert({ user_id: state.userId, message });
-        if (error) throw error;
-        $("chatInput").value = "";
-        await loadChatMessages();
-        renderChatMessages(true);
-      } catch (error) {
-        showToast(error.message || "Message could not be sent. Please try again.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Support */
-    $("ticketForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("ticketSubmitBtn");
-      const subject = $("tSubject").value.trim();
-      const message = $("tMessage").value.trim();
-      if (subject.length < 3 || message.length < 10) return showToast("Please add a subject (3+ characters) and a message (10+ characters).", true);
-      setBusy(btn, true, "Sending…");
-      try {
-        const { error } = await supabase.from("support_tickets").insert({ user_id: state.userId, subject, message });
-        if (error) throw error;
-        $("ticketForm").reset();
-        showToast("Support ticket submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit your ticket.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Profile avatar upload */
-    $('profileAvatarLg').addEventListener('click', () => $('profileAvatarInput').click());
-
-    async function resizeAvatarImage(file) {
-      if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        throw new Error('Choose a JPG, PNG, or WebP photo from your gallery.');
-      }
-      if (file.size > 15 * 1024 * 1024) throw new Error('Please choose a photo smaller than 15 MB.');
-      let bitmap;
-      if (typeof createImageBitmap === 'function') {
-        bitmap = await createImageBitmap(file);
-      } else {
-        bitmap = await new Promise((resolve, reject) => {
-          const objectUrl = URL.createObjectURL(file);
-          const image = new Image();
-          image.onload = () => { URL.revokeObjectURL(objectUrl); resolve(image); };
-          image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('This photo could not be opened.')); };
-          image.src = objectUrl;
-        });
-      }
-      const sourceWidth = bitmap.width || bitmap.naturalWidth;
-      const sourceHeight = bitmap.height || bitmap.naturalHeight;
-      const maxDimension = 512;
-      const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
-      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('This photo could not be prepared on this device.');
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      if (typeof bitmap.close === 'function') bitmap.close();
-      const toBlob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.86));
-      let blob = await toBlob('image/webp');
-      if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg');
-      if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('This photo is still too large. Please choose another image.');
-      return { blob, contentType: blob.type, extension: blob.type === 'image/webp' ? 'webp' : 'jpg' };
-    }
-
-    $('profileAvatarInput').addEventListener('change', async (event) => {
-      const file = event.target.files && event.target.files[0];
-      if (!file || !state.userId) return;
-      const button = $('profileAvatarLg');
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      let uploadedPath = null;
-      try {
-        const prepared = await resizeAvatarImage(file);
-        const oldPath = state.profile && state.profile.avatar_path ? state.profile.avatar_path : null;
-        uploadedPath = state.userId + '/' + crypto.randomUUID() + '.' + prepared.extension;
-        const { error: uploadError } = await supabase.storage.from('avatars').upload(uploadedPath, prepared.blob, {
-          contentType: prepared.contentType, cacheControl: '3600', upsert: false,
-        });
-        if (uploadError) throw uploadError;
-        const imageDataUrl = await loadAvatarDataUrl(uploadedPath, true);
-        const { error: profileError } = await supabase.from('profiles').update({ avatar_path: uploadedPath }).eq('id', state.userId);
-        if (profileError) throw profileError;
-        state.profile = { ...state.profile, avatar_path: uploadedPath };
-        state.avatarUrl = imageDataUrl;
-        state.avatarRetryPath = null;
-        try { localStorage.removeItem("earntaka_avatar_url_" + state.userId); } catch {}
-        if (oldPath && oldPath !== uploadedPath) {
-          const { error: removeError } = await supabase.storage.from('avatars').remove([oldPath]);
-          if (removeError) console.warn('Previous profile photo could not be cleaned up.');
-        }
-        renderProfile();
-        showToast('Profile photo updated.');
-        uploadedPath = null;
-      } catch (error) {
-        if (uploadedPath) await supabase.storage.from('avatars').remove([uploadedPath]).catch(() => {});
-        showToast(error.message || 'Could not update your profile photo.', true);
-      } finally {
-        button.disabled = false;
-        button.removeAttribute('aria-busy');
-        event.target.value = '';
-      }
-    });
-    /* Profile */
-    $("profileForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = $("profileSaveBtn");
-      const name = $("pName").value.trim();
-      if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
-      setBusy(btn, true, "Saving…");
-      try {
-        const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", state.userId);
-        if (error) throw error;
-        showToast("Display name saved.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not save your name.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-    /* Account deletion */
-    $("deletionForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (state.deletion && state.deletion.status !== "rejected") return;
-      const ok = confirm("Submit a permanent account deletion request? Once it is processed, your account cannot be recovered.");
-      if (!ok) return;
-      const btn = $("deletionSubmitBtn");
-      setBusy(btn, true, "Submitting…");
-      try {
-        const reason = $("dReason").value.trim().slice(0, 300);
-        const { error } = await supabase.from("account_deletion_requests").insert({ user_id: state.userId, reason });
-        if (error) throw error;
-        showToast("Account deletion request submitted.");
-        await loadAll();
-      } catch (err) {
-        showToast(err.message || "Could not submit the request.", true);
-      } finally {
-        setBusy(btn, false);
-      }
-    });
-
-   + (num(claim.offer_value_cents) / 100).toFixed(2) + ' offer</strong><span style="color:' + statusColor + ';font-weight:700;">' + esc(status) + '</span></div><div class="list-meta">Bonus: ' + num(claim.reward_coins) + ' coins · ' + esc(fmtDate(claim.created_at)) + '</div>' + action + '</div>';
-        }).join('') : '<div class="empty-box">No bonus rewards yet. Complete eligible partner offers to unlock bonus claims.</div>';
-      }
-    }
-
-    async function claimReward(claimId, button) {
-      setBusy(button, true, "Checking funds…");
-      try {
-        const { data, error } = await supabase.rpc("claim_reward", { p_claim_id: claimId });
-        if (error) throw error;
-        if (!data?.success) {
-          const messages = {
-            insufficient_cleared_funds: "This bonus is waiting for sufficient provider payments to clear. Please check again later.",
-            reward_budget_exhausted: "The current reward budget has been used. More bonuses may become available next month.",
-            campaign_budget_exhausted: "This campaign has reached its reward limit.",
-            campaign_disabled: "This campaign is no longer active.",
-            offer_invalid_or_reversed: "This offer was reversed or could not be verified, so the bonus is unavailable.",
-            not_eligible: "This bonus is not eligible to claim.",
-          };
-          showToast(messages[data?.reason] || "This bonus cannot be claimed right now.", true);
-        } else {
-          showToast(data.already_claimed ? "This bonus was already claimed." : "Bonus claimed successfully: +" + num(data.coins_credited) + " coins!");
-          playCoinSound();
-        }
-        await Promise.all([loadBalance(), loadLedger(), loadRewardData()]);
-        renderAll();
-      } catch (error) {
-        console.error("Reward claim failed", error);
-        showToast("Could not claim this reward. Please try again.", true);
-      } finally {
-        setBusy(button, false);
-      }
-    }
-
-    function renderLedger() {
-      renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
-    }
-
-    function renderWithdrawals() {
-      renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
-    }
-
-    function renderTickets() {
-      renderList($("ticketList"), state.tickets, "No support tickets yet.", (t) => item(
-        `<strong>${esc(t.subject)}</strong> <span class="meta-pill">${esc(t.status)}</span>` +
-        `<div class="list-meta">${esc(t.message)}</div>` +
-        `${t.admin_reply ? `<div class="list-meta" style="color:#6ee7b7;margin-top:6px;">Support reply: ${esc(t.admin_reply)}</div>` : ""}` +
-        `<div class="list-meta">${fmtDate(t.created_at)}</div>`
-      ));
-    }
-
-    function renderDeletion() {
-      const d = state.deletion;
-      $("deletionStatus").textContent = d ? `Latest request: ${String(d.status).toUpperCase()} (${fmtDate(d.created_at)})` : "";
-      const locked = !!d && d.status !== "rejected";
-      $("deletionSubmitBtn").disabled = locked;
-      $("dReason").disabled = locked;
-    }
-
-    async function loadNotifications() {
-      const { data, error } = await supabase.from("user_notifications")
-        .select("id, notification_type, title, body, metadata, read_at, created_at")
-        .order("created_at", { ascending: false }).limit(100);
-      if (error) throw error;
-      state.notifications = data || [];
-    }
-
-    function renderNotifications() {
-      const list = state.notifications;
-      renderList($("notificationsList"), list, "No notifications yet.", (n) => item(
-        `<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><strong>${esc(n.title)}</strong><span class="meta-pill">${n.read_at ? "Read" : "Unread"}</span></div><div class="list-meta">${esc(n.body)} • ${fmtDate(n.created_at)}</div>` +
-        `${n.read_at ? "" : `<button class="btn btn-dark btn-sm" type="button" data-notification-read="${esc(n.id)}" style="margin-top:8px;">Mark as read</button>`}`
-      ));
-      const unread = list.filter((n) => !n.read_at).length;
-      $("notifDot").classList.toggle("hidden", unread === 0);
-      const markAll = $("markAllNotificationsReadBtn");
-      if (markAll) {
-        markAll.disabled = unread === 0;
-        markAll.textContent = unread ? `Mark all as read (${unread})` : "All caught up";
-      }
-    }
-
-    function renderAll() {
-      renderOfferwalls();
-      renderSurveyProviders();
-      renderChatMessages(true);
-      renderBalance();
-      renderProfile();
-      renderLedger();
-      renderWithdrawals();
-      renderTickets();
-      renderDeletion();
-      renderNotifications();
-    }
-
-    /* ---------- Interactions ---------- */
-    $("notifBtn").addEventListener("click", () => {
-      renderNotifications();
-      switchView("view-notifications");
-    });
-
-    async function markNotificationRead(notificationId) {
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .eq("id", notificationId)
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark this notification as read.", true);
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-    }
-
-    $("notificationsList").addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-notification-read]");
-      if (!button) return;
-      button.disabled = true;
-      await markNotificationRead(button.dataset.notificationRead);
-    });
-
-    $("markAllNotificationsReadBtn").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      const { error } = await supabase.from("user_notifications")
-        .update({ read_at: new Date().toISOString() })
-        .is("read_at", null);
-      if (error) {
-        showToast("Could not mark notifications as read.", true);
-        button.disabled = false;
-        return;
-      }
-      await loadNotifications();
-      renderNotifications();
-      showToast("All notifications marked as read.");
     });
 
     $("refreshLedgerBtn").addEventListener("click", async (e) => {
