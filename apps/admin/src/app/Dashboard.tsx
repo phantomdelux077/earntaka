@@ -263,7 +263,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
                   ["Reserved for withdrawals", formatUsd(overview?.finance?.reserved_withdrawal_funds_cents), "Already committed", "violet"],
                   ["User payable", formatUsd(overview?.finance?.user_payable_cents), "Member liability", "amber"],
                   ["Funding shortfall", formatUsd(overview?.finance?.funding_shortfall_cents), "Unfunded payable amount", "rose"],
-                  ["Gross margin after rewards", formatUsd(overview?.finance?.gross_margin_cents), `${overview?.finance?.gross_margin_percent == null ? "Margin not available" : `${Number(overview.finance.gross_margin_percent).toFixed(2)}% of accrued revenue`}`, "green"],
+                  ["Gross margin after rewards", formatUsd(overview?.finance?.gross_margin_cents), overview?.finance?.gross_margin_percent == null ? "Margin not available" : Number(overview?.finance?.gross_margin_percent).toFixed(2) + "% of accrued revenue", "green"],
                   ["Rewards issued", formatUsd(overview?.finance?.reward_issued_cents), "Provider and bonus rewards · USD equivalent", "violet"],
                   ["LTC payouts recorded", formatUsd(overview?.finance?.total_user_payouts_cents), "Confirmed user payouts", "blue"],
                   ["Surplus before operating costs", formatUsd(overview?.finance?.business_revenue_cents), "Cleared funds less user liabilities", "green"],
