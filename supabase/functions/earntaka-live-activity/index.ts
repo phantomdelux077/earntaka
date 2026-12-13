@@ -24,13 +24,16 @@ Deno.serve(async (req) => {
   if (!url || !service) return json({ error: "Service unavailable" }, 503);
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const activitySince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const [settings, events, payouts, signups, emailRewards] = await Promise.all([
+  const [settings, events, pendingPayouts, payouts, signups, emailRewards] = await Promise.all([
     db.from("site_presentation_settings").select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled").eq("id", 1).maybeSingle(),
     db.from("provider_events").select("provider, user_id, coins, created_at")
       .eq("status", "credited").gt("coins", 0).not("user_id", "is", null)
       .gte("created_at", activitySince).order("created_at", { ascending: false }).limit(10),
+    db.from("withdrawals").select("user_id, method, net_coins, created_at")
+      .eq("status", "pending").eq("method", "LTC").gt("net_coins", 0).not("user_id", "is", null)
+      .gte("created_at", activitySince).order("created_at", { ascending: false }).limit(6),
     db.from("withdrawals").select("user_id, method, net_coins, paid_at")
-      .eq("status", "paid").not("paid_at", "is", null).gt("net_coins", 0).not("user_id", "is", null)
+      .eq("status", "paid").eq("method", "LTC").not("paid_at", "is", null).gt("net_coins", 0).not("user_id", "is", null)
       .gte("paid_at", activitySince).order("paid_at", { ascending: false }).limit(6),
     db.from("profiles").select("id, display_name, country_code, created_at")
       .gte("created_at", activitySince).order("created_at", { ascending: false }).limit(8),
@@ -39,13 +42,14 @@ Deno.serve(async (req) => {
       .or("entry_type.ilike.%email%,description.ilike.%email%")
       .order("created_at", { ascending: false }).limit(8),
   ]);
-  if (settings.error || events.error || payouts.error || signups.error || emailRewards.error) {
+  if (settings.error || events.error || pendingPayouts.error || payouts.error || signups.error || emailRewards.error) {
     console.error("Live activity query failed");
     return json({ error: "Activity temporarily unavailable" }, 503);
   }
 
   const userIds = [...new Set([
     ...(events.data || []).map((event) => event.user_id).filter(Boolean),
+    ...(pendingPayouts.data || []).map((payout) => payout.user_id).filter(Boolean),
     ...(payouts.data || []).map((payout) => payout.user_id).filter(Boolean),
     ...(emailRewards.data || []).map((reward) => reward.user_id).filter(Boolean),
     ...(signups.data || []).map((profile) => profile.id).filter(Boolean),
@@ -115,13 +119,23 @@ Deno.serve(async (req) => {
       created_at: reward.created_at,
     });
   }
+  for (const payout of pendingPayouts.data || []) {
+    items.push({
+      type: "withdrawal_pending",
+      name: names.get(payout.user_id) || "EarnTaka member",
+      country_code: countries.get(payout.user_id) || null,
+      label: "Cashout Requested · LTC",
+      amount: (Number(payout.net_coins) / 100).toFixed(2),
+      created_at: payout.created_at,
+    });
+  }
   for (const payout of payouts.data || []) {
     const name = payout.user_id ? names.get(payout.user_id) || "EarnTaka member" : "EarnTaka member";
     items.push({
       type: "withdrawal",
       name,
       country_code: payout.user_id ? countries.get(payout.user_id) || null : null,
-      label: "Cashout · LTC",
+      label: "Cashout Paid · LTC",
       amount: (Number(payout.net_coins) / 100).toFixed(2),
       created_at: payout.paid_at,
     });
