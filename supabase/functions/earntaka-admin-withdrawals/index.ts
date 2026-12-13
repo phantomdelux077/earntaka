@@ -304,7 +304,7 @@ Deno.serve(async (req) => {
 
   if (action === "get_site_settings") {
     const { data, error } = await adminClient.from("site_presentation_settings")
-      .select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled, updated_at")
+      .select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled, announcement_background_color, announcement_text_color, announcement_font_size_px, announcement_font_weight, announcement_font_family, announcement_height_px, announcement_speed_ms, announcement_border_color, announcement_border_radius_px, updated_at")
       .eq("id", 1).maybeSingle();
     if (error || !data) return respond({ error: "Site presentation settings could not be loaded." }, 503);
     return respond({ settings: data });
@@ -312,24 +312,42 @@ Deno.serve(async (req) => {
 
   if (action === "update_site_settings") {
     const announcementText = typeof body.announcement_text === "string" ? body.announcement_text.trim() : "";
-    const announcementColor = typeof body.announcement_color === "string" ? body.announcement_color : "";
+    const announcementColor = typeof body.announcement_color === "string" ? body.announcement_color : "#16a34a";
     const announcementActive = body.announcement_active;
     const tickerSpeed = body.ticker_speed_ms;
     const liveActivityEnabled = body.live_activity_enabled;
+    const backgroundColor = body.announcement_background_color;
+    const textColor = body.announcement_text_color;
+    const fontSize = body.announcement_font_size_px;
+    const fontWeight = body.announcement_font_weight;
+    const fontFamily = body.announcement_font_family;
+    const height = body.announcement_height_px;
+    const speed = body.announcement_speed_ms;
+    const borderColor = body.announcement_border_color;
+    const radius = body.announcement_border_radius_px;
+    const validColor = (value: unknown) => value === "transparent" || (typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value));
+    const validInt = (value: unknown, min: number, max: number) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
     if (announcementText.length > 240 || !/^#[0-9A-Fa-f]{6}$/.test(announcementColor) ||
-        typeof announcementActive !== "boolean" || typeof tickerSpeed !== "number" ||
-        !Number.isInteger(tickerSpeed) || tickerSpeed < 12000 || tickerSpeed > 90000 ||
-        typeof liveActivityEnabled !== "boolean") {
-      return respond({ error: "Check announcement text (max 240 characters), colour, ticker speed and activity setting." }, 400);
+        typeof announcementActive !== "boolean" || !validInt(tickerSpeed, 12000, 90000) ||
+        typeof liveActivityEnabled !== "boolean" || !validColor(backgroundColor) || !validColor(textColor) ||
+        !validInt(fontSize, 10, 32) || !validInt(fontWeight, 400, 900) ||
+        !["inherit","Arial","Georgia","Inter","Outfit","system-ui"].includes(String(fontFamily)) ||
+        !validInt(height, 24, 100) || !validInt(speed, 8000, 90000) ||
+        !validColor(borderColor) || !validInt(radius, 0, 40)) {
+      return respond({ error: "Check the announcement text and styling values. Font size must be 10–32px, height 24–100px, and scroll speed 8–90 seconds." }, 400);
     }
     const values = { id: 1, announcement_text: announcementText, announcement_color: announcementColor,
-      announcement_active: announcementActive, ticker_speed_ms: tickerSpeed,
-      live_activity_enabled: liveActivityEnabled, updated_at: new Date().toISOString() };
+      announcement_active: announcementActive, ticker_speed_ms: tickerSpeed, live_activity_enabled: liveActivityEnabled,
+      announcement_background_color: backgroundColor, announcement_text_color: textColor,
+      announcement_font_size_px: fontSize, announcement_font_weight: fontWeight,
+      announcement_font_family: fontFamily, announcement_height_px: height,
+      announcement_speed_ms: speed, announcement_border_color: borderColor,
+      announcement_border_radius_px: radius, updated_at: new Date().toISOString() };
     const { data, error } = await adminClient.from("site_presentation_settings").upsert(values, { onConflict: "id" })
-      .select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled, updated_at").single();
+      .select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled, announcement_background_color, announcement_text_color, announcement_font_size_px, announcement_font_weight, announcement_font_family, announcement_height_px, announcement_speed_ms, announcement_border_color, announcement_border_radius_px, updated_at").single();
     if (error || !data) return respond({ error: "Site presentation settings could not be saved." }, 500);
     await adminClient.from("audit_logs").insert({ admin_user_id: user.id, action: "site_presentation_settings_updated",
-      details: { announcement_active: announcementActive, ticker_speed_ms: tickerSpeed, live_activity_enabled: liveActivityEnabled } });
+      details: { announcement_active: announcementActive, announcement_speed_ms: speed, announcement_font_size_px: fontSize, live_activity_enabled: liveActivityEnabled } });
     return respond({ success: true, settings: data });
   }
 

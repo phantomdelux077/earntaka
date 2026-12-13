@@ -538,10 +538,23 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         state.presentationSettings = settings;
         if (!tickerRefreshInterval) tickerRefreshInterval = setInterval(loadLiveActivity, 60_000);
         if (settings.announcement_active && String(settings.announcement_text || '').trim()) {
-          banner.textContent = settings.announcement_text;
-          banner.style.backgroundColor = settings.announcement_color || '#16a34a';
+          const announcementText = esc(settings.announcement_text);
+          banner.innerHTML = `<div class="announcement-viewport"><div class="announcement-track"><span>${announcementText}</span><span aria-hidden="true">${announcementText}</span></div></div>`;
+          banner.style.backgroundColor = settings.announcement_background_color || 'transparent';
+          banner.style.color = settings.announcement_text_color || '#f0fdf4';
+          banner.style.fontSize = `${Number(settings.announcement_font_size_px) || 14}px`;
+          banner.style.fontWeight = String(Number(settings.announcement_font_weight) || 700);
+          banner.style.fontFamily = settings.announcement_font_family || 'inherit';
+          banner.style.height = `${Number(settings.announcement_height_px) || 42}px`;
+          banner.style.borderColor = settings.announcement_border_color || 'transparent';
+          banner.style.borderRadius = `${Number(settings.announcement_border_radius_px) || 0}px`;
+          const announcementTrack = banner.querySelector('.announcement-track');
+          announcementTrack.style.animationDuration = `${Math.min(90000, Math.max(8000, Number(settings.announcement_speed_ms) || 28000))}ms`;
           banner.classList.add('active');
-        } else banner.classList.remove('active');
+        } else {
+          banner.classList.remove('active');
+          banner.replaceChildren();
+        }
         const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) { track.replaceChildren(); return; }

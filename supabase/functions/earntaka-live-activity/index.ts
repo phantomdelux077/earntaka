@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const activitySince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const [settings, events, pendingPayouts, payouts, signups, emailRewards] = await Promise.all([
-    db.from("site_presentation_settings").select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled").eq("id", 1).maybeSingle(),
+    db.from("site_presentation_settings").select("announcement_text, announcement_color, announcement_active, ticker_speed_ms, live_activity_enabled, announcement_background_color, announcement_text_color, announcement_font_size_px, announcement_font_weight, announcement_font_family, announcement_height_px, announcement_speed_ms, announcement_border_color, announcement_border_radius_px").eq("id", 1).maybeSingle(),
     db.from("provider_events").select("provider, user_id, coins, created_at")
       .eq("status", "credited").gt("coins", 0).not("user_id", "is", null)
       .gte("created_at", activitySince).order("created_at", { ascending: false }).limit(10),
@@ -145,7 +145,10 @@ Deno.serve(async (req) => {
     items: items.slice(0, 16),
     settings: settings.data || {
       announcement_text: "", announcement_color: "#16a34a", announcement_active: false,
-      ticker_speed_ms: 28000, live_activity_enabled: true,
+      ticker_speed_ms: 28000, live_activity_enabled: true, announcement_background_color: "transparent",
+      announcement_text_color: "#f0fdf4", announcement_font_size_px: 14, announcement_font_weight: 700,
+      announcement_font_family: "inherit", announcement_height_px: 42, announcement_speed_ms: 28000,
+      announcement_border_color: "transparent", announcement_border_radius_px: 0,
     },
   });
 });
