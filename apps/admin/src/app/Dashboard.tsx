@@ -38,6 +38,8 @@ const groups: { title: string; items: NavItem[] }[] = [
   { title: "PROTECTION", items: [{ label: "Security & audit", icon: ShieldAlert, tab: "t-security", allowed: moderationRoles }] },
   { title: "ADMINISTRATION", items: [{ label: "Coin adjustments", icon: CircleDollarSign, allowed: ["owner"] }, { label: "Team & access", icon: Users, tab: "t-team", allowed: ["owner"] }, { label: "Site presentation", icon: Megaphone, allowed: ["owner"] }] },
 ];
+type SiteSettings = { announcement_text: string; announcement_color: string; announcement_active: boolean; ticker_speed_ms: number; live_activity_enabled: boolean; announcement_background_color: string; announcement_text_color: string; announcement_font_size_px: number; announcement_font_weight: number; announcement_font_family: string; announcement_height_px: number; announcement_speed_ms: number; announcement_border_color: string; announcement_border_radius_px: number };
+type AdminResponse = { error?: string; settings?: SiteSettings };
 type Overview = {
   error?: string;
   stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
@@ -48,8 +50,9 @@ const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed
 
 async function invokeAdmin<T = unknown>(body: Record<string, unknown>) {
   if (!supabase) throw new Error("Supabase configuration is missing.");
+  const client = supabase;
   const invokeWithToken = (accessToken: string) =>
-    supabase.functions.invoke<T>("earntaka-admin-withdrawals", {
+    client.functions.invoke<T>("earntaka-admin-withdrawals", {
       body,
       headers: { Authorization: `Bearer ${accessToken}` },
     });
@@ -81,7 +84,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const [overview, setOverview] = useState<Overview | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState("");
-  const [siteSettings, setSiteSettings] = useState({ announcement_text: "", announcement_color: "#16a34a", announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true, announcement_background_color: "transparent", announcement_text_color: "#f0fdf4", announcement_font_size_px: 14, announcement_font_weight: 700, announcement_font_family: "inherit", announcement_height_px: 42, announcement_speed_ms: 28000, announcement_border_color: "transparent", announcement_border_radius_px: 0 });
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>({ announcement_text: "", announcement_color: "#16a34a", announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true, announcement_background_color: "transparent", announcement_text_color: "#f0fdf4", announcement_font_size_px: 14, announcement_font_weight: 700, announcement_font_family: "inherit", announcement_height_px: 42, announcement_speed_ms: 28000, announcement_border_color: "transparent", announcement_border_radius_px: 0 });
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState("");
   const canSeeFinance = role === "owner" || role === "finance_manager";
@@ -100,7 +103,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   useEffect(() => { void loadOverview(); }, [loadOverview]);
   useEffect(() => {
     if (role !== "owner" || active !== "Site presentation" || !supabase) return;
-    void invokeAdmin({ action: "get_site_settings" }).then(({ data, error }) => {
+    void invokeAdmin<AdminResponse>({ action: "get_site_settings" }).then(({ data, error }) => {
       if (error || !data?.settings) { setSettingsMessage("Could not load site presentation settings."); return; }
       setSiteSettings(data.settings);
     }).catch((error) => setSettingsMessage(error instanceof Error ? error.message : "Could not load site presentation settings."));
@@ -110,7 +113,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
     if (!supabase || role !== "owner") return;
     setSettingsBusy(true); setSettingsMessage("");
     try {
-      const { data, error } = await invokeAdmin({ action: "update_site_settings", ...siteSettings });
+      const { data, error } = await invokeAdmin<AdminResponse>({ action: "update_site_settings", ...siteSettings });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setSiteSettings(data.settings);
