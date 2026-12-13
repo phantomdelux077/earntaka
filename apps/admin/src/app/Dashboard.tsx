@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import CommunityChat from "./CommunityChat";
+import CoinAdjustments from "./CoinAdjustments";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
 type NavItem = { label: string; icon: typeof LayoutDashboard; tab?: string; badge?: string; allowed: Role[] };
@@ -35,7 +36,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     { label: "Offers & conversions", icon: Gauge, tab: "t-offers", allowed: [...financeRoles, ...moderationRoles] },
   ]},
   { title: "SECURITY", items: [{ label: "Security & audit", icon: ShieldAlert, tab: "t-security", allowed: moderationRoles }] },
-  { title: "ADMINISTRATION", items: [{ label: "Team & access", icon: Users, tab: "t-team", allowed: ["owner"] }, { label: "Site presentation", icon: Megaphone, allowed: ["owner"] }] },
+  { title: "ADMINISTRATION", items: [{ label: "Coin adjustments", icon: CircleDollarSign, allowed: ["owner"] }, { label: "Team & access", icon: Users, tab: "t-team", allowed: ["owner"] }, { label: "Site presentation", icon: Megaphone, allowed: ["owner"] }] },
 ];
 type Overview = {
   error?: string;
@@ -161,7 +162,9 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
         </div>
       </header>
 
-      {active === "Site presentation" && role === "owner" ? (
+      {active === "Coin adjustments" && role === "owner" ? (
+        <CoinAdjustments/>
+      ) : active === "Site presentation" && role === "owner" ? (
         <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-7 sm:py-8">
           <section className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-5 sm:p-6">
             <h2 className="text-base font-semibold">Public announcement & activity ticker</h2>
