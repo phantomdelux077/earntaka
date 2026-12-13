@@ -81,7 +81,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     /* ---------- Navigation ---------- */
     const VIEW_ROUTES = Object.freeze({
-      "view-earn": "/earn",
+      "view-earn": "/",
       "view-cashout": "/cashout",
       "view-chat": "/chat",
       "view-profile": "/profile",
@@ -93,6 +93,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     function viewFromLocation() {
       const path = window.location.pathname.replace(/\/+$/, "") || "/";
+      // Keep old /earn bookmarks working, but always use the homepage URL.
+      if (path === "/earn") {
+        window.history.replaceState(window.history.state, "", "/");
+        return "view-earn";
+      }
       return ROUTE_VIEWS[path] || "view-earn";
     }
 
