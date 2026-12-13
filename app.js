@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       SUPABASE_PUBLISHABLE_KEY: "sb_publishable_D7GQEVwNmheMQKLXeuMYVA_W7UniOta",
       SUPPORT_EMAIL: "support.earntaka@gmail.com",
       MIN_WITHDRAW_COINS: 50,
-      COINS_PER_USD: 100,
+      COINS_PER_USD: 80,
       LEDGER_LIMIT: 1000,
     };
 
@@ -24,6 +24,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     const state = {
       balance: 0,
+      earningsSummary: null,
       fees: new Map(),
       ledger: [],
       rewardCampaigns: [],
@@ -372,6 +373,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       state.balance = num(data);
     }
 
+    async function loadEarningsSummary() {
+      try {
+        const { data, error } = await supabase.rpc("get_my_earnings_summary");
+        if (error) throw error;
+        state.earningsSummary = data || null;
+      } catch (error) {
+        state.earningsSummary = null;
+        console.warn("Earnings summary is temporarily unavailable.", error);
+      }
+    }
+
     async function loadProfile() {
       const { data, error } = await supabase
         .from("profiles")
@@ -405,7 +417,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadLedger() {
       const { data, error } = await supabase
         .from("ledger")
-        .select("*")
+        .select("id, coins, entry_type, reference_id, description, created_at")
         .order("created_at", { ascending: false })
         .limit(CONFIG.LEDGER_LIMIT);
       if (error) throw error;
@@ -430,7 +442,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadWithdrawals() {
       const { data, error } = await supabase
         .from("withdrawals")
-        .select("*")
+        .select("id, coins, method, fee_coins, net_coins, status, admin_reference, rejection_reason, created_at, updated_at, paid_at")
         .order("created_at", { ascending: false })
         .limit(30);
       if (error) throw error;
@@ -476,7 +488,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         state.withdrawalsChannel = null;
       }
       Object.assign(state, {
-        balance: 0, ledger: [], rewardCampaigns: [], rewardClaims: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
+        balance: 0, earningsSummary: null, ledger: [], rewardCampaigns: [], rewardClaims: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
         profile: null, avatarUrl: null, avatarRetryPath: null, recentOffers: [], email: "", userId: null, lastLedgerKey: null, withdrawKey: null, securityEventRecorded: false,
         offerwalls: [], surveyProviders: [], offerwallError: null, chatMessages: [],
       });
@@ -701,7 +713,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         subscribeToWithdrawals();
         subscribeToCommunityChat();
         recordSecurityEvent(session);
-        await Promise.all([loadOfferwalls(session), loadBalance(), loadProfile(), loadLedger(), loadRewardData(), loadWithdrawals(), loadRecentOffers(), loadTickets(), loadDeletion(), loadNotifications(), loadChatMessages()]);
+        await Promise.all([loadOfferwalls(session), loadBalance(), loadEarningsSummary(), loadProfile(), loadLedger(), loadRewardData(), loadWithdrawals(), loadRecentOffers(), loadTickets(), loadDeletion(), loadNotifications(), loadChatMessages()]);
         renderAll();
       } catch (err) {
         console.error(err);
@@ -773,18 +785,49 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       rows.forEach((r) => el.appendChild(toItem(r)));
     }
 
-    const ledgerItem = (l) => item(
-      `<strong>${l.coins > 0 ? "+" : ""}${num(l.coins)} Coins</strong> (${esc(l.entry_type)})` +
-      `<div class="list-meta">${esc(l.description || "")} • ${fmtDate(l.created_at)}</div>`
-    );
+    function renderEarningsSummary() {
+      const box = $("earningsSummary");
+      if (!box) return;
+      const summary = state.earningsSummary;
+      if (!state.userId) { box.textContent = "Sign in to view your earnings summary."; return; }
+      if (!summary) { box.textContent = "Your earnings summary is temporarily unavailable. Refresh to try again."; return; }
+      const rows = [
+        ["Offer rewards (net)", summary.provider_rewards_coins],
+        ["Bonus rewards (net)", summary.bonus_rewards_coins],
+        ["All rewards (net)", summary.total_rewards_coins],
+        ["Last 30 days", summary.last_30_days_rewards_coins],
+        ["Paid in Litecoin", summary.paid_ltc_net_coins],
+        ["Pending / approved", summary.pending_withdrawal_coins],
+      ];
+      box.innerHTML = rows.map(([label, value]) => {
+        const coins = num(value);
+        return `<div class="earnings-summary-tile"><span>${esc(label)}</span><strong>${coins.toLocaleString()} coins</strong><small>≈ ${coinsToUsd(coins)} USD</small></div>`;
+      }).join("");
+    }
 
-    const withdrawalItem = (w) => item(
-      `<strong>${esc(w.method)} — ${num(w.coins)} Coins (${esc(String(w.status).toUpperCase())})</strong>` +
-      `<div class="list-meta">${w.status === "approved" ? "Cleared funds reserved. LTC payment is being processed manually." : w.status === "pending" ? "Awaiting review and sufficient cleared funds." : ""}</div>` +
-      `<div class="list-meta">Fee: ${num(w.fee_coins)} | Net: ${num(w.net_coins)} coins` +
-      `${w.admin_reference ? " | Ref: " + esc(w.admin_reference) : ""}` +
-      `${w.rejection_reason ? " | Reason: " + esc(w.rejection_reason) : ""}</div>`
-    );
+    const ledgerItem = (l) => {
+      const coins = num(l.coins);
+      const sign = coins > 0 ? "+" : "";
+      const label = String(l.entry_type || "wallet activity").replaceAll("_", " ");
+      return item(
+        `<strong>${sign}${coins.toLocaleString()} coins</strong> <span class="meta-pill">${esc(label)}</span>` +
+        `<div class="list-meta">${sign}${coinsToUsd(coins)} USD equivalent · ${esc(l.description || "Wallet activity")} · ${fmtDate(l.created_at)}</div>`
+      );
+    };
+
+    const withdrawalItem = (w) => {
+      const gross = num(w.coins), fee = num(w.fee_coins), net = num(w.net_coins);
+      const status = String(w.status || "pending").toLowerCase();
+      const statusText = status === "paid" ? "Paid — Litecoin sent" : status === "approved" ? "Approved — awaiting manual LTC transfer" : status === "rejected" ? "Rejected — reserved coins refunded" : "Pending — awaiting review and cleared funds";
+      return item(
+        `<strong>Litecoin (LTC) · ${gross.toLocaleString()} coins (≈ ${coinsToUsd(gross)} USD)</strong> <span class="meta-pill">${esc(status.toUpperCase())}</span>` +
+        `<div class="list-meta">Fee: ${fee.toLocaleString()} coins · Net payout: ${net.toLocaleString()} coins (≈ ${coinsToUsd(net)} USD)</div>` +
+        `<div class="list-meta">${esc(statusText)} · Requested ${fmtDate(w.created_at)}</div>` +
+        `${status === "paid" && w.paid_at ? `<div class="list-meta">Paid ${fmtDate(w.paid_at)}</div>` : ""}` +
+        `${w.admin_reference ? `<div class="list-meta">LTC transaction reference: ${esc(w.admin_reference)}</div>` : ""}` +
+        `${status === "rejected" && w.rejection_reason ? `<div class="list-meta">Reason: ${esc(w.rejection_reason)}</div>` : ""}`
+      );
+    };
 
     function renderProviderList(targetId, providers, options) {
       const box = $(targetId);
@@ -1228,6 +1271,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     function renderAll() {
+      renderEarningsSummary();
       renderOfferwalls();
       renderSurveyProviders();
       renderChatMessages(true);
