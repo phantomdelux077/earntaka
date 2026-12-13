@@ -545,6 +545,7 @@
             </div>
             <div style="flex:1;min-width:0;">
               <h2 id="profileDisplayName" style="font-size:1.3rem;word-break:break-word;">EarnTaka User</h2>
+              <div id="profileUsername" class="sec-sub" style="font-weight:700;color:#86efac;">@username</div>
               <div id="profileEmail" class="sec-sub" style="word-break:break-all;"></div>
               <div id="profileCountry" class="profile-country">Country unavailable</div>
               <div class="profile-uid">UID: <span id="profileUid">—</span></div>
@@ -591,11 +592,14 @@
           </div>
 
           <form id="profileForm" style="margin-top:14px;">
-            <label for="pName">Display name</label>
+            <label for="pUsername">Username</label>
+            <input id="pUsername" type="text" minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            <label for="pName" style="margin-top:10px;">Display name</label>
             <div style="display:flex;gap:8px;">
-              <input id="pName" type="text" maxlength="30" autocomplete="nickname" required />
+              <input id="pName" type="text" minlength="2" maxlength="30" autocomplete="nickname" required />
               <button id="profileSaveBtn" class="btn btn-green btn-sm" type="submit">Save</button>
             </div>
+            <p class="sec-sub" style="margin-top:7px;">Usernames and display names must both be unique. Staff titles are reserved for verified EarnTaka staff.</p>
           </form>
         </div>
 
@@ -746,11 +750,12 @@
 
       <form id="authForm" novalidate>
         <div id="nameGroup" class="hidden">
-          <label for="authName">Display name (optional)</label>
-          <div class="input-wrap">
-            <input id="authName" type="text" maxlength="30" placeholder="Ashik85" autocomplete="nickname" />
-            <button id="randomNameBtn" class="input-action" type="button">⇄ Random</button>
-          </div>
+          <label for="authUsername">Username</label>
+          <input id="authUsername" type="text" minlength="3" maxlength="20" placeholder="brightotter4821" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          <p class="sec-sub" style="margin:4px 0 10px;">A fresh username suggestion is generated each time you open sign up.</p>
+          <label for="authName">Display name</label>
+          <input id="authName" type="text" minlength="2" maxlength="30" placeholder="Your public display name" autocomplete="nickname" required />
+          <p class="sec-sub" style="margin-top:5px;">Both names must be unique. Staff titles are reserved for verified EarnTaka staff.</p>
         </div>
 
         <label for="authEmail">Email address</label>
