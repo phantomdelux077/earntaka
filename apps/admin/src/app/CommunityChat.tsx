@@ -73,7 +73,7 @@ export default function CommunityChat() {
   }
 
   return <section className="mx-auto max-w-4xl space-y-4">
-    <div className="rounded-2xl border border-[#1B2336] bg-[#0E1424] p-5 sm:p-6">
+    <div className="rounded-2xl border border-[#17402f] bg-[#082319] p-5 sm:p-6">
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><MessageCircle size={21}/></span>
         <div><h2 className="text-base font-semibold">Community chat</h2><p className="mt-1 text-xs text-slate-500">Send messages as the signed-in administrator.</p></div>
@@ -82,10 +82,10 @@ export default function CommunityChat() {
       <div className="mt-4 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.04] p-3 text-xs leading-5 text-emerald-100/80">
         <ShieldCheck size={14} className="mr-1 inline"/> This is the shared EarnTaka room. All signed-in members can read and send messages. Your administrator badge is assigned securely by the database.
       </div>
-      <div className="mt-3 flex max-h-[min(44vh,360px)] min-h-[160px] flex-col gap-2 overflow-y-auto rounded-xl border border-slate-800 bg-[#080D18] p-2 sm:p-3">
+      <div className="mt-3 flex max-h-[min(44vh,360px)] min-h-[160px] flex-col gap-2 overflow-y-auto rounded-xl border border-slate-800 bg-[#061a12] p-2 sm:p-3">
         {loading && <p className="py-8 text-center text-xs text-slate-500">Loading messages…</p>}
         {!loading && messages.length === 0 && <p className="py-10 text-center text-xs text-slate-500">No messages yet. Start the conversation with the community.</p>}
-        {messages.map((item) => <article key={item.id} className={`max-w-[90%] rounded-xl border px-2.5 py-2 ${item.sender_is_admin ? "self-end border-emerald-400/25 bg-emerald-500/[0.08]" : "self-start border-slate-800 bg-[#101827]"}`}>
+        {messages.map((item) => <article key={item.id} className={`max-w-[90%] rounded-xl border px-2.5 py-2 ${item.sender_is_admin ? "self-end border-emerald-400/25 bg-emerald-500/[0.08]" : "self-start border-slate-800 bg-[#0c3022]"}`}>
           <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-200">
             {countryFlag(item.sender_country_code) && <span aria-label={item.sender_country_code || "Country"}>{countryFlag(item.sender_country_code)}</span>}
             <span>{item.sender_name || "EarnTaka member"}</span>
@@ -98,7 +98,7 @@ export default function CommunityChat() {
       </div>
       <form onSubmit={sendMessage} className="mt-3 flex items-end gap-2">
         <label className="min-w-0 flex-1"><span className="sr-only">Write a community message</span>
-          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={1000} rows={2} placeholder="Write a message to the community…" className="w-full resize-y rounded-xl border border-slate-700 bg-[#080D18] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400"/>
+          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={1000} rows={2} placeholder="Write a message to the community…" className="w-full resize-y rounded-xl border border-slate-700 bg-[#061a12] px-3 py-3 text-sm text-white outline-none focus:border-emerald-400"/>
         </label>
         <button disabled={sending || !draft.trim()} className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-green-600 px-4 py-3 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"><Send size={15}/>{sending ? "Sending…" : "Send"}</button>
       </form>
