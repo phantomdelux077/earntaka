@@ -1,13 +1,16 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap");
 @import "tailwindcss";
-
-:root {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #f8fafc;
-  background: #070a12;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
-:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#f4f7ff;background:#04110d;font-synthesis:none;text-rendering:optimizeLegibility;--et-bg:#04110d;--et-surface:#082319;--et-surface-soft:#071b14;--et-border:rgba(255,255,255,.09);--et-green:#22e58a;--et-muted:#9aa8a0}
+*{box-sizing:border-box}html{background:var(--et-bg)}
+body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(circle at 88% 0%,rgba(16,185,129,.11),transparent 34%),radial-gradient(circle at 8% 12%,rgba(34,229,138,.06),transparent 30%),var(--et-bg)}
+button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--et-green);outline-offset:3px}::selection{background:rgba(34,229,138,.28);color:white}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#061a12}::-webkit-scrollbar-thumb{background:#1b5138;border-radius:20px}::-webkit-scrollbar-thumb:hover{background:#22a66c}
+[class*="border-[#17402f]"]{border-color:var(--et-border)!important}
+[class*="bg-[#082319]"]{background-color:rgba(8,35,25,.88)!important}
+[class*="bg-[#071b14]"]{background-color:rgba(7,27,20,.92)!important}
+input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea{color:#f4f7ff;background-color:#061a12;border-color:rgba(255,255,255,.14)}
+input::placeholder,textarea::placeholder{color:#82968a}
+input:focus,select:focus,textarea:focus{border-color:#22e58a!important;outline:none;box-shadow:0 0 0 3px rgba(34,229,138,.10)}
+input[type=checkbox]{accent-color:#22e58a}table thead{background:rgba(255,255,255,.025)}a{text-underline-offset:3px}
+@media(max-width:640px){body{font-size:14px}button,input,select,textarea{max-width:100%}}
