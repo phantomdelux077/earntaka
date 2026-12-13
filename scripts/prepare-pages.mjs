@@ -1,6 +1,6 @@
 import { mkdir, copyFile, rm } from "node:fs/promises";
 
-const rootFiles = ["index.html", "admin.html", "admin-legacy.html", "app.js", "admin.js", "terms.html", "privacy.html", "about.html", "contact.html", "how-it-works.html", "anti-fraud.html", "_headers", "_redirects"];
+const rootFiles = ["index.html", "admin.html", "admin-legacy.html", "app.js", "admin.js", "terms.html", "privacy.html", "about.html", "contact.html", "how-it-works.html", "anti-fraud.html", "favicon.svg", "earntaka-icon-v2.svg", "site.webmanifest", "robots.txt", "sitemap.xml", "_headers", "_redirects"];
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
 for (const file of rootFiles) {
