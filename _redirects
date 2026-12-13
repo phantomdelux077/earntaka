@@ -1,3 +1,5 @@
+/admin /admin/index.html 200
+/admin/ /admin/index.html 200
 /earn / 301
 /earn.html / 301
 /cashout /index.html 200
