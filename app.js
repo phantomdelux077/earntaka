@@ -535,47 +535,43 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       return `<span class="ticker-item"><strong class="ticker-name">${countryFlagEmoji(entry.country_code) ? `<span class="ticker-flag">${countryFlagEmoji(entry.country_code)}</span>` : ""}<span class="ticker-name-text">${esc(entry.name || 'EarnTaka member')}</span></strong><span class="ticker-label">${esc(activityLabel)}</span>${amountMarkup}<span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`;
     }
 
-    function showTickerActivity(index) {
+    function showTickerActivity(index, travelDuration) {
       const track = $('tickerTrack');
       if (!track || !tickerRotationItems.length) return;
       tickerRotationIndex = ((index % tickerRotationItems.length) + tickerRotationItems.length) % tickerRotationItems.length;
+      track.classList.remove('ticker-scroll');
       track.innerHTML = renderTickerActivity(tickerRotationItems[tickerRotationIndex]);
-      track.classList.remove('ticker-enter');
+      track.style.setProperty('--ticker-travel-duration', `${travelDuration}ms`);
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         void track.offsetWidth;
-        track.classList.add('ticker-enter');
+        track.classList.add('ticker-scroll');
       }
       updateTickerTimes();
     }
 
     function startTickerRotation(items, cycleDuration) {
-      if (tickerRotationInterval) clearInterval(tickerRotationInterval);
+      if (tickerRotationInterval) clearTimeout(tickerRotationInterval);
       tickerRotationInterval = null;
       tickerRotationItems = [...items].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
       tickerRotationIndex = 0;
       if (!tickerRotationItems.length) return;
-      showTickerActivity(0);
-      if (tickerRotationItems.length < 2) return;
-      const intervalMs = Math.max(2500, Math.min(10000, Math.floor(cycleDuration / tickerRotationItems.length)));
+      const travelDuration = Math.max(4500, Math.min(10000, Math.floor(cycleDuration / tickerRotationItems.length)));
+      const gapDuration = 700;
       const advance = () => {
-        // Leave a visible pause at the loop boundary so the newest and oldest
-        // activities never feel like one continuous, side-by-side sequence.
-        if (tickerRotationIndex >= tickerRotationItems.length - 1) {
+        showTickerActivity(tickerRotationIndex, travelDuration);
+        tickerRotationInterval = setTimeout(() => {
           const track = $('tickerTrack');
           if (track) {
-            track.classList.remove('ticker-enter');
+            track.classList.remove('ticker-scroll');
             track.replaceChildren();
           }
           tickerRotationInterval = setTimeout(() => {
-            showTickerActivity(0);
-            tickerRotationInterval = setTimeout(advance, intervalMs);
-          }, 1400);
-          return;
-        }
-        showTickerActivity(tickerRotationIndex + 1);
-        tickerRotationInterval = setTimeout(advance, intervalMs);
+            tickerRotationIndex = (tickerRotationIndex + 1) % tickerRotationItems.length;
+            advance();
+          }, gapDuration);
+        }, travelDuration);
       };
-      tickerRotationInterval = setTimeout(advance, intervalMs);
+      advance();
     }
 
     async function loadLiveActivity() {
@@ -611,7 +607,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
         if (!items.length) {
-          if (tickerRotationInterval) clearInterval(tickerRotationInterval);
+          if (tickerRotationInterval) clearTimeout(tickerRotationInterval);
           tickerRotationInterval = null;
           tickerRotationItems = [];
           tickerRotationIndex = 0;
