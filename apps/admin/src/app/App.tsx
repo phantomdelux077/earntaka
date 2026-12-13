@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import Dashboard from "./Dashboard";
 
 type Role = "owner" | "finance_manager" | "support_agent" | "moderator";
-type Stage = "loading" | "config" | "signed_out" | "mfa_setup" | "mfa_challenge" | "ready" | "denied" | "error";
+type Stage = "loading" | "config" | "signed_out" | "ready" | "denied" | "error";
 
 export default function App() {
   const [stage, setStage] = useState<Stage>("loading");
@@ -13,47 +13,12 @@ export default function App() {
   const [role, setRole] = useState<Role | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mfaFactorId, setMfaFactorId] = useState("");
-  const [mfaQrCode, setMfaQrCode] = useState("");
-  const [mfaSecret, setMfaSecret] = useState("");
-  const [mfaCode, setMfaCode] = useState("");
 
   const inspectSession = useCallback(async () => {
     if (!supabase) { setStage("config"); return; }
     const client = supabase;
     const { data: { session } } = await client.auth.getSession();
     if (!session) { setRole(null); setStage("signed_out"); return; }
-
-    const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError) throw assuranceError;
-    if (assurance.currentLevel !== "aal2" || assurance.nextLevel !== "aal2") {
-      const { data: factors, error: factorsError } = await client.auth.mfa.listFactors();
-      if (factorsError) throw factorsError;
-      const verifiedTotp = factors.totp.find((factor) => factor.status === "verified");
-      if (verifiedTotp) {
-        setMfaFactorId(verifiedTotp.id);
-        setMfaQrCode("");
-        setMfaSecret("");
-        setStage("mfa_challenge");
-        return;
-      }
-      for (const factor of factors.totp) {
-        if (factor.status !== "verified") {
-          const { error } = await client.auth.mfa.unenroll({ factorId: factor.id });
-          if (error) throw error;
-        }
-      }
-      const { data: enrollment, error: enrollmentError } = await client.auth.mfa.enroll({
-        factorType: "totp",
-        friendlyName: "EarnTaka Admin",
-      });
-      if (enrollmentError) throw enrollmentError;
-      setMfaFactorId(enrollment.id);
-      setMfaQrCode(enrollment.totp.qr_code);
-      setMfaSecret(enrollment.totp.secret);
-      setStage("mfa_setup");
-      return;
-    }
 
     const verifyMembership = () => client.functions.invoke("earntaka-admin-withdrawals", {
       body: { action: "admin_session_info" },
@@ -103,31 +68,6 @@ export default function App() {
     return () => { alive = false; };
   }, [inspectSession]);
 
-  async function verifyMfa(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase || !mfaFactorId) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
-      if (challengeError) throw challengeError;
-      const { error: verifyError } = await supabase.auth.mfa.verify({
-        factorId: mfaFactorId,
-        challengeId: challenge.id,
-        code: mfaCode.trim(),
-      });
-      if (verifyError) throw verifyError;
-      setMfaCode("");
-      setMfaQrCode("");
-      setMfaSecret("");
-      await inspectSession();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Authenticator verification failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -160,23 +100,6 @@ export default function App() {
         </header>
         {stage === "loading" && <p className="text-slate-300">Checking administrator session…</p>}
         {stage === "config" && <Notice title="Configuration required">Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the admin app environment.</Notice>}
-        {(stage === "mfa_setup" || stage === "mfa_challenge") && <>
-          <h1 className="text-2xl font-bold">{stage === "mfa_setup" ? "Secure your admin account" : "Verify your identity"}</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            {stage === "mfa_setup"
-              ? "Administrator accounts must use an authenticator app. Scan this QR code with Google Authenticator, Microsoft Authenticator or another TOTP app. Keep the setup key private."
-              : "Enter the current six-digit code from your authenticator app to continue to the admin workspace."}
-          </p>
-          {stage === "mfa_setup" && mfaQrCode && <div className="mt-5 rounded-xl bg-white p-4 text-center"><img src={mfaQrCode} alt="Authenticator setup QR code" className="mx-auto h-52 w-52 max-w-full" /></div>}
-          {stage === "mfa_setup" && mfaSecret && <div className="mt-4 rounded-xl border border-slate-700 bg-[#04110d] p-3"><p className="text-xs text-slate-400">Manual setup key</p><code className="mt-2 block break-all text-sm text-emerald-200">{mfaSecret}</code></div>}
-          <form onSubmit={verifyMfa} className="mt-5 space-y-4">
-            <label htmlFor="admin-mfa-code" className="block text-sm font-medium text-slate-300">Authenticator code
-              <input id="admin-mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 8))} className="mt-2 w-full rounded-lg border border-slate-700 bg-[#04110d] px-3 py-3 text-center text-xl tracking-[.35em] text-white outline-none focus:border-green-400" />
-            </label>
-            <button disabled={busy || mfaCode.length < 6} className="w-full rounded-lg bg-gradient-to-r from-emerald-500 to-green-400 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? "Verifying…" : stage === "mfa_setup" ? "Enable authenticator & continue" : "Verify & continue"}</button>
-          </form>
-          <button onClick={signOut} className="mt-3 w-full rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300">Sign out</button>
-        </>}
         {stage === "signed_out" && <>
           <h1 className="text-2xl font-bold">Sign in to EarnTaka Admin</h1>
           <p className="mt-2 text-sm text-slate-400">Use your admin account to manage EarnTaka. Your access level is checked securely.</p>
