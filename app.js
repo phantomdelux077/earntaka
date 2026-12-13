@@ -22,6 +22,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
     const isValidName = (v) => v.length >= 2 && v.length <= 30 && /^[\p{L}\p{N} ._-]+$/u.test(v);
     const isValidUsername = (v) => /^[a-z0-9][a-z0-9_]{2,19}$/.test(v);
+    const isReservedIdentityName = (v) => /(^|[^a-z0-9])(admin|administrator|owner|moderator|manager|staff|support|team|official|employee|operator|helpdesk|earntaka|developer|founder|ceo|cto|security|service|agent)([a-z0-9_]*|$)/i.test(v.toLowerCase());
     function makeUsernameSuggestion() {
       const first = ["bright", "swift", "clever", "happy", "calm", "golden", "silver", "gentle", "brave", "lucky"];
       const second = ["otter", "falcon", "tiger", "panda", "comet", "river", "maple", "sparrow", "turtle", "fox"];
@@ -222,16 +223,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const name = $("authName").value.trim();
         if (!isValidUsername(username)) return modalMsg("Username must be 3–20 characters and use only letters, numbers, or underscores.");
         if (!isValidName(name)) return modalMsg("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.");
-        const { data: identityCheck, error: identityError } = await supabase.rpc("check_profile_identity", {
-          p_username: username, p_display_name: name,
-        });
-        if (identityError) return modalMsg("We could not validate your username and display name. Please try again.");
-        if (!identityCheck?.valid) return modalMsg(identityCheck?.reason || "Please choose different account names.");
-        if (!identityCheck.username_available) {
-          $("authUsername").value = makeUsernameSuggestion();
-          return modalMsg("That username is already taken. We suggested a fresh one; you can also choose another.");
+        if (isReservedIdentityName(username) || isReservedIdentityName(name)) {
+          return modalMsg("Staff titles such as Admin, Owner, Moderator, Manager and Support are reserved for EarnTaka staff.");
         }
-        if (!identityCheck.display_name_available) return modalMsg("That display name is already in use. Please choose another.");
         if (!$("ageCheck").checked) return modalMsg("You must confirm you are 18+ and accept the Terms.");
 
         setBusy(btn, true, "Creating account…");
@@ -252,7 +246,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           options: { data: { username, name, signup_country: signupCountry }, emailRedirectTo: window.location.origin },
         });
         setBusy(btn, false);
-        if (error) return modalMsg(error.message);
+        if (error) {
+          if (/already registered|already exists/i.test(error.message)) return modalMsg("This email address is already registered.");
+          if (/database error saving new user|duplicate key|unique constraint|protected EarnTaka/i.test(error.message)) {
+            $("authUsername").value = makeUsernameSuggestion();
+            return modalMsg("That username or display name may already be taken or protected. A fresh username suggestion is ready; try again.");
+          }
+          return modalMsg(error.message);
+        }
         // Supabase returns no identities when the email is already registered.
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           return modalMsg("An account with this email already exists. Please sign in.");
@@ -1558,15 +1559,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
       setBusy(btn, true, "Saving…");
       try {
-        const { data: identityCheck, error: identityError } = await supabase.rpc("check_profile_identity", {
-          p_username: username, p_display_name: name,
-        });
-        if (identityError) throw identityError;
-        if (!identityCheck?.valid) throw new Error(identityCheck?.reason || "Please choose different account names.");
-        if (!identityCheck.username_available) throw new Error("That username is already in use.");
-        if (!identityCheck.display_name_available) throw new Error("That display name is already in use.");
+        if (isReservedIdentityName(username) || isReservedIdentityName(name)) {
+          throw new Error("Staff titles such as Admin, Owner, Moderator, Manager and Support are reserved for EarnTaka staff.");
+        }
         const { error } = await supabase.from("profiles").update({ username, display_name: name }).eq("id", state.userId);
-        if (error) throw error;
+        if (error) {
+          if (error.code === "23505") throw new Error("That username or display name is already in use.");
+          throw error;
+        }
         showToast("Username and display name updated.");
         await loadAll();
       } catch (err) {
