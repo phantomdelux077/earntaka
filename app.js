@@ -557,7 +557,25 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       showTickerActivity(0);
       if (tickerRotationItems.length < 2) return;
       const intervalMs = Math.max(2500, Math.min(10000, Math.floor(cycleDuration / tickerRotationItems.length)));
-      tickerRotationInterval = setInterval(() => showTickerActivity(tickerRotationIndex + 1), intervalMs);
+      const advance = () => {
+        // Leave a visible pause at the loop boundary so the newest and oldest
+        // activities never feel like one continuous, side-by-side sequence.
+        if (tickerRotationIndex >= tickerRotationItems.length - 1) {
+          const track = $('tickerTrack');
+          if (track) {
+            track.classList.remove('ticker-enter');
+            track.replaceChildren();
+          }
+          tickerRotationInterval = setTimeout(() => {
+            showTickerActivity(0);
+            tickerRotationInterval = setTimeout(advance, intervalMs);
+          }, 1400);
+          return;
+        }
+        showTickerActivity(tickerRotationIndex + 1);
+        tickerRotationInterval = setTimeout(advance, intervalMs);
+      };
+      tickerRotationInterval = setTimeout(advance, intervalMs);
     }
 
     async function loadLiveActivity() {
