@@ -13,6 +13,8 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
 
     const $ = (id) => document.getElementById(id);
     const num = (v) => Number(v) || 0;
+    const COINS_PER_USD = 80;
+    const coinsToCents = (coins) => Math.ceil(Math.max(0, num(coins)) * 100 / COINS_PER_USD);
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const fmt = (d) => (d ? new Date(d).toLocaleString() : "");
 
@@ -290,8 +292,11 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       list.forEach((w) => {
         const el = document.createElement("div");
         el.className = "item";
+        const grossCents = coinsToCents(w.coins);
+        const netCents = coinsToCents(w.net_coins);
+        const feeCents = Math.max(0, grossCents - netCents);
         el.innerHTML = `
-          <div><strong>${esc(w.method)}</strong> — ${num(w.coins)} coins (fee ${num(w.fee_coins)}, net ${num(w.net_coins)})</div>
+          <div><strong>Litecoin (LTC)</strong> — ${num(w.coins)} coins (${usd(grossCents)}) · fee ${num(w.fee_coins)} coins (${usd(feeCents)}) · net ${num(w.net_coins)} coins (${usd(netCents)})</div>
           <div class="meta"><strong>User:</strong> ${esc(w.user_name)} (${esc(w.user_id)})</div>
           <div class="meta"><strong>Destination:</strong> ${esc(w.destination)}</div>
           <div class="meta"><strong>Requested:</strong> ${fmt(w.created_at)}</div>
@@ -323,13 +328,13 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         }));
         if (w.status === "pending") {
           el.querySelector(".approve-btn").addEventListener("click", (e) => run(e.currentTarget, async () => {
-            if (financeAvailableCents < num(w.net_coins)) {
-              throw new Error("Insufficient available cleared funds. This approval needs " + usd(num(w.net_coins)) +
+            if (financeAvailableCents < coinsToCents(w.net_coins)) {
+              throw new Error("Insufficient available cleared funds. This approval needs " + usd(coinsToCents(w.net_coins)) +
                 ", but only " + usd(financeAvailableCents) + " is currently unreserved. Record a verified provider payment first.");
             }
             const ok = await askAction({
               title: "Approve withdrawal and reserve funds",
-              text: "This reserves " + num(w.net_coins) + " coins (" + usd(num(w.net_coins)) + ") from cleared provider payments. It does not send LTC. After approval, send LTC manually and then confirm payment.",
+              text: "This reserves " + num(w.net_coins) + " coins (" + usd(coinsToCents(w.net_coins)) + ") from cleared provider payments. It does not send LTC. After approval, send LTC manually and then confirm payment.",
               noInput: true,
               okText: "Approve and reserve funds",
             });
@@ -342,7 +347,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         el.querySelector(".paid-btn")?.addEventListener("click", (e) => run(e.currentTarget, async () => {
           const ref = await askAction({
             title: "Confirm payment",
-            text: `Only confirm after you have sent the Litecoin equivalent of ${usd(num(w.net_coins))} to this destination: ${w.destination}`,
+            text: `Only confirm after you have sent the Litecoin equivalent of ${usd(coinsToCents(w.net_coins))} to this destination: ${w.destination}`,
             label: "Payment transaction reference (the user will see this)",
             validate: (v) => (v.length < 3 || v.length > 100 ? "Reference must be 3–100 characters." : null),
             okText: "Confirm payment",
@@ -393,11 +398,15 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
       list.forEach((w) => {
         const el = document.createElement("div");
         el.className = "item";
+        const grossCents = coinsToCents(w.coins);
+        const netCents = coinsToCents(w.net_coins);
+        const feeCents = Math.max(0, grossCents - netCents);
         el.innerHTML = `
-          <div><strong>${esc(w.method)}</strong> — ${num(w.coins)} coins (${esc(String(w.status).toUpperCase())})</div>
-          <div class="meta">User: ${esc(w.user_name)} | Net: ${num(w.net_coins)} coins` +
+          <div><strong>Litecoin (LTC)</strong> — ${num(w.coins)} coins (${usd(grossCents)}) · ${esc(String(w.status).toUpperCase())}</div>
+          <div class="meta">User: ${esc(w.user_name)} | Fee: ${num(w.fee_coins)} coins (${usd(feeCents)}) | Net: ${num(w.net_coins)} coins (${usd(netCents)})` +
           `${w.admin_reference ? " | Ref: " + esc(w.admin_reference) : ""}` +
-          `${w.rejection_reason ? " | Cause: " + esc(w.rejection_reason) : ""}</div>`;
+          `${w.rejection_reason ? " | Cause: " + esc(w.rejection_reason) : ""}` +
+          `${w.paid_at ? " | Paid: " + esc(fmt(w.paid_at)) : ""}</div>`;
         box.appendChild(el);
       });
     }
@@ -650,7 +659,11 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         ["User payable balance", usd(finance.user_payable_cents)],
         ["Surplus before operating costs", usd(finance.business_revenue_cents)],
         ["Unverified provider receipts", usd(finance.unverified_provider_payments_cents)],
-        ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)]
+        ["Funding shortfall (if any)", usd(finance.funding_shortfall_cents)],
+        ["Gross margin after rewards", usd(finance.gross_margin_cents)],
+        ["Gross margin percentage", finance.gross_margin_percent == null ? "—" : Number(finance.gross_margin_percent).toFixed(2) + "%"],
+        ["Rewards issued (USD equivalent)", usd(finance.reward_issued_cents)],
+        ["Total LTC payouts", usd(finance.total_user_payouts_cents)]
       ];
       $("financeSummary").innerHTML = metrics.map(([label, value]) =>
         '<div class="stat-box"><strong>' + esc(value) + '</strong><span>' + esc(label) + '</span></div>'

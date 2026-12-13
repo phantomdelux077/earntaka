@@ -42,9 +42,10 @@ type SiteSettings = { announcement_text: string; announcement_color: string; ann
 type AdminResponse = { error?: string; settings?: SiteSettings };
 type Overview = {
   error?: string;
-  stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
+  stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; last_30_days_completions?: number; last_30_days_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
   pending_withdrawals?: Array<{ id: string; user_id: string; user_name: string; coins: number; method: string; fee_coins: number; net_coins: number; status: string; created_at: string }>;
-  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; available_funds_cents?: number; reserved_withdrawal_funds_cents?: number; user_payable_cents?: number; negative_user_balance_coins?: number; users_with_negative_balance?: number; business_revenue_cents?: number; funding_shortfall_cents?: number } | null;
+  analytics?: { daily_activity?: Array<{ date: string; completions: number; credited_coins: number }> };
+  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; available_funds_cents?: number; reserved_withdrawal_funds_cents?: number; user_payable_cents?: number; negative_user_balance_coins?: number; users_with_negative_balance?: number; business_revenue_cents?: number; gross_margin_cents?: number; gross_margin_percent?: number | null; reward_issued_cents?: number; total_user_payouts_cents?: number; funding_shortfall_cents?: number } | null;
 };
 const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed(2);
 
@@ -129,12 +130,16 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const stats = overview?.stats || {};
   const metrics = [
     { label: "Registered members", value: Number(stats.total_users || 0).toLocaleString(), Icon: Users, note: "Member accounts", tone: "green" },
-    { label: "Offer completions", value: Number(stats.total_completions || 0).toLocaleString(), Icon: Activity, note: "Verified activities", tone: "blue" },
+    { label: "Offer completions", value: Number(stats.total_completions || 0).toLocaleString(), Icon: Activity, note: "All recorded completions", tone: "blue" },
+    { label: "Last 30 days", value: Number(stats.last_30_days_completions || 0).toLocaleString(), Icon: Clock3, note: "Recent completions", tone: "amber" },
+    { label: "30-day coins", value: Number(stats.last_30_days_credited_coins || 0).toLocaleString(), Icon: CircleDollarSign, note: "Coins credited recently", tone: "violet" },
     { label: "Coins awarded", value: Number(stats.total_credited_coins || 0).toLocaleString(), Icon: CircleDollarSign, note: "Total credited", tone: "violet" },
     ...(canSeeFinance ? [
       { label: "Pending cashouts", value: Number(stats.pending_withdrawals || 0).toLocaleString(), Icon: Wallet, note: "Requests to review", tone: "amber" },
     ] : []),
   ];
+  const dailyActivity = overview?.analytics?.daily_activity || [];
+  const maxDailyCompletions = Math.max(0, ...dailyActivity.map((day) => Number(day.completions || 0)));
   const activeItem = visibleGroups.flatMap((group) => group.items).find((item) => item.label === active);
   const roleLabel = role === "owner" ? "Owner" : role === "finance_manager" ? "Finance Manager" : role === "support_agent" ? "Support Agent" : "Moderator";
   function choose(label: string) { setActive(label); setMobileOpen(false); setNotice(""); }
@@ -236,6 +241,16 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
               <div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-slate-400">{label}</span><span className={`metric-icon metric-${tone} grid h-9 w-9 place-items-center rounded-xl`}><Icon size={17}/></span></div>
               <strong className="mt-4 block text-[27px] font-bold tracking-tight text-white">{overviewLoading ? "—" : value}</strong><p className="mt-1 text-[10px] text-slate-600">{note}</p>
             </article>)}
+          </section>
+
+          <section aria-label="30-day verified activity trend" className="rounded-2xl border border-white/[.07] bg-white/[.025] p-4 sm:p-5">
+            <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="section-eyebrow">ACTIVITY TREND</p><h3 className="mt-1 text-sm font-bold text-white">Verified completions · last 30 days</h3></div><span className="text-[10px] text-slate-500">{Number(stats.last_30_days_completions || 0).toLocaleString()} total</span></div>
+            <div className="mt-4 flex h-24 items-end gap-1" role="img" aria-label="Daily verified offer completion bars for the last 30 days">
+              {dailyActivity.map((day) => <div key={day.date} className="group relative flex h-full min-w-0 flex-1 items-end" title={`${day.date}: ${Number(day.completions || 0)} completions, ${Number(day.credited_coins || 0).toLocaleString()} coins`}>
+                <div className="w-full rounded-t-sm bg-emerald-400/75" style={{ height: maxDailyCompletions > 0 ? `${Number(day.completions || 0) / maxDailyCompletions * 100}%` : "0%" }}/>
+              </div>)}
+            </div>
+            <p className="mt-2 text-[10px] text-slate-500">Counts are based on credited provider events, not unverified or reversed postbacks.</p>
           </section>
 
           {canSeeFinance && <section className="space-y-3">

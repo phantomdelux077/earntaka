@@ -375,6 +375,25 @@
       html { scroll-behavior: auto; }
       * { transition: none !important; animation: none !important; }
     }
+
+    /* Small-screen hardening and earnings summary */
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .sec-card, .list-item, .list-meta, .sec-sub { min-width: 0; overflow-wrap: anywhere; }
+    input, select, textarea { max-width: 100%; }
+    .earnings-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:12px 0 16px; }
+    .earnings-summary-tile { min-width:0; padding:12px; border:1px solid rgba(74,222,128,.16); border-radius:12px; background:rgba(4,27,17,.72); }
+    .earnings-summary-tile span,.earnings-summary-tile small { display:block; color:#86a99a; font-size:.72rem; }
+    .earnings-summary-tile strong { display:block; margin:3px 0; color:#dcfce7; font-size:1rem; overflow-wrap:anywhere; }
+    @media (min-width:860px) { .earnings-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } body { padding-bottom:24px; } }
+    @media (max-width:680px) {
+      body { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+      .bottom-nav { padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
+      .topbar-inner { padding-left:8px; padding-right:8px; }
+      .brand-name { font-size:clamp(18px,5.5vw,23px); }
+      .top-right { gap:3px; }
+      input, select, textarea { font-size:16px; }
+    }
+    @media (max-width:380px) { .earnings-summary-grid { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -621,9 +640,9 @@
       <div class="sec-card">
         <div class="sec-head">
           <div class="sec-title">💳 Cashout Request</div>
-          <span class="sec-sub">Min 50 coins ($0.50)</span>
+          <span class="sec-sub">Min 50 coins (about $0.63)</span>
         </div>
-        <p class="sec-sub">100 coins = $1.00 USD. We aim to review withdrawal requests within 1–2 hours when sufficient cleared funds are available. If provider payments have not cleared yet, your request remains pending. After approval, LTC is sent manually.</p>
+        <p class="sec-sub">80 coins = $1.00 USD. We aim to review withdrawal requests within 1–2 hours when sufficient cleared funds are available. If provider payments have not cleared yet, your request remains pending. After approval, LTC is sent manually.</p>
         <div class="notice" style="margin-top:12px;"><strong>Available cashout method: Litecoin (LTC)</strong><div style="margin-top:4px;">EarnTaka currently supports Litecoin only.</div></div>
         <div id="cashoutGate" class="notice">Sign in to submit a withdrawal request.</div>
         <form id="cashoutForm" class="hidden">
@@ -656,7 +675,7 @@
           <div id="rewardClaimsSection" class="hidden" style="margin-top:18px;"><strong>Your bonus rewards</strong><p class="hint-text">A bonus becomes claimable after the partner confirms the offer. Claims are paid only when sufficient provider payments have cleared and the reward budget allows it.</p><div id="rewardClaimsList" class="sec-sub" style="margin-top:8px;">Loading your rewards…</div></div>
         </div>
       </div>
-      <div id="ledgerCard" class="sec-card"><div class="sec-head"><div class="sec-title">📒 Coin Ledger</div></div><div id="ledgerList" class="sec-sub">Sign in to view your verified coin credits and ledger history.</div></div>
+      <div id="ledgerCard" class="sec-card"><div class="sec-head"><div class="sec-title">📒 Earnings &amp; Coin Ledger</div></div><div id="earningsSummary" class="earnings-summary-grid" aria-live="polite">Sign in to view your earnings summary.</div><div id="ledgerList" class="sec-sub">Sign in to view your verified coin credits and ledger history.</div></div>
     </div>
 
     <!-- VIEW: MENU -->
@@ -665,7 +684,7 @@
         <div class="sec-head"><div class="sec-title">❓ FAQ</div></div>
         <details>
           <summary>How much are coins worth?</summary>
-          <p>100 coins = $1.00 USD. The minimum withdrawal is 50 coins ($0.50 USD).</p>
+          <p>80 coins = $1.00 USD. The minimum withdrawal is 50 coins (about $0.63 USD).</p>
         </details>
         <details>
           <summary>Why are offers not showing yet?</summary>
