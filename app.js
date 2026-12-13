@@ -1049,11 +1049,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     function renderLedger() {
+      const card = $("ledgerCard");
+      if (card) card.classList.toggle("hidden", !state.userId);
+      if (!state.userId) return;
       renderList($("ledgerList"), state.ledger, "No ledger entries yet.", ledgerItem);
     }
 
     function renderWithdrawals() {
       renderList($("withdrawalList"), state.withdrawals, "No withdrawal requests yet.", withdrawalItem);
+      if (!state.userId) $("withdrawalList").textContent = "Sign in to view your withdrawal history and status.";
     }
 
     function renderTickets() {
