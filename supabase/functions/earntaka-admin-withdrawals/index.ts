@@ -405,7 +405,15 @@ Deno.serve(async (req) => {
         if (error || (count ?? 0) <= 1) return respond({ error: "The last Owner cannot be removed." }, 409);
       }
       const { error } = await adminClient.from("admin_users").delete().eq("user_id", targetId);
-      if (error) return respond({ error: "Administrator access could not be removed." }, 500);
+      if (error) {
+        const protectedIdentity = error.code === "22023" &&
+          String(error.message || "").includes("ordinary username and display name");
+        return respond({
+          error: protectedIdentity
+            ? "Change this account's username and display name to ordinary member names before removing staff access."
+            : "Administrator access could not be removed.",
+        }, protectedIdentity ? 409 : 500);
+      }
       await adminClient.from("audit_logs").insert({ admin_user_id: user.id, action: "admin_removed", target_user_id: targetId, details: { previous_role: target.role } });
       return respond({ success: true });
     }
