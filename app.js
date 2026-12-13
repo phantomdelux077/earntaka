@@ -220,10 +220,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
       if (state.authMode === "signup") {
         const username = $("authUsername").value.trim().toLowerCase();
-        const name = $("authName").value.trim();
+        const name = username;
         if (!isValidUsername(username)) return modalMsg("Username must be 3–20 characters and use only letters, numbers, or underscores.");
-        if (!isValidName(name)) return modalMsg("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.");
-        if (isReservedIdentityName(username) || isReservedIdentityName(name)) {
+        if (isReservedIdentityName(username)) {
           return modalMsg("Staff titles such as Admin, Owner, Moderator, Manager and Support are reserved for EarnTaka staff.");
         }
         if (!$("ageCheck").checked) return modalMsg("You must confirm you are 18+ and accept the Terms.");
@@ -250,7 +249,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           if (/already registered|already exists/i.test(error.message)) return modalMsg("This email address is already registered.");
           if (/database error saving new user|duplicate key|unique constraint|protected EarnTaka/i.test(error.message)) {
             $("authUsername").value = makeUsernameSuggestion();
-            return modalMsg("That username or display name may already be taken or protected. A fresh username suggestion is ready; if your display name is taken, change it too.");
+            return modalMsg("That username is already taken or protected. A fresh username suggestion is ready; please choose another username.");
           }
           return modalMsg(error.message);
         }
