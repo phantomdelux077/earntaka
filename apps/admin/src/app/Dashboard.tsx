@@ -45,7 +45,7 @@ type Overview = {
   stats?: { total_users?: number; total_completions?: number; total_credited_coins?: number; last_30_days_completions?: number; last_30_days_credited_coins?: number; pending_withdrawals?: number; paid_withdrawals?: number };
   pending_withdrawals?: Array<{ id: string; user_id: string; user_name: string; coins: number; method: string; fee_coins: number; net_coins: number; status: string; created_at: string }>;
   analytics?: { daily_activity?: Array<{ date: string; completions: number; credited_coins: number }> };
-  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; available_funds_cents?: number; reserved_withdrawal_funds_cents?: number; user_payable_cents?: number; negative_user_balance_coins?: number; users_with_negative_balance?: number; business_revenue_cents?: number; gross_margin_cents?: number; gross_margin_percent?: number | null; reward_issued_cents?: number; total_user_payouts_cents?: number; funding_shortfall_cents?: number } | null;
+  finance?: { provider_accrued_cents?: number; provider_received_cents?: number; pending_revenue_cents?: number; cleared_funds_cents?: number; available_funds_cents?: number; reserved_withdrawal_funds_cents?: number; user_payable_cents?: number; negative_user_balance_coins?: number; users_with_negative_balance?: number; business_revenue_cents?: number; gross_margin_cents?: number; gross_margin_percent?: number | null; reward_issued_cents?: number; total_user_payouts_cents?: number; coins_per_usd?: number; funding_shortfall_cents?: number } | null;
 };
 const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed(2);
 
@@ -254,7 +254,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
           </section>
 
           {canSeeFinance && <section className="space-y-3">
-            <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="section-eyebrow">MONEY OVERVIEW</p><h3 className="mt-1 text-base font-bold text-white">Finance & funds</h3></div><p className="text-[10px] text-slate-500">USD ledger figures · pending provider revenue is not cleared cash</p></div>
+            <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="section-eyebrow">MONEY OVERVIEW</p><h3 className="mt-1 text-base font-bold text-white">Finance & funds</h3></div><p className="text-[10px] text-slate-500">USD ledger figures · 80 coins = $1.00 · pending provider revenue is not cleared cash</p></div>
             <div className="grid gap-3 xl:grid-cols-[1.15fr_2fr]">
               <article className="funds-feature rounded-2xl p-5 sm:p-6"><div className="flex items-center justify-between"><span className="text-xs font-semibold text-emerald-50/75">Cleared funds</span><span className="rounded-xl bg-white/10 p-2 text-emerald-100"><Wallet size={17}/></span></div><p className="mt-5 text-[clamp(2rem,4vw,2.8rem)] font-bold tracking-tight text-white">{overviewLoading ? "—" : formatUsd(overview?.finance?.cleared_funds_cents)}</p><p className="mt-2 text-[10px] leading-5 text-emerald-50/60">Money actually received and cleared for funding eligible user withdrawals.</p><div className="mt-5 flex items-center justify-between border-t border-white/15 pt-4 text-[10px] text-emerald-50/65"><span>Available to approve</span><strong className="text-sm text-white">{overviewLoading ? "—" : formatUsd(overview?.finance?.available_funds_cents)}</strong></div></article>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -263,6 +263,10 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
                   ["Reserved for withdrawals", formatUsd(overview?.finance?.reserved_withdrawal_funds_cents), "Already committed", "violet"],
                   ["User payable", formatUsd(overview?.finance?.user_payable_cents), "Member liability", "amber"],
                   ["Funding shortfall", formatUsd(overview?.finance?.funding_shortfall_cents), "Unfunded payable amount", "rose"],
+                  ["Gross margin after rewards", formatUsd(overview?.finance?.gross_margin_cents), overview?.finance?.gross_margin_percent == null ? "Margin not available" : Number(overview?.finance?.gross_margin_percent).toFixed(2) + "% of accrued revenue", "green"],
+                  ["Rewards issued", formatUsd(overview?.finance?.reward_issued_cents), "Provider and bonus rewards · USD equivalent", "violet"],
+                  ["LTC payouts recorded", formatUsd(overview?.finance?.total_user_payouts_cents), "Confirmed user payouts", "blue"],
+                  ["Surplus before operating costs", formatUsd(overview?.finance?.business_revenue_cents), "Cleared funds less user liabilities", "green"],
                 ].map(([label, value, note, tone]) => <article key={label} className="finance-tile rounded-2xl p-4"><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-semibold text-slate-400">{label}</p><span className={`finance-dot dot-${tone}`}/></div><p className="mt-3 text-xl font-bold tracking-tight text-white">{overviewLoading ? "—" : value}</p><p className="mt-1 text-[9px] text-slate-600">{note}</p></article>)}
               </div>
             </div>
