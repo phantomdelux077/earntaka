@@ -216,7 +216,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
               ["Available to approve", formatUsd(overview?.finance?.available_funds_cents)],
               ["Reserved for approved withdrawals", formatUsd(overview?.finance?.reserved_withdrawal_funds_cents)],
               ["User payable", formatUsd(overview?.finance?.user_payable_cents)],
-              ["Negative user balances (debt)", formatUsd(overview?.finance?.negative_user_balance_coins)],
+              ["Negative user balances", `${Number(overview?.finance?.negative_user_balance_coins || 0).toLocaleString()} coins`],
               ["Users with negative balances", Number(overview?.finance?.users_with_negative_balance || 0).toLocaleString()],
               ["Funding shortfall", formatUsd(overview?.finance?.funding_shortfall_cents)],
             ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-800 bg-[#071b14] p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-xl font-bold text-slate-100">{overviewLoading ? "—" : value}</p></div>)}
