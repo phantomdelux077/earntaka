@@ -599,7 +599,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         }, async (payload) => {
           const before = payload.old || {};
           const after = payload.new || {};
-          if (before.status === after.status) return;
+          const knownWithdrawal = state.withdrawals.find((withdrawal) => String(withdrawal.id) === String(after.id));
+          const previousStatus = knownWithdrawal?.status ?? before.status;
+          if (previousStatus === after.status) return;
           try {
             await loadWithdrawals();
             renderWithdrawals();
