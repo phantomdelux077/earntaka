@@ -5,8 +5,8 @@ import { supabase } from "../lib/supabase";
 
 type UserOption = { id: string; email: string | null; display_name: string | null; created_at: string };
 type Adjustment = { id: string; user_id: string | null; coins: number; description: string | null; created_at: string; user_email: string | null; user_name: string };
-const panel = "rounded-2xl border border-[#1B2336] bg-[#0E1424]";
-const field = "mt-2 w-full rounded-xl border border-slate-700 bg-[#070A12] px-3 py-3 text-sm text-slate-100 outline-none focus:border-cyan-400";
+const panel = "rounded-2xl border border-[#17402f] bg-[#082319]";
+const field = "mt-2 w-full rounded-xl border border-slate-700 bg-[#04110d] px-3 py-3 text-sm text-slate-100 outline-none focus:border-green-400";
 
 export default function CoinAdjustments() {
   const [users, setUsers] = useState<UserOption[]>([]);
@@ -102,7 +102,7 @@ export default function CoinAdjustments() {
   return <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-7 sm:py-8">
     <section className={panel + " p-5 sm:p-6"}>
       <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-cyan-400/10 p-3 text-cyan-300"><Wallet size={21}/></span>
+        <span className="rounded-xl bg-green-400/10 p-3 text-green-300"><Wallet size={21}/></span>
         <div><h2 className="text-base font-semibold">Admin coin adjustment</h2><p className="mt-1 text-xs leading-5 text-slate-400">Add or deduct coins from your own wallet or any registered member to test EarnTaka flows.</p></div>
         <button onClick={() => void load()} disabled={loading} className="ml-auto rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-white/[0.04] disabled:opacity-50" title="Refresh"><RefreshCw size={16}/></button>
       </div>
@@ -122,12 +122,12 @@ export default function CoinAdjustments() {
           <p className="mt-1 text-[10px] text-slate-500">{users.length.toLocaleString()} registered account(s) loaded. Only the Owner can use this tool.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-800 bg-[#0A1020] p-4">
+          <div className="rounded-xl border border-slate-800 bg-[#071b14] p-4">
             <p className="text-xs text-slate-500">Selected account balance</p>
             <p className="mt-2 text-2xl font-bold tabular-nums text-white">{balance === null ? "—" : balance.toLocaleString()} <span className="text-sm font-medium text-slate-400">coins</span></p>
             <p className="mt-1 truncate text-[10px] text-slate-500">{selectedUser?.email || selectedUser?.id || "Select an account"}</p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#0A1020] p-4">
+          <div className="rounded-xl border border-slate-800 bg-[#071b14] p-4">
             <p className="text-xs text-slate-500">Adjustment type</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => { setDirection("add"); setPendingRequestId(""); }} className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-3 text-xs font-semibold ${direction === "add" ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200" : "border-slate-700 text-slate-400"}`}><ArrowUpCircle size={16}/> Add</button>
@@ -150,7 +150,7 @@ export default function CoinAdjustments() {
     </section>
 
     <section className={panel + " overflow-hidden"}>
-      <div className="border-b border-[#1B2336] px-5 py-4"><h3 className="text-sm font-semibold">Recent admin adjustments</h3><p className="mt-1 text-xs text-slate-500">The latest 100 manual coin changes, with the target account and reason.</p></div>
+      <div className="border-b border-[#17402f] px-5 py-4"><h3 className="text-sm font-semibold">Recent admin adjustments</h3><p className="mt-1 text-xs text-slate-500">The latest 100 manual coin changes, with the target account and reason.</p></div>
       {loading ? <p className="p-6 text-xs text-slate-500">Loading adjustment history…</p> : history.length === 0 ? <p className="p-8 text-center text-xs text-slate-500">No admin coin adjustments yet.</p> : <div className="divide-y divide-slate-800/80">
         {history.map((item) => <article key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
           <span className={`rounded-lg p-2 ${Number(item.coins) > 0 ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>{Number(item.coins) > 0 ? <ArrowUpCircle size={17}/> : <ArrowDownCircle size={17}/>}</span>
