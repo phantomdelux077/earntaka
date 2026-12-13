@@ -45,16 +45,21 @@ Deno.serve(async (req) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const authHeader = req.headers.get("Authorization");
-  if (!supabaseUrl || !anonKey || !serviceKey || !authHeader?.startsWith("Bearer ")) {
-    return response({ error: "Unauthorized" }, 401, allowed || PRODUCTION_ORIGIN);
+  if (!supabaseUrl || !anonKey || !serviceKey) {
+    return response({ error: "Service unavailable" }, 503, allowed || PRODUCTION_ORIGIN);
   }
 
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: authData, error: authError } = await userClient.auth.getUser();
-  if (authError || !authData.user) return response({ error: "Unauthorized" }, 401, allowed || PRODUCTION_ORIGIN);
+  let userId: string | null = null;
+  if (authHeader) {
+    if (!authHeader.startsWith("Bearer ")) return response({ error: "Unauthorized" }, 401, allowed || PRODUCTION_ORIGIN);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData.user) return response({ error: "Unauthorized" }, 401, allowed || PRODUCTION_ORIGIN);
+    userId = authData.user.id;
+  }
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -71,6 +76,12 @@ Deno.serve(async (req) => {
     return response({ error: "Offerwall providers could not be loaded" }, 503, allowed || PRODUCTION_ORIGIN);
   }
 
+  const { data: campaignData, error: campaignError } = await admin.from("reward_campaigns")
+    .select("id,name,min_offer_value_cents,reward_coins")
+    .eq("enabled", true)
+    .order("min_offer_value_cents", { ascending: true });
+  if (campaignError) console.error("Public reward campaign lookup failed", campaignError.message);
+
   const offerwallProviders: Array<Record<string, string>> = [];
   const surveyProviders: Array<Record<string, string>> = [];
 
@@ -79,10 +90,10 @@ Deno.serve(async (req) => {
     if (config.adapter_ready !== true) continue;
 
     const resolveProviderUrl = (template: unknown): string | null => {
-      if (typeof template !== "string" || !template.includes("{user_id}")) return null;
+      if (!userId || typeof template !== "string" || !template.includes("{user_id}")) return null;
       try {
         const resolved = template
-          .replaceAll("{user_id}", encodeURIComponent(authData.user.id))
+          .replaceAll("{user_id}", encodeURIComponent(userId))
           .replaceAll("{publisher_id}", encodeURIComponent(String(config.publisher_id || "")));
         const url = new URL(resolved);
         if (url.protocol !== "https:" || !url.hostname) return null;
@@ -109,6 +120,7 @@ Deno.serve(async (req) => {
   return response({
     offerwall_providers: offerwallProviders,
     survey_providers: surveyProviders,
+    reward_campaigns: campaignData || [],
     // Keep the original field for older clients during rollout.
     providers: offerwallProviders,
   }, 200, allowed || PRODUCTION_ORIGIN);
