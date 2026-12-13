@@ -11,6 +11,17 @@ alter table public.site_presentation_settings
   add column if not exists announcement_border_radius_px integer not null default 0;
 
 alter table public.site_presentation_settings
+  drop constraint if exists site_presentation_settings_announcement_background_color_check,
+  drop constraint if exists site_presentation_settings_announcement_text_color_check,
+  drop constraint if exists site_presentation_settings_announcement_border_color_check,
+  drop constraint if exists site_presentation_settings_announcement_font_size_px_check,
+  drop constraint if exists site_presentation_settings_announcement_font_weight_check,
+  drop constraint if exists site_presentation_settings_announcement_font_family_check,
+  drop constraint if exists site_presentation_settings_announcement_height_px_check,
+  drop constraint if exists site_presentation_settings_announcement_speed_ms_check,
+  drop constraint if exists site_presentation_settings_announcement_border_radius_px_check;
+
+alter table public.site_presentation_settings
   add constraint site_presentation_settings_announcement_background_color_check
     check (announcement_background_color = 'transparent' or announcement_background_color ~ '^#[0-9A-Fa-f]{6}$'),
   add constraint site_presentation_settings_announcement_text_color_check
