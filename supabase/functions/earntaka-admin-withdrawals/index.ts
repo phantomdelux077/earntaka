@@ -154,10 +154,95 @@ Deno.serve(async (req) => {
     update_fee_config: "fees", delete_account: "team",
     get_site_settings: "site_settings", update_site_settings: "site_settings",
     get_reward_admin: "rewards", save_reward_campaign: "rewards", update_reward_budget: "rewards",
+    coin_adjustment_data: "coin_adjustments", get_user_coin_balance: "coin_adjustments",
+    adjust_user_coins: "coin_adjustments",
   };
   const requiredPermission = actionPermission[action];
   if (requiredPermission && !hasPermission(requiredPermission)) {
     return respond({ error: "Your administrator role does not have permission to perform this action." }, 403);
+  }
+
+
+  const coinAdjustmentActions = new Set(["coin_adjustment_data", "get_user_coin_balance", "adjust_user_coins"]);
+  if (coinAdjustmentActions.has(action) && adminRole !== "owner") {
+    return respond({ error: "Only the Owner can adjust wallet coins for testing." }, 403);
+  }
+
+  if (action === "coin_adjustment_data") {
+    const [profilesR, historyR] = await Promise.all([
+      adminClient.from("profiles").select("id,display_name,created_at").order("created_at", { ascending: false }).limit(5000),
+      adminClient.from("ledger").select("id,user_id,coins,description,created_at,reference_id")
+        .eq("entry_type", "admin_adjustment").order("created_at", { ascending: false }).limit(100),
+    ]);
+    if (profilesR.error || historyR.error) {
+      console.error("Coin adjustment workspace query failed", profilesR.error?.message, historyR.error?.message);
+      return respond({ error: "Coin adjustment data could not be loaded." }, 503);
+    }
+    const authUsers = [];
+    for (let page = 1; page <= 50; page++) {
+      const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 100 });
+      if (error) {
+        console.error("Coin adjustment user directory query failed", error.message);
+        return respond({ error: "User directory could not be loaded." }, 503);
+      }
+      const pageUsers = data?.users || [];
+      authUsers.push(...pageUsers);
+      if (pageUsers.length < 100) break;
+    }
+    const profiles = profilesR.data || [];
+    const profileMap = new Map(profiles.map((profile) => [profile.id, profile]));
+    const users = authUsers.map((authUser) => ({
+      id: authUser.id,
+      email: authUser.email || null,
+      display_name: profileMap.get(authUser.id)?.display_name || null,
+      created_at: authUser.created_at,
+    }));
+    const userMap = new Map(users.map((item) => [item.id, item]));
+    const adjustments = (historyR.data || []).map((entry) => ({
+      ...entry,
+      user_email: userMap.get(entry.user_id)?.email || null,
+      user_name: userMap.get(entry.user_id)?.display_name || userMap.get(entry.user_id)?.email || (entry.user_id || "").slice(0, 8),
+    }));
+    return respond({ success: true, users, adjustments });
+  }
+
+  if (action === "get_user_coin_balance") {
+    const targetId = typeof body.target_user_id === "string" ? body.target_user_id.trim() : "";
+    if (!UUID_RE.test(targetId)) return respond({ error: "Choose a valid user account." }, 400);
+    const { data, error } = await adminClient.rpc("admin_get_user_coin_balance", {
+      p_admin_user_id: user.id, p_target_user_id: targetId,
+    });
+    if (error) {
+      console.error("Admin wallet balance lookup failed", error.message);
+      return respond({ error: error.code === "P0002" ? "User account not found." : "Wallet balance could not be loaded." },
+        error.code === "P0002" ? 404 : error.code === "42501" ? 403 : 503);
+    }
+    return respond({ success: true, target_user_id: targetId, balance_coins: Number(data || 0) });
+  }
+
+  if (action === "adjust_user_coins") {
+    const targetId = typeof body.target_user_id === "string" ? body.target_user_id.trim() : "";
+    const delta = body.delta_coins;
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
+    if (!UUID_RE.test(targetId) || !UUID_RE.test(requestId) ||
+        typeof delta !== "number" || !Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 1000000 ||
+        reason.length < 5 || reason.length > 300) {
+      return respond({ error: "Choose a user, enter a non-zero adjustment up to 1,000,000 coins, and provide a reason (5–300 characters)." }, 400);
+    }
+    const { data, error } = await adminClient.rpc("admin_adjust_user_coins", {
+      p_admin_user_id: user.id, p_target_user_id: targetId,
+      p_delta: delta, p_reason: reason, p_request_id: requestId,
+    });
+    if (error) {
+      console.error("Admin coin adjustment failed", error.message);
+      const status = error.code === "42501" ? 403 : error.code === "P0002" ? 404 : error.code === "23505" ? 409 : error.code === "22023" ? 400 : 500;
+      return respond({ error: status === 403 ? "Only the Owner can adjust wallet coins." :
+        status === 404 ? "User account not found." :
+        status === 409 ? "This adjustment request was already used with different details." :
+        status === 400 ? (error.message || "Invalid coin adjustment.") : "Coin adjustment could not be saved." }, status);
+    }
+    return respond({ success: true, adjustment: data });
   }
 
 
