@@ -444,7 +444,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         .from("withdrawals")
         .select("id, coins, method, fee_coins, net_coins, status, admin_reference, rejection_reason, created_at, updated_at, paid_at")
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(100);
       if (error) throw error;
       state.withdrawals = data || [];
     }
@@ -822,7 +822,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       return item(
         `<strong>Litecoin (LTC) · ${gross.toLocaleString()} coins (≈ ${coinsToUsd(gross)} USD)</strong> <span class="meta-pill">${esc(status.toUpperCase())}</span>` +
         `<div class="list-meta">Fee: ${fee.toLocaleString()} coins · Net payout: ${net.toLocaleString()} coins (≈ ${coinsToUsd(net)} USD)</div>` +
-        `<div class="list-meta">${esc(statusText)} · Requested ${fmtDate(w.created_at)}</div>` +
+        `<div class="list-meta">${esc(statusText)} · Requested ${fmtDate(w.created_at)} · Request #${esc(String(w.id || "").slice(0, 8))}</div>` +
         `${status === "paid" && w.paid_at ? `<div class="list-meta">Paid ${fmtDate(w.paid_at)}</div>` : ""}` +
         `${w.admin_reference ? `<div class="list-meta">LTC transaction reference: ${esc(w.admin_reference)}</div>` : ""}` +
         `${status === "rejected" && w.rejection_reason ? `<div class="list-meta">Reason: ${esc(w.rejection_reason)}</div>` : ""}`
