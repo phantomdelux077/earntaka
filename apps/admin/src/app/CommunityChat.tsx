@@ -23,7 +23,7 @@ export default function CommunityChat() {
   const loadMessages = useCallback(async () => {
     if (!supabase) return;
     const { data, error } = await supabase.from("chat_messages")
-      .select("id,user_id,sender_name,sender_country_code,sender_is_admin,message,created_at")
+      .select("id,user_id,sender_name,sender_country_code,sender_is_admin,sender_title,message,created_at")
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw error;
@@ -89,7 +89,7 @@ export default function CommunityChat() {
           <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-200">
             {countryFlag(item.sender_country_code) && <span aria-label={item.sender_country_code || "Country"}>{countryFlag(item.sender_country_code)}</span>}
             <span>{item.sender_name || "EarnTaka member"}</span>
-            {item.sender_is_admin && <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-emerald-300">ADMIN</span>}
+            {item.sender_is_admin && <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-emerald-300">{item.sender_title || "ADMIN"}</span>}
           </div>
           <p className="whitespace-pre-wrap break-words text-sm leading-5 text-slate-100">{item.message}</p>
           <p className="mt-1 text-right text-[10px] text-slate-500">{new Date(item.created_at).toLocaleString()}</p>
