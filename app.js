@@ -250,7 +250,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           if (/already registered|already exists/i.test(error.message)) return modalMsg("This email address is already registered.");
           if (/database error saving new user|duplicate key|unique constraint|protected EarnTaka/i.test(error.message)) {
             $("authUsername").value = makeUsernameSuggestion();
-            return modalMsg("That username or display name may already be taken or protected. A fresh username suggestion is ready; try again.");
+            return modalMsg("That username or display name may already be taken or protected. A fresh username suggestion is ready; if your display name is taken, change it too.");
           }
           return modalMsg(error.message);
         }
