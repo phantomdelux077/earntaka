@@ -430,12 +430,12 @@
         <section class="sec-card provider-card">
           <div class="sec-head"><div class="sec-title">🧱 Offerwall Providers</div></div>
           <p class="sec-sub">Explore verified offer partners. Rewards are added only after a partner confirms a valid completion.</p>
-          <div id="offerwallList"><div class="empty-box">Sign in to view available offerwall providers.</div></div>
+          <div id="offerwallList"><div class="empty-box">Loading verified offerwall providers…</div></div>
         </section>
         <section class="sec-card provider-card">
           <div class="sec-head"><div class="sec-title">📊 Survey Providers</div></div>
           <p class="sec-sub">Discover survey partners and complete eligible research surveys for verified rewards.</p>
-          <div id="surveyProviderList"><div class="empty-box">Sign in to view available survey providers.</div></div>
+          <div id="surveyProviderList"><div class="empty-box">Loading verified survey providers…</div></div>
         </section>
       </div>
 
@@ -612,6 +612,7 @@
           <span class="sec-sub">Min 50 coins ($0.50)</span>
         </div>
         <p class="sec-sub">100 coins = $1.00 USD. We aim to review withdrawal requests within 1–2 hours when sufficient cleared funds are available. If provider payments have not cleared yet, your request remains pending. After approval, LTC is sent manually.</p>
+        <div class="notice" style="margin-top:12px;"><strong>Available cashout method: Litecoin (LTC)</strong><div style="margin-top:4px;">EarnTaka currently supports Litecoin only. Sign in to submit a withdrawal request.</div></div>
         <div id="cashoutGate" class="notice">Sign in to submit a withdrawal request.</div>
         <form id="cashoutForm" class="hidden">
           <p class="hint-text" id="balanceHint" style="margin-top:12px;"></p>
@@ -637,10 +638,10 @@
       <div class="sec-card">
         <div class="sec-head"><div class="sec-title">🪙 EarnTaka Rewards</div><button id="refreshLedgerBtn" class="btn btn-dark btn-sm hidden" type="button">↻ Refresh</button></div>
         <p class="sec-sub">Unlock extra bonus coins when you complete eligible higher-value offers. Bonuses are separate from your normal offer earnings.</p>
-        <div id="rewardsAuthGate" class="empty-box" style="margin-top:12px;">Sign in to view your bonus campaigns and reward claims.<div style="margin-top:10px;"><button class="btn btn-blue btn-sm" data-auth="login" type="button">Sign in to Rewards</button></div></div>
-        <div id="rewardsContent" class="hidden">
-          <div style="margin-top:14px;"><strong>Active bonus campaigns</strong><div id="rewardCampaigns" class="sec-sub" style="margin-top:8px;">Loading campaigns…</div></div>
-          <div style="margin-top:18px;"><strong>Your bonus rewards</strong><p class="hint-text">A bonus becomes claimable after the partner confirms the offer. Claims are paid only when sufficient provider payments have cleared and the reward budget allows it.</p><div id="rewardClaimsList" class="sec-sub" style="margin-top:8px;">Loading your rewards…</div></div>
+        <div style="margin-top:14px;"><strong>Active bonus campaigns</strong><div id="rewardCampaigns" class="sec-sub" style="margin-top:8px;">Loading campaigns…</div></div>
+        <div id="rewardGuestNote" class="empty-box" style="margin-top:14px;">Sign in to view your personal reward claims and claim eligible bonuses.<div style="margin-top:10px;"><button class="btn btn-blue btn-sm" data-auth="login" type="button">Sign in to Rewards</button></div></div>
+        <div id="rewardsContent">
+          <div id="rewardClaimsSection" class="hidden" style="margin-top:18px;"><strong>Your bonus rewards</strong><p class="hint-text">A bonus becomes claimable after the partner confirms the offer. Claims are paid only when sufficient provider payments have cleared and the reward budget allows it.</p><div id="rewardClaimsList" class="sec-sub" style="margin-top:8px;">Loading your rewards…</div></div>
         </div>
       </div>
       <div class="sec-card"><div class="sec-head"><div class="sec-title">📒 Coin Ledger</div></div><div id="ledgerList" class="sec-sub">Sign in to view your verified coin credits and ledger history.</div></div>
