@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
       if (!userId || typeof template !== "string" || !template.includes("{user_id}")) return null;
       try {
         const resolved = template
-          .replaceAll("{user_id}", encodeURIComponent(authData.user.id))
+          .replaceAll("{user_id}", encodeURIComponent(userId))
           .replaceAll("{publisher_id}", encodeURIComponent(String(config.publisher_id || "")));
         const url = new URL(resolved);
         if (url.protocol !== "https:" || !url.hostname) return null;
