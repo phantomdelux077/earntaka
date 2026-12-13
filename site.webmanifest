@@ -1,0 +1,16 @@
+{
+  "name": "EarnTaka",
+  "short_name": "EarnTaka",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#031A12",
+  "theme_color": "#031A12",
+  "icons": [
+    {
+      "src": "/earntaka-icon-v2.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
