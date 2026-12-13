@@ -487,7 +487,7 @@ Deno.serve(async (req) => {
     const results = await Promise.all([
       adminClient.from("withdrawals")
         .select("id, user_id, coins, method, destination_encrypted, fee_coins, net_coins, status, admin_reference, rejection_reason, created_at, paid_at")
-        .order("created_at", { ascending: false }).limit(100),
+        .order("created_at", { ascending: false }).limit(250),
       adminClient.from("provider_events")
         .select("id, provider, provider_transaction_id, user_id, coins, status, payload, created_at")
         .order("created_at", { ascending: false }).limit(100),
@@ -592,15 +592,27 @@ Deno.serve(async (req) => {
     const isFinance = hasPermission("finance");
     const isSupport = hasPermission("support");
     const isModerator = hasPermission("security");
+    const { data: analytics, error: analyticsError } = await adminClient.rpc("get_admin_analytics", { p_admin_user_id: user.id });
+    if (analyticsError || !analytics) {
+      console.error("Admin analytics could not be loaded", analyticsError?.message);
+      return respond({ error: "Admin analytics could not be loaded" }, 503);
+    }
     return respond({
       current_admin_role: adminRole, finance,
       users: hasPermission("users") ? users : [],
       stats: {
-        total_users: countR.count ?? 0,
-        ...(isFinance ? { pending_withdrawals: pending.length, approved_withdrawals: approved.length, paid_withdrawals: history.filter((w) => w.status === "paid").length } : {}),
-        total_completions: events.length,
-        total_credited_coins: events.reduce((sum, ev) => sum + (ev.status === "credited" ? Number(ev.coins || 0) : 0), 0),
+        total_users: Number(analytics.total_users ?? countR.count ?? 0),
+        ...(isFinance ? {
+          pending_withdrawals: Number(analytics.pending_withdrawals || 0),
+          approved_withdrawals: Number(analytics.approved_withdrawals || 0),
+          paid_withdrawals: Number(analytics.paid_withdrawals || 0),
+        } : {}),
+        total_completions: Number(analytics.total_completions || 0),
+        total_credited_coins: Number(analytics.total_credited_coins || 0),
+        last_30_days_completions: Number(analytics.last_30_days_completions || 0),
+        last_30_days_credited_coins: Number(analytics.last_30_days_credited_coins || 0),
       },
+      analytics: { daily_activity: Array.isArray(analytics.daily_activity) ? analytics.daily_activity : [] },
       pending_withdrawals: isFinance ? pendingWithdrawals : [],
       all_withdrawals: isFinance ? history : [],
       provider_events: (isModerator || isFinance) ? eventsWithNames : [],
