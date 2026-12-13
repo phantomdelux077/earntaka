@@ -302,22 +302,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     async function loadOfferwalls(session) {
       state.offerwalls = [];
+      state.surveyProviders = [];
       state.offerwallError = null;
-      if (!session?.access_token) return;
       try {
+        const headers = {
+          "Content-Type": "application/json",
+          "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
+        };
+        if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
         const response = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/earntaka-public-offerwalls`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session.access_token}`,
-            "apikey": CONFIG.SUPABASE_PUBLISHABLE_KEY,
-          },
+          headers,
           body: "{}",
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Offerwalls are temporarily unavailable.");
         state.offerwalls = Array.isArray(data.offerwall_providers) ? data.offerwall_providers : (Array.isArray(data.providers) ? data.providers : []);
         state.surveyProviders = Array.isArray(data.survey_providers) ? data.survey_providers : [];
+        state.rewardCampaigns = Array.isArray(data.reward_campaigns) ? data.reward_campaigns : [];
       } catch (error) {
         console.error("Offerwalls could not be loaded", error);
         state.offerwallError = "Offerwalls could not be loaded right now. Please refresh and try again.";
@@ -379,14 +381,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     }
 
     async function loadRewardData() {
-      const [campaignsResult, claimsResult] = await Promise.all([
-        supabase.from("reward_campaigns").select("id, name, min_offer_value_cents, reward_coins, max_budget_cents").eq("enabled", true).order("min_offer_value_cents"),
-        supabase.from("reward_claims").select("id, campaign_id, provider, offer_value_cents, reward_coins, status, created_at, claimed_at").order("created_at", { ascending: false }).limit(100),
-      ]);
-      if (campaignsResult.error) throw campaignsResult.error;
-      if (claimsResult.error) throw claimsResult.error;
-      state.rewardCampaigns = campaignsResult.data || [];
-      state.rewardClaims = claimsResult.data || [];
+      if (!state.userId) {
+        state.rewardClaims = [];
+        return;
+      }
+      const { data, error } = await supabase.from("reward_claims")
+        .select("id, campaign_id, provider, offer_value_cents, reward_coins, status, created_at, claimed_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      state.rewardClaims = data || [];
     }
 
     async function loadWithdrawals() {
@@ -562,6 +565,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         setLoggedInUI(!!session);
         if (!session) {
           resetUserState();
+          await loadOfferwalls(null);
           renderAll();
           return;
         }
@@ -661,11 +665,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       box.replaceChildren();
       const empty = document.createElement("div");
       empty.className = "empty-box";
-      if (!state.userId) {
-        empty.textContent = "Sign in to view available providers.";
-        box.appendChild(empty);
-        return;
-      }
       if (state.offerwallError) {
         empty.textContent = state.offerwallError;
         box.appendChild(empty);
@@ -678,7 +677,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
       providers.forEach((provider) => {
         const url = provider[options.urlField];
-        if (typeof url !== "string" || !url.startsWith("https://")) return;
+        const hasSafeUrl = typeof url === "string" && url.startsWith("https://");
         const card = document.createElement("div");
         card.className = "list-item";
         const title = document.createElement("strong");
@@ -686,14 +685,23 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const note = document.createElement("div");
         note.className = "list-meta";
         note.textContent = provider.public_note || options.defaultNote;
-        const open = document.createElement("a");
-        open.className = "btn btn-blue btn-sm";
-        open.href = url;
-        open.target = "_blank";
-        open.rel = "noopener noreferrer";
-        open.referrerPolicy = "no-referrer";
-        open.textContent = options.buttonText;
-        card.append(title, note, open);
+        if (hasSafeUrl) {
+          const open = document.createElement("a");
+          open.className = "btn btn-blue btn-sm";
+          open.href = url;
+          open.target = "_blank";
+          open.rel = "noopener noreferrer";
+          open.referrerPolicy = "no-referrer";
+          open.textContent = options.buttonText;
+          card.append(title, note, open);
+        } else {
+          const signIn = document.createElement("button");
+          signIn.className = "btn btn-blue btn-sm";
+          signIn.type = "button";
+          signIn.dataset.auth = "signup";
+          signIn.textContent = "Sign up to start";
+          card.append(title, note, signIn);
+        }
         box.appendChild(card);
       });
       if (!box.childElementCount) {
@@ -966,7 +974,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const gate = $("rewardsAuthGate");
       const content = $("rewardsContent");
       if (gate) gate.classList.toggle("hidden", !!state.userId);
-      if (content) content.classList.toggle("hidden", !state.userId);
+      if (content) content.classList.remove("hidden");
+      const claimsSection = $("rewardClaimsSection");
+      if (claimsSection) claimsSection.classList.toggle("hidden", !state.userId);
+      const guestClaimsNote = $("rewardGuestNote");
+      if (guestClaimsNote) guestClaimsNote.classList.toggle("hidden", !!state.userId);
 
       const campaignsBox = $("rewardCampaigns");
       if (campaignsBox) {
