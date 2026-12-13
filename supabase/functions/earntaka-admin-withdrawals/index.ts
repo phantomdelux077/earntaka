@@ -328,13 +328,13 @@ Deno.serve(async (req) => {
     const validColor = (value: unknown) => value === "transparent" || (typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value));
     const validInt = (value: unknown, min: number, max: number) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
     if (announcementText.length > 240 || !/^#[0-9A-Fa-f]{6}$/.test(announcementColor) ||
-        typeof announcementActive !== "boolean" || !validInt(tickerSpeed, 12000, 90000) ||
+        typeof announcementActive !== "boolean" || !validInt(tickerSpeed, 12000, 300000) ||
         typeof liveActivityEnabled !== "boolean" || !validColor(backgroundColor) || !validColor(textColor) ||
         !validInt(fontSize, 10, 32) || !validInt(fontWeight, 400, 900) ||
         !["inherit","Arial","Georgia","Inter","Outfit","system-ui"].includes(String(fontFamily)) ||
         !validInt(height, 24, 100) || !validInt(speed, 8000, 90000) ||
         !validColor(borderColor) || !validInt(radius, 0, 40)) {
-      return respond({ error: "Check the announcement text and styling values. Font size must be 10–32px, height 24–100px, and scroll speed 8–90 seconds." }, 400);
+      return respond({ error: "Check the announcement text and styling values. Font size must be 10–32px, height 24–100px, and announcement scroll speed 8–90 seconds; ticker loop duration 12–300 seconds." }, 400);
     }
     const values = { id: 1, announcement_text: announcementText, announcement_color: announcementColor,
       announcement_active: announcementActive, ticker_speed_ms: tickerSpeed, live_activity_enabled: liveActivityEnabled,
