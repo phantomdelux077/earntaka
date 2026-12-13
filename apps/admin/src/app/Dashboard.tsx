@@ -46,6 +46,33 @@ type Overview = {
 };
 const formatUsd = (cents?: number) => "$" + ((Number(cents || 0)) / 100).toFixed(2);
 
+async function invokeAdmin<T = unknown>(body: Record<string, unknown>) {
+  if (!supabase) throw new Error("Supabase configuration is missing.");
+  const invokeWithToken = (accessToken: string) =>
+    supabase.functions.invoke<T>("earntaka-admin-withdrawals", {
+      body,
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+  let { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    const refreshed = await supabase.auth.refreshSession();
+    session = refreshed.data.session;
+  }
+  if (!session) throw new Error("Your admin session has expired. Sign in again, then save your announcement.");
+
+  let result = await invokeWithToken(session.access_token);
+  const status = result.error?.context instanceof Response ? result.error.context.status : undefined;
+  if (status === 401) {
+    const refreshed = await supabase.auth.refreshSession();
+    if (refreshed.error || !refreshed.data.session) {
+      throw new Error("Your admin session has expired. Sign in again, then save your announcement.");
+    }
+    result = await invokeWithToken(refreshed.data.session.access_token);
+  }
+  return result;
+}
+
 export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: () => void }) {
   const [active, setActive] = useState("Dashboard");
   const [search, setSearch] = useState("");
@@ -62,7 +89,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
     if (!supabase) { setOverviewError("Supabase configuration is missing."); setOverviewLoading(false); return; }
     setOverviewLoading(true); setOverviewError("");
     try {
-      const { data, error } = await supabase.functions.invoke<Overview>("earntaka-admin-withdrawals", { body: { action: "dashboard_overview" } });
+      const { data, error } = await invokeAdmin<Overview>({ action: "dashboard_overview" });
       if (error) throw error;
       if (!data || data.error) throw new Error(data?.error || "Dashboard data could not be loaded.");
       setOverview(data);
@@ -73,17 +100,17 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   useEffect(() => { void loadOverview(); }, [loadOverview]);
   useEffect(() => {
     if (role !== "owner" || active !== "Site presentation" || !supabase) return;
-    void supabase.functions.invoke("earntaka-admin-withdrawals", { body: { action: "get_site_settings" } }).then(({ data, error }) => {
+    void invokeAdmin({ action: "get_site_settings" }).then(({ data, error }) => {
       if (error || !data?.settings) { setSettingsMessage("Could not load site presentation settings."); return; }
       setSiteSettings(data.settings);
-    });
+    }).catch((error) => setSettingsMessage(error instanceof Error ? error.message : "Could not load site presentation settings."));
   }, [role, active]);
   async function saveSiteSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || role !== "owner") return;
     setSettingsBusy(true); setSettingsMessage("");
     try {
-      const { data, error } = await supabase.functions.invoke("earntaka-admin-withdrawals", { body: { action: "update_site_settings", ...siteSettings } });
+      const { data, error } = await invokeAdmin({ action: "update_site_settings", ...siteSettings });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setSiteSettings(data.settings);
