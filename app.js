@@ -21,6 +21,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const coinsToUsd = (c) => (num(c) / CONFIG.COINS_PER_USD).toFixed(2);
     const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
     const isValidName = (v) => v.length >= 2 && v.length <= 30 && /^[\p{L}\p{N} ._-]+$/u.test(v);
+    const isValidUsername = (v) => /^[a-z0-9][a-z0-9_]{2,19}$/.test(v);
+    function makeUsernameSuggestion() {
+      const first = ["bright", "swift", "clever", "happy", "calm", "golden", "silver", "gentle", "brave", "lucky"];
+      const second = ["otter", "falcon", "tiger", "panda", "comet", "river", "maple", "sparrow", "turtle", "fox"];
+      const bytes = new Uint32Array(3);
+      crypto.getRandomValues(bytes);
+      const suffix = String(bytes[2] % 10000).padStart(4, "0");
+      return first[bytes[0] % first.length] + second[bytes[1] % second.length] + suffix;
+    }
 
     const state = {
       balance: 0,
@@ -157,6 +166,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $("modalHeading").textContent = isSignup ? "Create your account" : "Welcome back";
       $("modalSub").textContent = isSignup ? "Join EarnTaka (18+) and track verified rewards." : "Sign in to continue earning with EarnTaka.";
       $("nameGroup").classList.toggle("hidden", !isSignup);
+      if (isSignup) $("authUsername").value = makeUsernameSuggestion();
       $("termsGroup").classList.toggle("hidden", !isSignup);
       $("forgotRow").classList.toggle("hidden", isSignup);
       $("authPassword").autocomplete = isSignup ? "new-password" : "current-password";
@@ -180,11 +190,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     if (authIntent === "signup" || authIntent === "login") openAuth(authIntent);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !authModal.classList.contains("hidden")) closeAuth();
-    });
-
-    $("randomNameBtn").addEventListener("click", () => {
-      const names = ["Rafi", "Tamim", "Nabil", "Ayan", "Zayn", "Sami", "Tarek"];
-      $("authName").value = names[Math.floor(Math.random() * names.length)] + Math.floor(10 + Math.random() * 89);
     });
 
     $("togglePassBtn").addEventListener("click", () => {
@@ -213,8 +218,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (password.length < 8) return modalMsg("Password must be at least 8 characters.");
 
       if (state.authMode === "signup") {
+        const username = $("authUsername").value.trim().toLowerCase();
         const name = $("authName").value.trim();
-        if (name && !isValidName(name)) return modalMsg("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.");
+        if (!isValidUsername(username)) return modalMsg("Username must be 3–20 characters and use only letters, numbers, or underscores.");
+        if (!isValidName(name)) return modalMsg("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.");
+        const { data: identityCheck, error: identityError } = await supabase.rpc("check_profile_identity", {
+          p_username: username, p_display_name: name,
+        });
+        if (identityError) return modalMsg("We could not validate your username and display name. Please try again.");
+        if (!identityCheck?.valid) return modalMsg(identityCheck?.reason || "Please choose different account names.");
+        if (!identityCheck.username_available) {
+          $("authUsername").value = makeUsernameSuggestion();
+          return modalMsg("That username is already taken. We suggested a fresh one; you can also choose another.");
+        }
+        if (!identityCheck.display_name_available) return modalMsg("That display name is already in use. Please choose another.");
         if (!$("ageCheck").checked) return modalMsg("You must confirm you are 18+ and accept the Terms.");
 
         setBusy(btn, true, "Creating account…");
@@ -232,7 +249,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { name, signup_country: signupCountry }, emailRedirectTo: window.location.origin },
+          options: { data: { username, name, signup_country: signupCountry }, emailRedirectTo: window.location.origin },
         });
         setBusy(btn, false);
         if (error) return modalMsg(error.message);
@@ -387,7 +404,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadProfile() {
       const { data, error } = await supabase
         .from("profiles")
-        .select("display_name, created_at, country_code, avatar_path")
+        .select("username, display_name, created_at, country_code, avatar_path")
         .eq("id", state.userId)
         .maybeSingle();
       if (error) throw error;
@@ -903,7 +920,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     async function loadChatMessages() {
       if (!state.userId) { state.chatMessages = []; return; }
       const { data, error } = await supabase.from("chat_messages")
-        .select("id,user_id,sender_name,sender_country_code,sender_is_admin,message,created_at")
+        .select("id,user_id,sender_name,sender_country_code,sender_is_admin,sender_title,message,created_at")
         .order("created_at", { ascending: false })
         .limit(80);
       if (error) throw error;
@@ -940,7 +957,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           if (message.sender_is_admin) {
             const badge = document.createElement("span");
             badge.className = "chat-admin-tag";
-            badge.textContent = "ADMIN";
+            badge.textContent = message.sender_title || "ADMIN";
             head.appendChild(badge);
           }
           const body = document.createElement("div");
@@ -1101,11 +1118,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const surveys = positive.filter((l) => /survey/i.test(String(l.description || '') + ' ' + String(l.entry_type || ''))).length;
       const level = Math.floor(Math.sqrt(total / 1000)) + 1;
       $('profileDisplayName').textContent = name;
+      $('profileUsername').textContent = p && p.username ? '@' + p.username : '';
       $('profileEmail').textContent = state.email;
       const profileCountryCode = p && p.country_code ? String(p.country_code).toUpperCase() : "";
       const profileFlag = countryFlagEmoji(profileCountryCode);
       $('profileCountry').textContent = profileCountryCode ? profileFlag + ' ' + countryDisplayName(profileCountryCode) : 'Country unavailable';
       $('profileUid').textContent = state.userId || '—';
+      $('pUsername').value = (p && p.username) || '';
       $('pName').value = (p && p.display_name) || '';
       const hasSavedPhoto = Boolean(p && p.avatar_path);
       renderAvatar($('avatarBtn'), state.avatarUrl, initial, hasSavedPhoto);
@@ -1533,13 +1552,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     $("profileForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = $("profileSaveBtn");
+      const username = $("pUsername").value.trim().toLowerCase();
       const name = $("pName").value.trim();
+      if (!isValidUsername(username)) return showToast("Username must be 3–20 characters and use only letters, numbers, or underscores.", true);
       if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
       setBusy(btn, true, "Saving…");
       try {
-        const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", state.userId);
+        const { data: identityCheck, error: identityError } = await supabase.rpc("check_profile_identity", {
+          p_username: username, p_display_name: name,
+        });
+        if (identityError) throw identityError;
+        if (!identityCheck?.valid) throw new Error(identityCheck?.reason || "Please choose different account names.");
+        if (!identityCheck.username_available) throw new Error("That username is already in use.");
+        if (!identityCheck.display_name_available) throw new Error("That display name is already in use.");
+        const { error } = await supabase.from("profiles").update({ username, display_name: name }).eq("id", state.userId);
         if (error) throw error;
-        showToast("Display name saved.");
+        showToast("Username and display name updated.");
         await loadAll();
       } catch (err) {
         showToast(err.message || "Could not save your name.", true);
