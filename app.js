@@ -592,7 +592,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         }
         const items = settings.live_activity_enabled && Array.isArray(data.items) ? data.items : [];
         ticker.classList.toggle('hidden', !settings.live_activity_enabled || !items.length);
-        if (!items.length) { track.replaceChildren(); return; }
+        if (!items.length) {
+          if (tickerRotationInterval) clearInterval(tickerRotationInterval);
+          tickerRotationInterval = null;
+          tickerRotationItems = [];
+          tickerRotationIndex = 0;
+          track.replaceChildren();
+          return;
+        }
         track.style.animation = 'none';
         startTickerRotation(items, Math.min(90000, Math.max(12000, Number(settings.ticker_speed_ms) || 28000)));
         if (!tickerTimeInterval) tickerTimeInterval = setInterval(updateTickerTimes, 60_000);
