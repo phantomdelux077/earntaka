@@ -54,7 +54,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
   const [overview, setOverview] = useState<Overview | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState("");
-  const [siteSettings, setSiteSettings] = useState({ announcement_text: "", announcement_color: "#16a34a", announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true });
+  const [siteSettings, setSiteSettings] = useState({ announcement_text: "", announcement_color: "#16a34a", announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true, announcement_background_color: "transparent", announcement_text_color: "#f0fdf4", announcement_font_size_px: 14, announcement_font_weight: 700, announcement_font_family: "inherit", announcement_height_px: 42, announcement_speed_ms: 28000, announcement_border_color: "transparent", announcement_border_radius_px: 0 });
   const [settingsBusy, setSettingsBusy] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState("");
   const canSeeFinance = role === "owner" || role === "finance_manager";
@@ -87,7 +87,7 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setSiteSettings(data.settings);
-      setSettingsMessage("Settings saved. The public banner and ticker update on the next page refresh.");
+      setSettingsMessage("Settings saved. The announcement and ticker update on the homepage within one minute.");
     } catch (error) { setSettingsMessage(error instanceof Error ? error.message : "Settings could not be saved."); }
     finally { setSettingsBusy(false); }
   }
@@ -153,13 +153,40 @@ export default function Dashboard({ role, onSignOut }: { role: Role; onSignOut: 
       active === "Site presentation" && role === "owner" ? (
         <main className="admin-content mx-auto max-w-4xl space-y-5 px-4 py-7 sm:px-7 xl:px-9">
           <section className="admin-panel rounded-3xl p-5 sm:p-7"><div className="mb-6 flex items-start gap-3"><div className="admin-icon-box"><Megaphone size={19}/></div><div><h2 className="text-base font-bold">Public announcement & activity ticker</h2><p className="mt-1 text-xs leading-5 text-slate-500">Control what visitors see on the EarnTaka homepage. These settings do not change wallet balances or finance rules.</p></div></div>
-            <form onSubmit={saveSiteSettings} className="space-y-4">
-              <label className="block text-xs font-semibold text-slate-400">Announcement text (max 240 characters)<textarea maxLength={240} value={siteSettings.announcement_text} onChange={e => setSiteSettings(v => ({ ...v, announcement_text: e.target.value }))} rows={3} className="admin-field mt-2 w-full rounded-xl p-3 text-sm"/></label>
-              <div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-semibold text-slate-400">Banner colour<input type="color" value={siteSettings.announcement_color} onChange={e => setSiteSettings(v => ({ ...v, announcement_color: e.target.value }))} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#061a12] p-1"/></label><label className="block text-xs font-semibold text-slate-400">Ticker speed (milliseconds)<input type="number" min={12000} max={90000} step={1000} value={siteSettings.ticker_speed_ms} onChange={e => setSiteSettings(v => ({ ...v, ticker_speed_ms: Number(e.target.value) }))} className="admin-field mt-2 w-full rounded-xl p-3 text-sm"/></label></div>
-              <label className="admin-toggle"><input type="checkbox" checked={siteSettings.announcement_active} onChange={e => setSiteSettings(v => ({ ...v, announcement_active: e.target.checked }))}/> Show announcement banner</label>
+            <form onSubmit={saveSiteSettings} className="space-y-5">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-400">Announcement message <span className="font-normal text-slate-600">(max 240 characters)</span><textarea maxLength={240} value={siteSettings.announcement_text} onChange={e => setSiteSettings(v => ({ ...v, announcement_text: e.target.value }))} rows={2} placeholder="Write the announcement visitors will see…" className="admin-field mt-2 w-full rounded-xl p-3 text-sm"/></label>
+                <div className="flex items-center justify-between"><span className="text-[10px] text-slate-600">{siteSettings.announcement_text.length}/240 characters</span><label className="admin-toggle !w-auto !py-2"><input type="checkbox" checked={siteSettings.announcement_active} onChange={e => setSiteSettings(v => ({ ...v, announcement_active: e.target.checked }))}/> Publish announcement</label></div>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-400/10 bg-black/10 p-4">
+                <div className="mb-3 flex items-center justify-between"><div><p className="text-xs font-bold text-white">Live preview</p><p className="mt-1 text-[10px] text-slate-500">Preview updates as you edit the settings.</p></div><span className="rounded-full border border-emerald-400/15 px-2 py-1 text-[9px] font-semibold text-emerald-300">RIGHT TO LEFT</span></div>
+                <div className="admin-announcement-preview flex items-center overflow-hidden px-3" style={{ backgroundColor: siteSettings.announcement_background_color, color: siteSettings.announcement_text_color, fontSize: siteSettings.announcement_font_size_px + "px", fontWeight: siteSettings.announcement_font_weight, fontFamily: siteSettings.announcement_font_family, height: siteSettings.announcement_height_px + "px", borderColor: siteSettings.announcement_border_color, borderRadius: siteSettings.announcement_border_radius_px + "px" }}>
+                  <div className="admin-announcement-preview-track" style={{ animationDuration: siteSettings.announcement_speed_ms + "ms" }}><span>{siteSettings.announcement_text || "Your announcement preview will appear here"}</span><span aria-hidden="true">{siteSettings.announcement_text || "Your announcement preview will appear here"}</span></div>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2"><label className="block text-xs font-semibold text-slate-400">Background</label><select value={siteSettings.announcement_background_color === "transparent" ? "transparent" : "custom"} onChange={e => setSiteSettings(v => ({ ...v, announcement_background_color: e.target.value === "transparent" ? "transparent" : "#082319" }))} className="admin-field w-full rounded-xl p-3 text-xs"><option value="transparent">Transparent (recommended)</option><option value="custom">Custom solid colour</option></select>{siteSettings.announcement_background_color !== "transparent" && <input aria-label="Announcement background colour" type="color" value={siteSettings.announcement_background_color} onChange={e => setSiteSettings(v => ({ ...v, announcement_background_color: e.target.value }))} className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-[#061a12] p-1"/>}</div>
+                <label className="block text-xs font-semibold text-slate-400">Text colour<input type="color" value={siteSettings.announcement_text_color === "transparent" ? "#f0fdf4" : siteSettings.announcement_text_color} onChange={e => setSiteSettings(v => ({ ...v, announcement_text_color: e.target.value }))} className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-[#061a12] p-1"/></label>
+                <label className="block text-xs font-semibold text-slate-400">Font family<select value={siteSettings.announcement_font_family} onChange={e => setSiteSettings(v => ({ ...v, announcement_font_family: e.target.value }))} className="admin-field mt-2 w-full rounded-xl p-3 text-xs">{["inherit","Inter","Outfit","Arial","Georgia","system-ui"].map(font => <option key={font} value={font}>{font === "inherit" ? "Website default" : font}</option>)}</select></label>
+                <label className="block text-xs font-semibold text-slate-400">Font weight<select value={siteSettings.announcement_font_weight} onChange={e => setSiteSettings(v => ({ ...v, announcement_font_weight: Number(e.target.value) }))} className="admin-field mt-2 w-full rounded-xl p-3 text-xs"><option value={400}>Regular</option><option value={500}>Medium</option><option value={600}>Semi-bold</option><option value={700}>Bold</option><option value={800}>Extra bold</option><option value={900}>Black</option></select></label>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-slate-400">Font size <span className="float-right text-emerald-300">{siteSettings.announcement_font_size_px}px</span><input type="range" min={10} max={32} step={1} value={siteSettings.announcement_font_size_px} onChange={e => setSiteSettings(v => ({ ...v, announcement_font_size_px: Number(e.target.value) }))} className="mt-3 w-full accent-emerald-400"/></label>
+                <label className="block text-xs font-semibold text-slate-400">Banner height <span className="float-right text-emerald-300">{siteSettings.announcement_height_px}px</span><input type="range" min={24} max={100} step={2} value={siteSettings.announcement_height_px} onChange={e => setSiteSettings(v => ({ ...v, announcement_height_px: Number(e.target.value) }))} className="mt-3 w-full accent-emerald-400"/></label>
+                <label className="block text-xs font-semibold text-slate-400">Scroll duration <span className="float-right text-emerald-300">{(siteSettings.announcement_speed_ms / 1000).toFixed(0)} seconds</span><input type="range" min={8000} max={90000} step={1000} value={siteSettings.announcement_speed_ms} onChange={e => setSiteSettings(v => ({ ...v, announcement_speed_ms: Number(e.target.value) }))} className="mt-3 w-full accent-emerald-400"/></label>
+                <label className="block text-xs font-semibold text-slate-400">Corner radius <span className="float-right text-emerald-300">{siteSettings.announcement_border_radius_px}px</span><input type="range" min={0} max={40} step={1} value={siteSettings.announcement_border_radius_px} onChange={e => setSiteSettings(v => ({ ...v, announcement_border_radius_px: Number(e.target.value) }))} className="mt-3 w-full accent-emerald-400"/></label>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2"><label className="block text-xs font-semibold text-slate-400">Border</label><select value={siteSettings.announcement_border_color === "transparent" ? "transparent" : "custom"} onChange={e => setSiteSettings(v => ({ ...v, announcement_border_color: e.target.value === "transparent" ? "transparent" : "#35e69a" }))} className="admin-field w-full rounded-xl p-3 text-xs"><option value="transparent">No border</option><option value="custom">Custom border colour</option></select>{siteSettings.announcement_border_color !== "transparent" && <input aria-label="Announcement border colour" type="color" value={siteSettings.announcement_border_color} onChange={e => setSiteSettings(v => ({ ...v, announcement_border_color: e.target.value }))} className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-[#061a12] p-1"/>}</div>
+                <label className="block text-xs font-semibold text-slate-400">Activity ticker speed <span className="float-right text-emerald-300">{(siteSettings.ticker_speed_ms / 1000).toFixed(0)} seconds</span><input type="range" min={12000} max={90000} step={1000} value={siteSettings.ticker_speed_ms} onChange={e => setSiteSettings(v => ({ ...v, ticker_speed_ms: Number(e.target.value) }))} className="mt-3 w-full accent-emerald-400"/></label>
+              </div>
               <label className="admin-toggle"><input type="checkbox" checked={siteSettings.live_activity_enabled} onChange={e => setSiteSettings(v => ({ ...v, live_activity_enabled: e.target.checked }))}/> Show live activity ticker</label>
               {settingsMessage && <p role="status" className="rounded-xl border border-white/10 p-3 text-xs text-slate-300">{settingsMessage}</p>}
-              <button disabled={settingsBusy} className="admin-primary-btn rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-50">{settingsBusy ? "Saving…" : "Save presentation settings"}</button>
+              <button disabled={settingsBusy} className="admin-primary-btn rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-50">{settingsBusy ? "Saving…" : "Save announcement settings"}</button>
             </form>
           </section>
         </main>
