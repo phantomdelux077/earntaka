@@ -169,19 +169,29 @@ Deno.serve(async (req) => {
   }
 
   if (action === "coin_adjustment_data") {
-    const [authUsersR, profilesR, historyR] = await Promise.all([
-      adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-      adminClient.from("profiles").select("id,display_name,created_at").order("created_at", { ascending: false }).limit(2000),
+    const [profilesR, historyR] = await Promise.all([
+      adminClient.from("profiles").select("id,display_name,created_at").order("created_at", { ascending: false }).limit(5000),
       adminClient.from("ledger").select("id,user_id,coins,description,created_at,reference_id")
         .eq("entry_type", "admin_adjustment").order("created_at", { ascending: false }).limit(100),
     ]);
-    if (authUsersR.error || profilesR.error || historyR.error) {
-      console.error("Coin adjustment workspace query failed", authUsersR.error?.message, profilesR.error?.message, historyR.error?.message);
+    if (profilesR.error || historyR.error) {
+      console.error("Coin adjustment workspace query failed", profilesR.error?.message, historyR.error?.message);
       return respond({ error: "Coin adjustment data could not be loaded." }, 503);
+    }
+    const authUsers = [];
+    for (let page = 1; page <= 50; page++) {
+      const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 100 });
+      if (error) {
+        console.error("Coin adjustment user directory query failed", error.message);
+        return respond({ error: "User directory could not be loaded." }, 503);
+      }
+      const pageUsers = data?.users || [];
+      authUsers.push(...pageUsers);
+      if (pageUsers.length < 100) break;
     }
     const profiles = profilesR.data || [];
     const profileMap = new Map(profiles.map((profile) => [profile.id, profile]));
-    const users = (authUsersR.data?.users || []).map((authUser) => ({
+    const users = authUsers.map((authUser) => ({
       id: authUser.id,
       email: authUser.email || null,
       display_name: profileMap.get(authUser.id)?.display_name || null,
