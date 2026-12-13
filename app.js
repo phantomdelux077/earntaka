@@ -47,6 +47,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       surveyProviders: [],
       offerwallError: null,
       notificationsChannel: null,
+      ledgerChannel: null,
+      withdrawalsChannel: null,
       chatChannel: null,
       chatMessages: [],
       presentationSettings: { announcement_text: '', announcement_color: '#16a34a', announcement_active: false, ticker_speed_ms: 28000, live_activity_enabled: true },
@@ -250,8 +252,19 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       showToast("Signed in!");
     });
 
-    /* ---------- Coin sound: always attempt playback; browsers may require prior interaction ---------- */
+    /* ---------- Reward and withdrawal sounds ---------- */
     let audioCtx = null;
+    function unlockAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = audioCtx || new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      } catch (_) { /* audio is optional */ }
+    }
+    document.addEventListener("pointerdown", unlockAudio, { passive: true });
+    document.addEventListener("keydown", unlockAudio);
+
     function playCoinSound() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -271,6 +284,28 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           gain.connect(audioCtx.destination);
           osc.start(t0 + i * 0.06);
           osc.stop(t0 + i * 0.06 + 0.3);
+        });
+      } catch (_) { /* audio is optional */ }
+    }
+
+    function playWithdrawalSound() {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const start = audioCtx.currentTime;
+        [659.25, 880, 1174.66].forEach((frequency, index) => {
+          const at = start + index * 0.11;
+          const oscillator = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(frequency, at);
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(0.16, at + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.38);
+          oscillator.connect(gain);
+          gain.connect(audioCtx.destination);
+          oscillator.start(at);
+          oscillator.stop(at + 0.4);
         });
       } catch (_) { /* audio is optional */ }
     }
@@ -376,11 +411,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (error) throw error;
       const rows = data || [];
       const newestKey = rows[0] ? String(rows[0].id ?? rows[0].created_at) : null;
-      // Celebrate only genuinely new credits, not the first page load.
-      if (state.lastLedgerKey !== null && newestKey && newestKey !== state.lastLedgerKey && num(rows[0].coins) > 0) {
-        playCoinSound();
-        showToast(`Verified reward received: +${num(rows[0].coins)} coins!`);
-      }
       state.lastLedgerKey = newestKey;
       state.ledger = rows;
     }
@@ -436,6 +466,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       if (state.chatChannel) {
         supabase.removeChannel(state.chatChannel);
         state.chatChannel = null;
+      }
+      if (state.ledgerChannel) {
+        supabase.removeChannel(state.ledgerChannel);
+        state.ledgerChannel = null;
+      }
+      if (state.withdrawalsChannel) {
+        supabase.removeChannel(state.withdrawalsChannel);
+        state.withdrawalsChannel = null;
       }
       Object.assign(state, {
         balance: 0, ledger: [], rewardCampaigns: [], rewardClaims: [], withdrawals: [], tickets: [], notifications: [], deletion: null,
@@ -528,6 +566,58 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       }
     }
 
+    function subscribeToLedger() {
+      if (!state.userId || state.ledgerChannel) return;
+      state.ledgerChannel = supabase
+        .channel(`user-ledger-${state.userId}`)
+        .on("postgres_changes", {
+          event: "INSERT", schema: "public", table: "ledger",
+          filter: `user_id=eq.${state.userId}`,
+        }, async (payload) => {
+          const entry = payload.new || {};
+          if (num(entry.coins) <= 0) return;
+          try {
+            await Promise.all([loadLedger(), loadBalance()]);
+            renderLedger();
+            renderBalance();
+            playCoinSound();
+            showToast(`Verified task reward received: +${num(entry.coins)} coins!`);
+          } catch (error) {
+            console.warn("Reward activity refresh failed.", error);
+          }
+        })
+        .subscribe();
+    }
+
+    function subscribeToWithdrawals() {
+      if (!state.userId || state.withdrawalsChannel) return;
+      state.withdrawalsChannel = supabase
+        .channel(`user-withdrawals-${state.userId}`)
+        .on("postgres_changes", {
+          event: "UPDATE", schema: "public", table: "withdrawals",
+          filter: `user_id=eq.${state.userId}`,
+        }, async (payload) => {
+          const before = payload.old || {};
+          const after = payload.new || {};
+          if (before.status === after.status) return;
+          try {
+            await loadWithdrawals();
+            renderWithdrawals();
+            if (after.status === "paid") {
+              playWithdrawalSound();
+              showToast("Your Litecoin withdrawal has been paid.");
+            } else if (after.status === "approved") {
+              showToast("Your withdrawal has been approved.");
+            } else if (after.status === "rejected") {
+              showToast("Your withdrawal request was rejected.", true);
+            }
+          } catch (error) {
+            console.warn("Withdrawal status refresh failed.", error);
+          }
+        })
+        .subscribe();
+    }
+
     function subscribeToNotifications() {
       if (!state.userId || state.notificationsChannel) return;
       state.notificationsChannel = supabase
@@ -577,6 +667,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         state.userId = session.user.id;
         state.email = session.user.email || "";
         subscribeToNotifications();
+        subscribeToLedger();
+        subscribeToWithdrawals();
         subscribeToCommunityChat();
         recordSecurityEvent(session);
         await Promise.all([loadOfferwalls(session), loadBalance(), loadProfile(), loadLedger(), loadRewardData(), loadWithdrawals(), loadRecentOffers(), loadTickets(), loadDeletion(), loadNotifications(), loadChatMessages()]);
@@ -1234,6 +1326,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (!res.ok) throw new Error(json.error || `Withdrawal failed (${res.status}).`);
         state.withdrawKey = null;
         $("wDest").value = "";
+        playWithdrawalSound();
         showToast("Withdrawal submitted for manual review.");
         await loadAll();
       } catch (err) {
