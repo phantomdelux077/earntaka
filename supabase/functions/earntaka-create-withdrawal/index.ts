@@ -111,23 +111,38 @@ Deno.serve(async (req) => {
   if (contentLength > 8192) return jsonResponse({ error: "Request too large" }, 413);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const encryptionKey = Deno.env.get("EARNTAKA_ENCRYPTION_KEY");
-  if (!supabaseUrl || !anonKey || !serviceKey || !encryptionKey) {
+  if (!supabaseUrl || !serviceKey || !encryptionKey) {
     console.error("Withdrawal function configuration missing");
     return jsonResponse({ error: "Server configuration error" }, 500);
   }
 
+  // Supabase's gateway has already cryptographically verified this JWT because
+  // verify_jwt remains enabled for this function. Read the verified identity
+  // claims directly instead of calling Auth /user again. That extra getUser()
+  // round-trip rejected valid ES256 user tokens in production.
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return jsonResponse({ error: "Unauthorized" }, 401);
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: authData, error: authError } = await userClient.auth.getUser();
-  const user = authData?.user;
-  if (authError || !user) return jsonResponse({ error: "Unauthorized" }, 401);
+  let claims: Record<string, unknown>;
+  try {
+    const token = authHeader.slice(7).trim();
+    const parts = token.split(".");
+    if (parts.length !== 3) throw new Error("Malformed JWT");
+    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    claims = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "=")));
+  } catch {
+    return jsonResponse({ error: "Unauthorized" }, 401);
+  }
+  const userId = typeof claims.sub === "string" ? claims.sub : "";
+  const issuer = typeof claims.iss === "string" ? claims.iss : "";
+  const role = typeof claims.role === "string" ? claims.role : "";
+  const expiresAt = typeof claims.exp === "number" ? claims.exp : 0;
+  if (!UUID_RE.test(userId) || issuer !== `${supabaseUrl}/auth/v1` ||
+      role !== "authenticated" || expiresAt <= Math.floor(Date.now() / 1000)) {
+    return jsonResponse({ error: "Unauthorized" }, 401);
+  }
+  const user = { id: userId };
 
   let body: Record<string, unknown>;
   try {
