@@ -325,6 +325,8 @@
     .ticker-item { box-sizing:border-box;display:flex;flex:0 0 auto;width:max-content;max-width:88vw;min-height:36px;flex-direction:row;align-items:center;justify-content:center;gap:7px;padding:5px 10px;border:1px solid rgba(74,222,128,.16);border-radius:7px;background:rgba(8,44,27,.92);color:#d1fae5;overflow:hidden;text-align:left; }
     .ticker-name { display:flex;align-items:center;gap:3px;max-width:100%;overflow:hidden;white-space:nowrap;font-size:.64rem;line-height:1;font-weight:800;color:#f0fdf4; }
     .ticker-flag { flex:none;font-size:inherit;line-height:1; }
+    .ticker-flag-img,.chat-flag-img { display:inline-block;flex:none;width:20px;height:15px;object-fit:cover;border-radius:2px;vertical-align:middle; }
+    .profile-flag-img { display:inline-block;flex:none;width:24px;height:18px;object-fit:cover;border-radius:3px;vertical-align:middle; }
     .ticker-name-text { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
     .ticker-label { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.54rem;line-height:1;font-weight:650;color:#86efac; }
     .ticker-amount { display:block;font-size:.66rem;line-height:1;font-weight:850;color:#bbf7d0;font-variant-numeric:tabular-nums; }
@@ -549,8 +551,7 @@
               <input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
             </div>
             <div style="flex:1;min-width:0;">
-              <h2 id="profileDisplayName" style="font-size:1.3rem;word-break:break-word;">EarnTaka User</h2>
-              <div id="profileUsername" class="sec-sub" style="font-weight:700;color:#86efac;">@username</div>
+              <h2 id="profileDisplayName" style="font-size:1.3rem;word-break:break-word;">@username</h2>
               <div id="profileEmail" class="sec-sub" style="word-break:break-all;"></div>
               <div id="profileCountry" class="profile-country">Country unavailable</div>
               <div class="profile-uid">UID: <span id="profileUid">—</span></div>
@@ -599,12 +600,10 @@
           <form id="profileForm" style="margin-top:14px;">
             <label for="pUsername">Username</label>
             <input id="pUsername" type="text" minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required />
-            <label for="pName" style="margin-top:10px;">Display name</label>
-            <div style="display:flex;gap:8px;">
-              <input id="pName" type="text" minlength="2" maxlength="30" autocomplete="nickname" required />
-              <button id="profileSaveBtn" class="btn btn-green btn-sm" type="submit">Save</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="profileSaveBtn" class="btn btn-green btn-sm" type="submit">Save username</button>
             </div>
-            <p class="sec-sub" style="margin-top:7px;">Usernames and display names must both be unique. Staff titles are reserved for verified EarnTaka staff.</p>
+            <p class="sec-sub" style="margin-top:7px;">Your unique username is your public identity. Staff titles are reserved for verified EarnTaka staff.</p>
           </form>
         </div>
 
