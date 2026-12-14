@@ -528,7 +528,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
           '<div class="meta">Callback: ' + esc(p.postback_url || "Generated after deployment") + '</div>' +
           '<div class="meta">Credentials: ' + (p.has_credentials ? "Saved securely" : "Not configured") +
           ' · Signature mapping: ' + esc(p.signature_param || "Not set") + '</div>' +
-          '<div class="meta">' + (p.provider === "ayetstudios" ? 'ayeT signed-query adapter: ' : 'Generic raw-body HMAC adapter: ') + ((p.integration_config || {}).adapter_ready === true ? "READY" : (p.provider === "ayetstudios" ? "NOT READY — requires Publisher API Key, exact security-hash header and externalIdentifier={user_id}" : "NOT READY — requires USD, HMAC-SHA256, signature header, signing secret and {user_id} URL")) + '</div>' +
+          '<div class="meta">' + (p.provider === "ayetstudios" ? 'ayeT signed-query adapter: ' : 'Generic raw-body HMAC adapter: ') + ((p.integration_config || {}).adapter_ready === true ? "READY" : (p.provider === "ayetstudios" ? "NOT READY — requires Publisher API Key, exact security-hash header and externalIdentifier={user_id}" : p.provider === "timewall" ? "TimeWall GET SHA-256 adapter — requires Approved placement, Placement ID, exact uid/user mapping and Postback Hash secret" : "NOT READY — requires USD, HMAC-SHA256, signature header, signing secret and {user_id} URL")) + '</div>' +
           '<div class="meta">' + esc(p.public_note || "") + '</div>';
         const actions = document.createElement("div"); actions.className = "row-actions";
         const edit = document.createElement("button"); edit.className = "btn-dark btn-sm"; edit.type = "button"; edit.textContent = "Edit configuration";
@@ -546,6 +546,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
           $("providerSignatureParamInput").value = p.signature_param || "signature"; $("providerStatusParamInput").value = p.status_param || "status"; $("providerCurrencyParamInput").value = p.currency_param || "currency";
           const cfg = p.integration_config || {};
           $("providerPublisherInput").value = cfg.publisher_id || "";
+          $("providerApprovalInput").value = cfg.approval_status || "pending_approval";
           $("providerApiBaseInput").value = cfg.api_base_url || "";
           $("providerOfferwallUrlInput").value = cfg.offerwall_url_template || "";
           $("providerSurveyUrlInput").value = cfg.survey_url_template || "";
@@ -566,7 +567,9 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         toggle.addEventListener("click", e => run(e.currentTarget, async () => {
           const toggleGuidance = p.provider === "ayetstudios"
             ? "Enable only after ayeT approval and a successful signed conversion test. The Publisher API Key signs callbacks; the offerwall URL must pass externalIdentifier={user_id}. Reversal handling must also be tested."
-            : "Enable only after the provider has been approved and tested with the documented raw-body HMAC-SHA256 callback contract. This generic adapter cannot support other signature schemes or provider-specific API protocols.";
+            : p.provider === "timewall"
+              ? "Enable only after TimeWall approves the placement, the Placement ID and Postback Hash secret are saved, and both a credit and chargeback test have been verified. The callback verifies SHA-256(userID + exact revenue text + secret)."
+              : "Enable only after the provider has been approved and tested with the documented raw-body HMAC-SHA256 callback contract. This generic adapter cannot support other signature schemes or provider-specific API protocols.";
           const ok = await askAction({title:(p.enabled?"Pause ":"Enable ")+p.display_name+"?",text:toggleGuidance,noInput:true,okText:p.enabled?"Pause":"Enable",danger:p.enabled});
           if (!ok) return;
           await api({action:"update_provider_setting",operation:"toggle",provider:p.provider,enabled:!p.enabled});
@@ -599,7 +602,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
           amount_param:$("providerAmountParamInput").value.trim(),
           signature_param:$("providerSignatureParamInput").value.trim(), status_param:$("providerStatusParamInput").value.trim(), currency_param:$("providerCurrencyParamInput").value.trim(),
           public_note:$("providerNoteInput").value.trim(),
-          integration_config:{publisher_id:$("providerPublisherInput").value.trim(),api_base_url:$("providerApiBaseInput").value.trim(),offerwall_url_template:$("providerOfferwallUrlInput").value.trim(),survey_url_template:$("providerSurveyUrlInput").value.trim(),signature_algorithm:$("providerSignatureAlgorithmInput").value,signature_header:$("providerSignatureHeaderInput").value.trim(),success_value:$("providerSuccessValueInput").value.trim(),reversal_value:$("providerReversalValueInput").value.trim(),minimum_reward:Number($("providerMinRewardInput").value),maximum_reward:Number($("providerMaxRewardInput").value),allowed_ips:$("providerAllowedIpsInput").value.split(",").map(v=>v.trim()).filter(Boolean)},
+          integration_config:{publisher_id:$("providerPublisherInput").value.trim(),approval_status:$("providerApprovalInput").value,api_base_url:$("providerApiBaseInput").value.trim(),offerwall_url_template:$("providerOfferwallUrlInput").value.trim(),survey_url_template:$("providerSurveyUrlInput").value.trim(),signature_algorithm:$("providerSignatureAlgorithmInput").value,signature_header:$("providerSignatureHeaderInput").value.trim(),success_value:$("providerSuccessValueInput").value.trim(),reversal_value:$("providerReversalValueInput").value.trim(),minimum_reward:Number($("providerMinRewardInput").value),maximum_reward:Number($("providerMaxRewardInput").value),allowed_ips:$("providerAllowedIpsInput").value.split(",").map(v=>v.trim()).filter(Boolean)},
           credentials:Object.fromEntries([["api_key",$("providerApiKeyInput").value],["api_secret",$("providerApiSecretInput").value],["postback_secret",$("providerSecretInput").value]].filter(([,v])=>v))
         };
         await api(payload); resetProviderForm();
