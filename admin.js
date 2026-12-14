@@ -13,7 +13,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
 
     const $ = (id) => document.getElementById(id);
     const num = (v) => Number(v) || 0;
-    const COINS_PER_USD = 80;
+    const COINS_PER_USD = 100;
     const coinsToCents = (coins) => Math.ceil(Math.max(0, num(coins)) * 100 / COINS_PER_USD);
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const fmt = (d) => (d ? new Date(d).toLocaleString() : "");
@@ -523,7 +523,7 @@ if (new URLSearchParams(window.location.search).get("embedded") === "1") {
         details.innerHTML = '<strong>' + esc(p.display_name) + '</strong> · ' +
           (p.enabled ? '<span class="status-pill">ENABLED</span>' : '<span class="status-pill unverified">DISABLED</span>') +
           '<div class="meta">ID: ' + esc(p.provider) + ' · ' + esc(p.integration_type || "postback") +
-          ' · ' + esc(p.currency || "USD") + ' · ' + esc(p.coins_per_unit || 100) + ' coins/unit</div>' +
+          ' · ' + esc(p.currency || "USD") + ' · ' + esc(p.coins_per_unit || 80) + ' coins/unit</div>' +
           '<div class="meta">Website: ' + esc(p.website_url || "Not set") + '</div>' +
           '<div class="meta">Callback: ' + esc(p.postback_url || "Generated after deployment") + '</div>' +
           '<div class="meta">Credentials: ' + (p.has_credentials ? "Saved securely" : "Not configured") +

@@ -33,7 +33,17 @@ export default function CoinAdjustments() {
   const invoke = useCallback(async (body: Record<string, unknown>) => {
     if (!supabase) throw new Error("Admin app Supabase configuration is missing.");
     const { data, error } = await supabase.functions.invoke("earntaka-admin-withdrawals", { body });
-    if (error) throw error;
+    if (error) {
+      const response = (error as { context?: unknown }).context;
+      if (response instanceof Response) {
+        const payload = await response.clone().json().catch(() => null) as { error?: string } | null;
+        if (response.status === 403 && payload?.error === "Forbidden") {
+          throw new Error("This signed-in account is not registered as an EarnTaka administrator. Sign out and sign in with the Owner account to use coin adjustments.");
+        }
+        if (payload?.error) throw new Error(payload.error);
+      }
+      throw new Error(error instanceof Error ? error.message : "The admin request failed. Please try again.");
+    }
     if (data?.error) throw new Error(data.error);
     return data;
   }, []);

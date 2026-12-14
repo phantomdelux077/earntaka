@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       SUPABASE_PUBLISHABLE_KEY: "sb_publishable_D7GQEVwNmheMQKLXeuMYVA_W7UniOta",
       SUPPORT_EMAIL: "support.earntaka@gmail.com",
       MIN_WITHDRAW_COINS: 50,
-      COINS_PER_USD: 80,
+      COINS_PER_USD: 100,
       LEDGER_LIMIT: 1000,
     };
 
