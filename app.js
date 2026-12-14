@@ -242,7 +242,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { username, name, signup_country: signupCountry }, emailRedirectTo: window.location.origin },
+          options: { data: { username, signup_country: signupCountry }, emailRedirectTo: window.location.origin },
         });
         setBusy(btn, false);
         if (error) {
@@ -558,7 +558,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const isSignup = String(entry.label || '').trim().toLowerCase() === 'new account' || entry.type === 'signup';
       const activityLabel = isSignup ? 'Joined EarnTaka' : (entry.label || 'Activity');
       const amountMarkup = isSignup ? '' : `<strong class="ticker-amount">${esc(entry.amount || '—')}</strong>`;
-      return `<span class="ticker-item"><strong class="ticker-name">${countryFlagEmoji(entry.country_code) ? `<span class="ticker-flag">${countryFlagEmoji(entry.country_code)}</span>` : ""}<span class="ticker-name-text">${esc(entry.name || 'EarnTaka member')}</span></strong><span class="ticker-label">${esc(activityLabel)}</span>${amountMarkup}<span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`;
+      return `<span class="ticker-item"><strong class="ticker-name">${countryFlagImage(entry.country_code, "ticker-flag-img")}<span class="ticker-name-text">${esc(entry.name || 'EarnTaka member')}</span></strong><span class="ticker-label">${esc(activityLabel)}</span>${amountMarkup}<span class="ticker-time" data-created-at="${esc(entry.created_at || '')}">${esc(relativeActivityTime(entry.created_at))}</span></span>`;
     }
 
     function startTickerMarquee(items, cycleDuration) {
@@ -943,12 +943,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
           item.className = "chat-message" + (message.user_id === state.userId ? " mine" : "");
           const head = document.createElement("div");
           head.className = "chat-message-head";
-          const flag = countryFlagEmoji(message.sender_country_code);
-          if (flag) {
-            const flagNode = document.createElement("span");
-            flagNode.className = "chat-flag";
-            flagNode.textContent = flag;
-            flagNode.setAttribute("aria-label", countryDisplayName(message.sender_country_code));
+          const flagCode = String(message.sender_country_code || "").trim().toLowerCase();
+          if (/^[a-z]{2}$/.test(flagCode) && flagCode !== "xx" && flagCode !== "t1") {
+            const flagNode = document.createElement("img");
+            flagNode.className = "chat-flag-img";
+            flagNode.src = `https://flagcdn.com/w40/${flagCode}.png`;
+            flagNode.alt = `${countryDisplayName(flagCode)} flag`;
+            flagNode.width = 20;
+            flagNode.height = 15;
+            flagNode.loading = "lazy";
+            flagNode.decoding = "async";
             head.appendChild(flagNode);
           }
           const name = document.createElement("span");
@@ -998,6 +1002,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const code = String(value || "").trim().toUpperCase();
       if (!/^[A-Z]{2}$/.test(code) || code === "XX" || code === "T1") return "";
       return String.fromCodePoint(...Array.from(code, (letter) => 127397 + letter.charCodeAt(0)));
+    }
+
+    function countryFlagImage(code, className = "country-flag-img") {
+      const normalized = String(code || "").trim().toLowerCase();
+      if (!/^[a-z]{2}$/.test(normalized) || normalized === "xx" || normalized === "t1") return "";
+      const label = countryDisplayName(normalized.toUpperCase());
+      return `<img class="${className}" src="https://flagcdn.com/w40/${normalized}.png" alt="${esc(label)} flag" width="20" height="15" loading="lazy" decoding="async" />`;
     }
 
     function countryDisplayName(value) {
@@ -1108,8 +1119,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     function renderProfile() {
       const p = state.profile;
-      const name = (p && p.display_name) || state.email.split('@')[0] || 'EarnTaka User';
-      const initial = name.charAt(0).toUpperCase();
+      const username = (p && p.username) || state.email.split('@')[0] || 'member';
+      const name = '@' + username;
+      const initial = username.charAt(0).toUpperCase();
       const positive = state.ledger.filter((l) => num(l.coins) > 0);
       const last30 = positive.filter((l) => Date.now() - new Date(l.created_at).getTime() <= 30 * 86400000);
       const total = positive.reduce((sum, l) => sum + num(l.coins), 0);
@@ -1118,14 +1130,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const surveys = positive.filter((l) => /survey/i.test(String(l.description || '') + ' ' + String(l.entry_type || ''))).length;
       const level = Math.floor(Math.sqrt(total / 1000)) + 1;
       $('profileDisplayName').textContent = name;
-      $('profileUsername').textContent = p && p.username ? '@' + p.username : '';
       $('profileEmail').textContent = state.email;
       const profileCountryCode = p && p.country_code ? String(p.country_code).toUpperCase() : "";
-      const profileFlag = countryFlagEmoji(profileCountryCode);
-      $('profileCountry').textContent = profileCountryCode ? profileFlag + ' ' + countryDisplayName(profileCountryCode) : 'Country unavailable';
+      $('profileCountry').innerHTML = profileCountryCode
+        ? countryFlagImage(profileCountryCode, "profile-flag-img") + `<span>${esc(countryDisplayName(profileCountryCode))}</span>`
+        : 'Country unavailable';
       $('profileUid').textContent = state.userId || '—';
       $('pUsername').value = (p && p.username) || '';
-      $('pName').value = (p && p.display_name) || '';
       const hasSavedPhoto = Boolean(p && p.avatar_path);
       renderAvatar($('avatarBtn'), state.avatarUrl, initial, hasSavedPhoto);
       renderAvatar($('profileAvatarLg'), state.avatarUrl, initial, hasSavedPhoto);
@@ -1553,20 +1564,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       e.preventDefault();
       const btn = $("profileSaveBtn");
       const username = $("pUsername").value.trim().toLowerCase();
-      const name = $("pName").value.trim();
       if (!isValidUsername(username)) return showToast("Username must be 3–20 characters and use only letters, numbers, or underscores.", true);
-      if (!isValidName(name)) return showToast("Display name must be 2–30 characters: letters, numbers, spaces, dots, dashes or underscores.", true);
       setBusy(btn, true, "Saving…");
       try {
-        if (isReservedIdentityName(username) || isReservedIdentityName(name)) {
+        if (isReservedIdentityName(username)) {
           throw new Error("Staff titles such as Admin, Owner, Moderator, Manager and Support are reserved for EarnTaka staff.");
         }
-        const { error } = await supabase.from("profiles").update({ username, display_name: name }).eq("id", state.userId);
+        const { error } = await supabase.from("profiles").update({ username }).eq("id", state.userId);
         if (error) {
-          if (error.code === "23505") throw new Error("That username or display name is already in use.");
+          if (error.code === "23505") throw new Error("That username is already in use.");
           throw error;
         }
-        showToast("Username and display name updated.");
+        showToast("Username updated.");
         await loadAll();
       } catch (err) {
         showToast(err.message || "Could not save your name.", true);
