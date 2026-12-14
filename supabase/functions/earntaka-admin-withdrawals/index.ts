@@ -748,8 +748,19 @@ Deno.serve(async (req) => {
         if(currentError||!current) return respond({error:"Provider was not found."},404);
         const config = current.integration_config || {};
         const isAyet = provider === "ayetstudios";
+        const isTimewall = provider === "timewall";
         const offerwallTemplate = typeof config.offerwall_url_template === "string" ? config.offerwall_url_template : "";
         let validAyetTemplate = false;
+        let validTimewallTemplate = false;
+        if (isTimewall) {
+          try {
+            const templateUrl = new URL(offerwallTemplate);
+            validTimewallTemplate = templateUrl.protocol === "https:" &&
+              templateUrl.hostname === "timewall.io" &&
+              templateUrl.searchParams.get("oid") === "{publisher_id}" &&
+              templateUrl.searchParams.get("uid") === "{user_id}";
+          } catch { /* Invalid TimeWall direct link template. */ }
+        }
         if (isAyet) {
           try {
             const templateUrl = new URL(offerwallTemplate);
@@ -758,13 +769,18 @@ Deno.serve(async (req) => {
           } catch { /* Invalid or incomplete ayeT offerwall URL. */ }
         }
         if (current.integration_type !== "postback" || String(current.currency).toUpperCase() !== "USD" || config.adapter_ready !== true ||
-            config.signature_algorithm !== "hmac_sha256" || !current.credentials_encrypted ||
-            (isAyet
-              ? config.signature_header !== "X-Ayetstudios-Security-Hash" || !validAyetTemplate
-              : (!config.signature_header || !offerwallTemplate.includes("{user_id}")))) {
-          return respond({error: isAyet
-            ? "ayeT needs its exact security-hash header, externalIdentifier={user_id} offerwall URL and encrypted Publisher API Key before it can be enabled."
-            : "This provider needs a supported HMAC-SHA256 postback configuration and a signing secret before it can be enabled."},409);
+            !current.credentials_encrypted ||
+            (isTimewall
+              ? config.signature_algorithm !== "sha256_concat" || config.approval_status !== "approved" || !validTimewallTemplate || !config.publisher_id
+              : (config.signature_algorithm !== "hmac_sha256" ||
+                (isAyet
+                  ? config.signature_header !== "X-Ayetstudios-Security-Hash" || !validAyetTemplate
+                  : (!config.signature_header || !offerwallTemplate.includes("{user_id}")))))) {
+          return respond({error: isTimewall
+            ? "TimeWall requires Approved placement status, its exact placement ID, the TimeWall direct-link template, SHA-256 hash adapter and saved Postback Hash secret."
+            : isAyet
+              ? "ayeT needs its exact security-hash header, externalIdentifier={user_id} offerwall URL and encrypted Publisher API Key before it can be enabled."
+              : "This provider needs a supported HMAC-SHA256 postback configuration and a signing secret before it can be enabled."},409);
         }
         try {
           const savedCredentials = await decryptProviderSecret(current.credentials_encrypted,encryptionKey);
@@ -773,7 +789,9 @@ Deno.serve(async (req) => {
           if (typeof signingCredential !== "string" || signingCredential.length < 16) {
             return respond({error: isAyet
               ? "Add the ayeT Publisher API Key in the API key field before enabling this provider."
-              : "Add a postback signing secret of at least 16 characters before enabling this provider."},409);
+              : isTimewall
+                ? "Add the TimeWall Postback Hash secret in the postback signing secret field before enabling this provider."
+                : "Add a postback signing secret of at least 16 characters before enabling this provider."},409);
           }
         } catch {
           return respond({error:"Saved provider credentials could not be verified. Re-enter the provider credential."},409);
@@ -827,10 +845,15 @@ Deno.serve(async (req) => {
       try { credentialsEncrypted = await encryptProviderSecret(JSON.stringify(mergedCredentials),encryptionKey); }
       catch { return respond({error:"Provider credentials could not be encrypted."},500); }
     }
-    if (String(rawConfig.signature_algorithm || "hmac_sha256") !== "hmac_sha256") {
-      return respond({ error: "Only HMAC-SHA256 signed callbacks are supported by this adapter." }, 400);
+    const isTimewallProvider = provider === "timewall";
+    if (isTimewallProvider
+      ? String(rawConfig.signature_algorithm || "") !== "sha256_concat"
+      : String(rawConfig.signature_algorithm || "hmac_sha256") !== "hmac_sha256") {
+      return respond({ error: isTimewallProvider
+        ? "TimeWall requires its SHA-256 userID + exact revenue text + Postback Hash secret adapter."
+        : "Only HMAC-SHA256 signed callbacks are supported by this adapter." }, 400);
     }
-    const signatureAlgorithm = "hmac_sha256";
+    const signatureAlgorithm = isTimewallProvider ? "sha256_concat" : "hmac_sha256";
     if (Array.isArray(rawConfig.allowed_ips) && rawConfig.allowed_ips.length > 0) {
       return respond({ error: "IP allowlists are disabled because direct Edge Function requests do not provide a trusted client-IP header. HMAC verification remains mandatory." }, 400);
     }
@@ -850,6 +873,16 @@ Deno.serve(async (req) => {
       /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "";
     const isAyetProvider = provider === "ayetstudios";
     let validAyetOfferwallTemplate = false;
+    let validTimewallOfferwallTemplate = false;
+    if (isTimewallProvider) {
+      try {
+        const templateUrl = new URL(offerwallUrlTemplate);
+        validTimewallOfferwallTemplate = templateUrl.protocol === "https:" &&
+          templateUrl.hostname === "timewall.io" &&
+          templateUrl.searchParams.get("oid") === "{publisher_id}" &&
+          templateUrl.searchParams.get("uid") === "{user_id}";
+      } catch { /* TimeWall stays unready until its exact direct-link template is saved. */ }
+    }
     if (isAyetProvider) {
       try {
         const templateUrl = new URL(offerwallUrlTemplate);
@@ -860,11 +893,15 @@ Deno.serve(async (req) => {
     const hasSigningCredential = isAyetProvider
       ? typeof mergedCredentials.publisher_api_key === "string" && mergedCredentials.publisher_api_key.length >= 16
       : typeof mergedCredentials.postback_secret === "string" && mergedCredentials.postback_secret.length >= 16;
-    const adapterReady = integrationType === "postback" && currency === "USD" && signatureAlgorithm === "hmac_sha256" &&
-      (isAyetProvider
-        ? signatureHeader === "X-Ayetstudios-Security-Hash" && validAyetOfferwallTemplate
-        : !!signatureHeader && offerwallUrlTemplate.includes("{user_id}")) &&
-      hasSigningCredential;
+    const adapterReady = integrationType === "postback" && currency === "USD" &&
+      (isTimewallProvider
+        ? signatureAlgorithm === "sha256_concat" && validTimewallOfferwallTemplate &&
+          typeof rawConfig.publisher_id === "string" && rawConfig.publisher_id.trim().length > 0 && hasSigningCredential
+        : signatureAlgorithm === "hmac_sha256" &&
+          (isAyetProvider
+            ? signatureHeader === "X-Ayetstudios-Security-Hash" && validAyetOfferwallTemplate
+            : !!signatureHeader && offerwallUrlTemplate.includes("{user_id}")) &&
+          hasSigningCredential);
     const values: Record<string,unknown> = {
       provider,display_name:displayName,website_url:websiteUrl || null,integration_type:integrationType,
       currency,coins_per_unit:coinsPerUnit,user_id_param:body.user_id_param,
@@ -878,6 +915,10 @@ Deno.serve(async (req) => {
         signature_header: signatureHeader,
         success_value: successValue,
         reversal_value: reversalValue,
+        approval_status: isTimewallProvider && ["pending_approval","approved","rejected"].includes(String(rawConfig.approval_status))
+          ? String(rawConfig.approval_status) : (isTimewallProvider ? "pending_approval" : undefined),
+        revenue_param: isTimewallProvider ? "revenue" : undefined,
+        original_txid_param: isTimewallProvider ? "original_txid" : undefined,
         minimum_reward: minimumReward,
         maximum_reward: maximumReward,
         allowed_ips: Array.isArray(rawConfig.allowed_ips) ? rawConfig.allowed_ips.filter((v): v is string => typeof v === "string" && v.length <= 64).slice(0,50) : [],
@@ -893,8 +934,8 @@ Deno.serve(async (req) => {
       return respond({success:true,provider:data});
     }
     if (operation !== "update") return respond({error:"Invalid provider operation."},400);
-    // Any ayeT configuration edit requires a fresh signed callback test before re-enabling.
-    if (provider === "ayetstudios") values.enabled = false;
+    // Provider-specific configuration changes always pause TimeWall pending a fresh approval and callback test.
+    if (provider === "ayetstudios" || provider === "timewall") values.enabled = false;
     else delete values.enabled;
     const {data,error}=await adminClient.from("provider_settings").update(values).eq("provider",provider).select("provider,display_name,enabled").maybeSingle();
     if(error||!data) return respond({error:"Provider configuration could not be saved."},500);
