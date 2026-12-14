@@ -20,18 +20,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "");
     const coinsToUsd = (c) => (num(c) / CONFIG.COINS_PER_USD).toFixed(2);
     const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-    const isValidName = (v) => v.length >= 2 && v.length <= 30 && /^[\p{L}\p{N} ._-]+$/u.test(v);
     const isValidUsername = (v) => /^[a-z0-9][a-z0-9_]{2,19}$/.test(v);
     const isReservedIdentityName = (v) => /(^|[^a-z0-9])(admin|administrator|owner|moderator|manager|staff|support|team|official|employee|operator|helpdesk|earntaka|developer|founder|ceo|cto|security|service|agent)([a-z0-9_]*|$)/i.test(v.toLowerCase());
-    function makeUsernameSuggestion() {
-      const first = ["bright", "swift", "clever", "happy", "calm", "golden", "silver", "gentle", "brave", "lucky"];
-      const second = ["otter", "falcon", "tiger", "panda", "comet", "river", "maple", "sparrow", "turtle", "fox"];
-      const bytes = new Uint32Array(3);
-      crypto.getRandomValues(bytes);
-      const suffix = String(bytes[2] % 10000).padStart(4, "0");
-      return first[bytes[0] % first.length] + second[bytes[1] % second.length] + suffix;
-    }
-
     const state = {
       balance: 0,
       earningsSummary: null,
@@ -167,7 +157,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       $("modalHeading").textContent = isSignup ? "Create your account" : "Welcome back";
       $("modalSub").textContent = isSignup ? "Join EarnTaka (18+) and track verified rewards." : "Sign in to continue earning with EarnTaka.";
       $("nameGroup").classList.toggle("hidden", !isSignup);
-      if (isSignup) $("authUsername").value = makeUsernameSuggestion();
       $("termsGroup").classList.toggle("hidden", !isSignup);
       $("forgotRow").classList.toggle("hidden", isSignup);
       $("authPassword").autocomplete = isSignup ? "new-password" : "current-password";
@@ -220,7 +209,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
       if (state.authMode === "signup") {
         const username = $("authUsername").value.trim().toLowerCase();
-        const name = username;
         if (!isValidUsername(username)) return modalMsg("Username must be 3–20 characters and use only letters, numbers, or underscores.");
         if (isReservedIdentityName(username)) {
           return modalMsg("Staff titles such as Admin, Owner, Moderator, Manager and Support are reserved for EarnTaka staff.");
@@ -248,7 +236,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         if (error) {
           if (/already registered|already exists/i.test(error.message)) return modalMsg("This email address is already registered.");
           if (/database error saving new user|duplicate key|unique constraint|protected EarnTaka/i.test(error.message)) {
-            $("authUsername").value = makeUsernameSuggestion();
             return modalMsg("That username is already taken or protected. A fresh username suggestion is ready; please choose another username.");
           }
           return modalMsg(error.message);
