@@ -872,6 +872,19 @@ Deno.serve(async (req) => {
     const offerwallUrlTemplate = typeof rawConfig.offerwall_url_template === "string" &&
       /^https:\/\//i.test(rawConfig.offerwall_url_template) ? rawConfig.offerwall_url_template.slice(0,1000) : "";
     const isAyetProvider = provider === "ayetstudios";
+    if (isTimewallProvider && (
+      coinsPerUnit !== 80 ||
+      body.user_id_param !== "user" ||
+      body.transaction_id_param !== "txid" ||
+      body.amount_param !== "amount" ||
+      body.signature_param !== "hash" ||
+      body.status_param !== "type" ||
+      successValue !== "credit" ||
+      reversalValue !== "chargeback" ||
+      signatureHeader !== ""
+    )) {
+      return respond({ error: "TimeWall mappings are fixed: 80 coins per USD, user/txid/amount/hash/type query fields, credit/chargeback event values, and no signature header." }, 400);
+    }
     let validAyetOfferwallTemplate = false;
     let validTimewallOfferwallTemplate = false;
     if (isTimewallProvider) {
