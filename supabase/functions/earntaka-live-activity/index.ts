@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     db.from("withdrawals").select("user_id, method, net_coins, paid_at")
       .eq("status", "paid").eq("method", "LTC").not("paid_at", "is", null).gt("net_coins", 0).not("user_id", "is", null)
       .gte("paid_at", activitySince).order("paid_at", { ascending: false }).limit(6),
-    db.from("profiles").select("id, display_name, country_code, created_at")
+    db.from("profiles").select("id, username, country_code, created_at")
       .gte("created_at", activitySince).order("created_at", { ascending: false }).limit(8),
     db.from("ledger").select("user_id, coins, entry_type, description, created_at")
       .gt("coins", 0).not("user_id", "is", null).gte("created_at", activitySince)
@@ -58,17 +58,17 @@ Deno.serve(async (req) => {
   const names = new Map<string, string>();
   const countries = new Map<string, string>();
   for (const profile of signups.data || []) {
-    names.set(profile.id, (profile.display_name || "").trim().slice(0, 30) || "EarnTaka member");
+    names.set(profile.id, (profile.username || "").trim().slice(0, 20) || "EarnTaka member");
     if (typeof profile.country_code === "string" && /^[A-Z]{2}$/.test(profile.country_code)) countries.set(profile.id, profile.country_code);
   }
   if (userIds.length) {
-    const { data, error } = await db.from("profiles").select("id, display_name, country_code").in("id", userIds);
+    const { data, error } = await db.from("profiles").select("id, username, country_code").in("id", userIds);
     if (error) {
       console.error("Live activity profile lookup failed");
       return json({ error: "Activity temporarily unavailable" }, 503);
     }
     for (const profile of data || []) {
-      names.set(profile.id, (profile.display_name || "").trim().slice(0, 30) || "EarnTaka member");
+      names.set(profile.id, (profile.username || "").trim().slice(0, 20) || "EarnTaka member");
       if (typeof profile.country_code === "string" && /^[A-Z]{2}$/.test(profile.country_code)) countries.set(profile.id, profile.country_code);
     }
   }
