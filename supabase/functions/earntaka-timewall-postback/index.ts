@@ -189,6 +189,29 @@ Deno.serve(async (req) => {
     if (revenue >= 0 || currencyAmount >= 0 || !originalTransactionId || originalTransactionId.length > 200) {
       return json({ error: "TimeWall chargeback requires negative amounts and original_txid" }, 400);
     }
+    const originalRevenueCents = Math.round(Math.abs(revenue) * 100);
+    const originalLookup = await admin.from("provider_events")
+      .select("coins,status").eq("provider", "timewall")
+      .eq("provider_transaction_id", originalTransactionId).maybeSingle();
+    if (originalLookup.error) {
+      console.error("TimeWall original credit lookup failed", originalLookup.error.message);
+      return json({ error: "Original TimeWall credit lookup failed" }, 503);
+    }
+    if (!originalLookup.data) return json({ error: "Original TimeWall credit was not found" }, 404);
+    if (originalLookup.data.status === "reversed") return json({ success: true, duplicate: true });
+    const originalFinance = await admin.from("offerwall_postbacks")
+      .select("payout_cents").eq("provider", "timewall")
+      .eq("provider_transaction_id", originalTransactionId).maybeSingle();
+    if (originalFinance.error || !originalFinance.data) {
+      console.error("TimeWall original finance record lookup failed", originalFinance.error?.message);
+      return json({ error: "Original TimeWall finance record is unavailable" }, 503);
+    }
+    // The shared finance RPC performs a full reversal. Refuse a partial/mismatched
+    // callback rather than deducting more coins or USD revenue than TimeWall reversed.
+    if (Math.abs(currencyAmount) !== Number(originalLookup.data.coins) ||
+        originalRevenueCents !== Number(originalFinance.data.payout_cents)) {
+      return json({ error: "TimeWall chargeback does not match the original credit in full" }, 409);
+    }
     const { data, error } = await admin.rpc("process_provider_postback", {
       p_provider: "timewall",
       p_transaction_id: originalTransactionId,
