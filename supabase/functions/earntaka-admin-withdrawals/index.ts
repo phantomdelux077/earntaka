@@ -119,18 +119,6 @@ Deno.serve(async (req) => {
   }
   if (!adminRow) return respond({ error: "Forbidden" }, 403);
 
-  const { data: assurance, error: assuranceError } = await userClient.auth.mfa.getAuthenticatorAssuranceLevel(
-    authHeader.slice("Bearer ".length),
-  );
-  if (assuranceError) {
-    console.error("Administrator MFA verification failed", assuranceError.message);
-    return respond({ error: "Could not verify administrator MFA", code: "mfa_check_failed" }, 503);
-  }
-  if (assurance.currentLevel !== "aal2" || assurance.nextLevel !== "aal2") {
-    return respond({ error: "Administrator authenticator verification is required", code: "mfa_required" }, 403);
-  }
-
-
   const adminRole = adminRow.role || "moderator";
   const rolePermissions: Record<string, string[]> = {
     owner: ["*"],
