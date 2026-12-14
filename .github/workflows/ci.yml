@@ -34,7 +34,7 @@ jobs:
       - run: deno check supabase/functions/earntaka-admin-withdrawals/index.ts
       - run: deno check supabase/functions/earntaka-create-withdrawal/index.ts
       - run: deno check supabase/functions/earntaka-provider-postback/index.ts
-          deno check supabase/functions/earntaka-timewall-postback/index.ts
+      - run: deno check supabase/functions/earntaka-timewall-postback/index.ts
 
 
   migration-regression:
