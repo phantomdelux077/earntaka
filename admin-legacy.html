@@ -314,14 +314,15 @@
     <label for="providerAmountParamInput">Callback reward amount parameter</label><input id="providerAmountParamInput" maxlength="80" value="amount" />
     <label for="providerSignatureParamInput">Signature parameter/header (if used)</label><input id="providerSignatureParamInput" maxlength="80" value="signature" />
     <div class="workspace-grid"><div><label for="providerStatusParamInput">Completion / reversal status parameter</label><input id="providerStatusParamInput" maxlength="80" value="status" /></div><div><label for="providerCurrencyParamInput">Currency parameter (optional)</label><input id="providerCurrencyParamInput" maxlength="80" value="currency" /></div></div>
-    <label for="providerPublisherInput">Publisher / app ID</label><input id="providerPublisherInput" maxlength="160" placeholder="Your publisher or app identifier" />
+    <label for="providerPublisherInput">Publisher / app ID / TimeWall Placement ID</label><input id="providerPublisherInput" maxlength="160" placeholder="TimeWall oid placement ID or publisher identifier" />
+    <label for="providerApprovalInput">Provider approval status (TimeWall)</label><select id="providerApprovalInput"><option value="pending_approval">Pending provider review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
     <label for="providerApiBaseInput">Provider API base URL</label><input id="providerApiBaseInput" type="url" maxlength="300" placeholder="https://api.provider.example" />
     <label for="providerOfferwallUrlInput">Offerwall URL template (optional)</label><input id="providerOfferwallUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/wall?uid={user_id}" />
     <label for="providerSurveyUrlInput">Survey wall URL template (optional)</label><input id="providerSurveyUrlInput" type="text" maxlength="1000" placeholder="https://provider.example/surveys?uid={user_id}" />
     <p class="meta">Use the matching template for each product. A survey URL is never inferred from an offerwall URL. Both templates must use HTTPS and include {user_id}.</p>
-    <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256 (supported)</option></select>
+    <label for="providerSignatureAlgorithmInput">Signature algorithm</label><select id="providerSignatureAlgorithmInput"><option value="hmac_sha256">HMAC-SHA256 (generic / ayeT)</option><option value="sha256_concat">TimeWall SHA-256 (userID + revenue + secret)</option></select>
     <label for="providerSignatureHeaderInput">Signature HTTP header</label><input id="providerSignatureHeaderInput" maxlength="80" placeholder="X-Provider-Signature" />
-    <p class="meta">Generic providers use the raw-body HMAC-SHA256 adapter. ayeT-Studios uses its dedicated signed-query adapter: set the header exactly to X-Ayetstudios-Security-Hash and include externalIdentifier={user_id} in the HTTPS offerwall URL. The API key / publisher token field below must contain your ayeT Publisher API Key; a generic postback secret is not used for ayeT.</p>
+    <p class="meta">Generic providers use raw-body HMAC-SHA256. ayeT-Studios uses its dedicated signed-query adapter. TimeWall uses a GET callback with SHA-256 of the exact userID + revenue text + Postback Hash secret; its hash is a query parameter, not an HTTP header. Set TimeWall placement ID in Publisher / app ID, use the TimeWall direct-link template with oid={publisher_id} and uid={user_id}, and save the Postback Hash secret below. Keep it disabled until TimeWall approves the placement and a test callback succeeds.</p>
     <div class="workspace-grid">
       <div><label for="providerSuccessValueInput">Success status value</label><input id="providerSuccessValueInput" maxlength="40" value="1" /></div>
       <div><label for="providerReversalValueInput">Reversal / chargeback value</label><input id="providerReversalValueInput" maxlength="40" value="-1" /></div>
@@ -330,13 +331,13 @@
       <div><label for="providerMinRewardInput">Minimum reward amount</label><input id="providerMinRewardInput" type="number" min="0" step="0.0001" value="0" /></div>
       <div><label for="providerMaxRewardInput">Maximum reward amount (0 = no cap)</label><input id="providerMaxRewardInput" type="number" min="0" step="0.0001" value="0" /></div>
     </div>
-    <p class="meta">Callback IP allowlists are currently disabled because this endpoint cannot verify client-supplied IP headers. Use the mandatory HMAC-SHA256 signature instead.</p>
+    <p class="meta">TimeWall callback hash verification is mandatory. Do not configure a client-supplied IP allowlist here; use TimeWall's hash verification and keep the provider disabled until testing is complete.</p>
     <input id="providerAllowedIpsInput" type="hidden" value="" />
     <div class="workspace-grid">
       <div><label for="providerApiKeyInput">API key / publisher token (ayeT Publisher API Key)</label><input id="providerApiKeyInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted; blank keeps saved key" /></div>
       <div><label for="providerApiSecretInput">API secret</label><input id="providerApiSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted" /></div>
     </div>
-    <label for="providerSecretInput">Postback signing secret</label><input id="providerSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted; blank keeps saved secret" />
+    <label for="providerSecretInput">Postback signing secret / TimeWall Postback Hash secret</label><input id="providerSecretInput" type="password" autocomplete="new-password" maxlength="2000" placeholder="Stored encrypted; blank keeps saved secret" />
     <label for="providerNoteInput">Internal notes</label><textarea id="providerNoteInput" rows="2" maxlength="1000" placeholder="Provider-specific requirements, approval status, payout threshold, etc."></textarea>
     <div class="row-actions"><button class="btn-blue btn-sm" type="submit">Save provider configuration</button><button class="btn-dark btn-sm" id="providerCancelEdit" type="button">Clear form</button></div>
   </form>
