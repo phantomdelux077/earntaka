@@ -2,7 +2,7 @@
 
 ## Placement setup (site-owner dashboard)
 
-1. Create a **Web Offerwall** placement for `https://earntaka.pages.dev`.
+1. Create an **Offerwall (iFrame)** placement for `https://earntaka.pages.dev` (the normal website offerwall placement, not a Survey API placement).
 2. Choose **Manual Redeem**. This matches EarnTaka's redeem-based credit flow, avoids tiny per-task callbacks, and follows TimeWall's minimum redeem behavior. TimeWall's placement type and redeem type are fixed after creation.
 3. Set currency name to `COINS`, currency conversion rate to `80` units per USD, and disable decimals. EarnTaka credits the exact `currencyAmount` macro as whole coins; the separate `revenue` macro is recorded in USD.
 4. Enable the sections you want users to access. Use the Direct Link after the placement is approved.
@@ -31,7 +31,7 @@ Macro names are case-sensitive and must be selected from TimeWall's Insert Macro
 - GET callbacks only.
 - Required authentication: SHA-256 of the exact concatenation `userID + revenue + Postback Hash secret`. The exact revenue text is hashed before numeric conversion; do not round or pad it.
 - `credit`: credit the positive integer `currencyAmount` coins and record positive USD `revenue`.
-- `chargeback`: reverse the original credit identified by `original_txid`; negative amounts are required. The original transaction can be reversed only once.
+- `chargeback`: reverse the original credit identified by `original_txid`; negative amounts are required. EarnTaka verifies the negative coin and USD values match the original credit in full, then reverses it once. Mismatched or partial reversals are rejected rather than over-deducting a member.
 - `hold`, `hold_cancelled`, and `non_payable_event`: acknowledge but never credit or deduct.
 - Duplicate credit and reversal callbacks are idempotent.
 - TimeWall's IP allowlist is not used as an authentication substitute. The signed hash is mandatory. If TimeWall provides sender IPs and a trusted ingress path is added later, IP filtering can be layered on top.
